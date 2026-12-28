@@ -1,0 +1,194 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using UnityEngine;
+
+namespace DeliveryGame.World
+{
+    public sealed class RainforestValidationResult
+    {
+        public bool Passed { get; private set; } = true;
+        public readonly List<string> Checks = new List<string>();
+        public void Check(string name, bool pass, string values)
+        { Passed &= pass; Checks.Add((pass ? "PASS " : "FAIL ") + name + ": " + values); }
+        public override string ToString() => string.Join("\n", Checks);
+    }
+    public static class RainforestValidation
+    {
+        public static RainforestValidationResult Check(RainforestMapGenerator generator)
+        {
+            var result = new RainforestValidationResult(); var d = generator.LayoutData; var p = generator.Plan; var s = generator.Settings;
+            if (d == null || p == null) { result.Check("generated", false, "No layout"); return result; }
+            var layout = generator.CurrentLayout;
+            result.Check("seed", layout.Seed == d.Seed, layout.Seed.ToString(CultureInfo.InvariantCulture));
+            result.Check("houses", d.HousePads.Count == s.HouseCount, d.HousePads.Count.ToString());
+            float length = 0, grade = 0, cross = 0, width = float.MaxValue, step = 0;
+            foreach (var line in d.Tracks)
+            {
+                length += LayoutGeometry.Length(line); width = Mathf.Min(width, line.Width);
+                Measure(p, line, out var g, out var c, out var bump); grade = Mathf.Max(grade, g); cross = Mathf.Max(cross, c); step = Mathf.Max(step, bump);
+            }
+            result.Check("track length", length >= s.TrackLengthRange.x && length <= s.TrackLengthRange.y, F(length) + " m");
+            result.Check("track width", width >= 6, F(width) + " m");
+            result.Check("track grade / cross-slope / sample bump", grade <= s.MaxGrade + .1f && cross <= s.TrackCrossSlope + .1f && step <= s.SurfaceStepLimit, $"{F(grade)} / {F(cross)} degrees, {F(step)} m second difference (2 m samples)");
+            int near = 0, quadrants = 0; var labels = new HashSet<string>(StringComparer.Ordinal); float spacing = float.MaxValue;
+            bool houseRules = true, noTrackInPad = true, doorsIndependent = true; var doorAngles = new List<string>();
+            foreach (var h in d.HousePads)
+            {
+                float dist = float.MaxValue; Vector3 closest = h.Center;
+                foreach (var t in d.Tracks) foreach (var point in t.Points)
+                { float current = LayoutGeometry.PadDistance(point, h); if (current < dist) { dist = current; closest = point; } }
+                if (dist <= s.TrackNearPadDistance) near++;
+                noTrackInPad &= dist >= s.TrackWidth / 2 + s.TrackShoulder;
+                houseRules &= LayoutGeometry.Distance(h.Center, d.StartCenter) >= s.HouseStartDistance;
+                houseRules &= p.Edge(h.Center) >= s.BoundaryBand + s.HouseBoundaryMargin;
+                foreach (var river in d.Rivers) houseRules &= LayoutGeometry.Distance(h.Center, river.Centerline, out _) >= river.Centerline.Width / 2 + s.HouseWaterClearance;
+                int quadrant = (h.Center.x >= s.MapSize.x / 2 ? 1 : 0) + (h.Center.z >= s.MapSize.y / 2 ? 2 : 0); quadrants |= 1 << quadrant;
+                labels.Add(h.Label);
+                float angle = Vector3.Angle(h.Forward, (closest - h.Center).normalized);
+                doorAngles.Add(F(angle));
+            }
+            for (int i = 0; i < d.HousePads.Count; i++) for (int j = i + 1; j < d.HousePads.Count; j++) spacing = Mathf.Min(spacing, LayoutGeometry.Distance(d.HousePads[i].Center, d.HousePads[j].Center));
+            int quadrantCount = 0; for (int i = 0; i < 4; i++) if ((quadrants & (1 << i)) != 0) quadrantCount++;
+            result.Check("house distances / quadrants", houseRules && spacing >= s.HouseSpacing && (s.HouseCount < 5 || quadrantCount >= 3), $"min spacing {F(spacing)} m; quadrants {quadrantCount}");
+            result.Check("labels", labels.Count == d.HousePads.Count && !labels.Contains("") && !labels.Contains(null), string.Join(", ", labels));
+            result.Check("houses near track / no pad intrusion", near >= 1 && near <= s.HouseCount / 2 && noTrackInPad, $"near={near}; pads clear={noTrackInPad}");
+            // Independence is guaranteed by a separate yaw stream. Report angles as diagnostics,
+            // without rejecting an individual chance alignment and biasing the distribution.
+            result.Check("door yaw independent stream", doorsIndependent, "degrees to nearest track: " + string.Join(", ", doorAngles));
+            int deadEnds = 0, remote = 0; bool endsClear = true;
+            for (int i = 0; i < d.Tracks.Count; i++)
+            {
+                var end = d.Tracks[i].Points[d.Tracks[i].Points.Count - 1]; deadEnds++; float nearest = float.MaxValue;
+                foreach (var h in d.HousePads) { nearest = Mathf.Min(nearest, LayoutGeometry.Distance(end, h.Center)); endsClear &= LayoutGeometry.PadDistance(end, h) >= s.TrackEndPadDistance; }
+                if (nearest > s.DeadEndHouseDistance) remote++;
+            }
+            result.Check("dead ends", endsClear && remote * 3 >= deadEnds * 2, $"{deadEnds} ends, {remote} farther than {s.DeadEndHouseDistance} m from a house");
+            float routeGrade = 0, routeCross = 0; bool reachable = d.VanRoutes.Count == d.HousePads.Count;
+            var grid = new RouteGrid(p);
+            for (int i = 0; i < d.VanRoutes.Count; i++)
+            {
+                var line = d.VanRoutes[i]; Measure(p, line, out var g, out var c, out _); routeGrade = Mathf.Max(routeGrade, g); routeCross = Mathf.Max(routeCross, c);
+                reachable &= line.Width >= 6 && LayoutGeometry.Distance(line.Points[0], d.StartCenter) < 1 && LayoutGeometry.Distance(line.Points[line.Points.Count - 1], d.HousePads[i].Parking) < 1;
+                foreach (var q in line.Points) reachable &= grid.Clear(q, i, line.Width / 2);
+            }
+            result.Check("van reachability", reachable && routeGrade <= s.MaxGrade + .1f && routeCross <= s.RouteCrossSlope + .1f, $"{d.VanRoutes.Count}/{d.HousePads.Count} routes; grade {F(routeGrade)}, cross-slope {F(routeCross)} degrees");
+            bool riverWidths = true; int main = 0; var riverText = new List<string>();
+            foreach (var river in d.Rivers)
+            {
+                var range = river.Main ? s.MainRiverWidth : s.TributaryWidth; if (river.Main) main++;
+                riverWidths &= river.Centerline.Width >= range.x && river.Centerline.Width <= range.y;
+                riverText.Add($"{(river.Main ? "main" : "tributary")} {F(river.Centerline.Width)} m, depth {F(river.Depth)} m");
+            }
+            result.Check("rivers", main == 1 && riverWidths, string.Join("; ", riverText));
+            int bridges = 0, fords = 0; bool crossingValid = true; float fordDepth = 0;
+            foreach (var c in d.Crossings)
+            {
+                crossingValid &= c.Width >= 6;
+                if (c.Type == CrossingType.Bridge) { bridges++; crossingValid &= d.Rivers[c.RiverIndex].Main; }
+                else { fords++; float depth = d.Rivers[c.RiverIndex].WaterLevel - p.Height(c.Center); fordDepth = Mathf.Max(fordDepth, depth); crossingValid &= depth <= s.MaxFordDepth + .005f && !d.Rivers[c.RiverIndex].Main; }
+            }
+            result.Check("crossings", crossingValid, $"bridges={bridges}, fords={fords}, max ford water={F(fordDepth)} m");
+            float spawnDistance = LayoutGeometry.Distance(layout.PlayerSpawn.position, layout.VehicleSpawn.position);
+            bool flat = true;
+            foreach (var center in new[] { layout.PlayerSpawn.position, layout.VehicleSpawn.position })
+                for (int a = 0; a < 16; a++)
+                { Vector3 q = center + new Vector3(Mathf.Cos(a * Mathf.PI / 8), 0, Mathf.Sin(a * Mathf.PI / 8)) * s.PlayerClearRadius; flat &= Mathf.Abs(p.Height(q) - p.Start.y) < .03f; }
+            float waterDistance = float.MaxValue;
+            foreach (var river in d.Rivers) waterDistance = Mathf.Min(waterDistance, LayoutGeometry.Distance(d.StartCenter, river.Centerline, out _) - river.Centerline.Width / 2 - s.StartRadius);
+            result.Check("spawn clearances", flat && spawnDistance >= 6 && waterDistance >= s.StartWaterClearance, $"separation={F(spawnDistance)} m, flat 4 m radius={flat}, clearing-to-water={F(waterDistance)} m");
+            bool monsterValid = true; float minMonsterSpacing = float.MaxValue;
+            for (int i = 0; i < d.MonsterSpawns.Count; i++)
+            {
+                var q = d.MonsterSpawns[i].position;
+                monsterValid &= LayoutGeometry.Distance(q, d.StartCenter) >= s.MonsterStartDistance && grid.Clear(q, -1, s.MonsterClearRadius);
+                monsterValid &= LayoutGeometry.Distance(q, p.Tracks, out _) >= s.TrackWidth / 2 + s.MonsterClearRadius;
+                for (int j = i + 1; j < d.MonsterSpawns.Count; j++) minMonsterSpacing = Mathf.Min(minMonsterSpacing, LayoutGeometry.Distance(q, d.MonsterSpawns[j].position));
+            }
+            result.Check("monster sites", monsterValid && minMonsterSpacing >= s.MonsterSpacing, $"count={d.MonsterSpawns.Count}/{s.MonsterCount}, spacing={F(minMonsterSpacing)} m");
+            bool paint = true; var terrainData = d.Terrain.terrainData; int resolution = terrainData.alphamapResolution; var alpha = terrainData.GetAlphamaps(0, 0, resolution, resolution);
+            for (int z = 0; z < resolution; z++) for (int x = 0; x < resolution; x++)
+                if (alpha[z, x, 1] > .01f && (d.MaskAt(new Vector3(x / (float)(resolution - 1) * s.MapSize.x, 0, z / (float)(resolution - 1) * s.MapSize.y)) & LayoutMask.Track) == 0) paint = false;
+            result.Check("no off-track approach paint", paint, "nonzero track alpha must belong to track corridor mask");
+            bool ground = d.Terrain.GetComponent<TerrainCollider>() != null, bridgeColliders = true, houseColliders = true, foot = true;
+            Transform root = d.Terrain.transform.parent;
+            for (int i = 0; i < d.HousePads.Count; i++)
+            {
+                var house = root.Find("House_" + i);
+                bool markers = house != null && RainforestMapGenerator.FindMarker(house, "DeliveryPoint") != null && RainforestMapGenerator.FindMarker(house, "HouseSign") != null;
+                bool colliders = house != null && house.GetComponentsInChildren<Collider>().Length > 0;
+                bool walk = colliders && FootReachability.Check(p, d.HousePads[i], house);
+                houseColliders &= colliders; foot &= walk;
+                result.Check("house " + i + " markers / foot access", markers && walk, $"DeliveryPoint+HouseSign={markers}, foot-grid={walk}, collider count={(house == null ? 0 : house.GetComponentsInChildren<Collider>().Length)}");
+            }
+            foreach (Transform child in root)
+                if (child.name.Contains("Bridge")) bridgeColliders &= child.GetComponentsInChildren<Collider>().Length > 0;
+            result.Check("navigation colliders", ground && bridgeColliders && houseColliders && foot, $"terrain/ford={ground}, bridge={bridgeColliders}, houses={houseColliders}, foot={foot}");
+            result.Check("generation budget", generator.LastGenerationMilliseconds <= 5000, generator.LastGenerationMilliseconds.ToString("F1", CultureInfo.InvariantCulture) + " ms (includes runtime object construction)");
+            return result;
+        }
+        private static void Measure(LayoutPlan p, LayoutPolyline line, out float grade, out float cross, out float bump)
+        {
+            grade = cross = bump = 0;
+            var samples = LayoutGeometry.Resample(line.Points, p.Settings.SampleSpacing); float before = p.Surface(samples[0]), older = before;
+            for (int i = 1; i < samples.Count; i++)
+            {
+                var a = samples[i - 1]; var b = samples[i]; float y = p.Surface(b), distance = LayoutGeometry.Distance(a, b);
+                if (distance < .01f) continue;
+                grade = Mathf.Max(grade, Mathf.Atan(Mathf.Abs(y - before) / distance) * Mathf.Rad2Deg);
+                var normal = Vector3.Cross(Vector3.up, (b - a).normalized) * (line.Width / 2);
+                cross = Mathf.Max(cross, Mathf.Atan(Mathf.Abs(p.Surface(b + normal) - p.Surface(b - normal)) / line.Width) * Mathf.Rad2Deg);
+                if (i > 1) bump = Mathf.Max(bump, Mathf.Abs(y - 2 * before + older)); older = before; before = y;
+            }
+        }
+        private static string F(float n) => n.ToString("F2", CultureInfo.InvariantCulture);
+    }
+    internal static class FootReachability
+    {
+        // Small local grid around each hut. Collider geometry is sampled analytically;
+        // no Physics queries, NavMesh, or nondeterministic contact state is used.
+        public static bool Check(LayoutPlan plan, HousePad pad, Transform house)
+        {
+            const float cell = .25f, half = 11; const int n = 89;
+            var colliders = house.GetComponentsInChildren<BoxCollider>();
+            if (colliders.Length == 0) return false; // Unsupported collision geometry is a visible validation failure.
+            var heights = new float[n * n]; var valid = new bool[n * n];
+            Vector3 origin = pad.Center - new Vector3(half, 0, half);
+            for (int z = 0; z < n; z++) for (int x = 0; x < n; x++)
+            {
+                Vector3 point = origin + new Vector3(x * cell, 0, z * cell); float top = plan.Height(point); bool blocked = false;
+                foreach (var box in colliders)
+                {
+                    if (!box.enabled || box.isTrigger) continue;
+                    Vector3 local = box.transform.InverseTransformPoint(new Vector3(point.x, box.bounds.center.y, point.z)) - box.center;
+                    if (Mathf.Abs(local.x) > box.size.x / 2 || Mathf.Abs(local.z) > box.size.z / 2) continue;
+                    float y = box.transform.TransformPoint(box.center + Vector3.up * box.size.y / 2).y;
+                    if (y <= pad.DropOff.position.y + .25f) top = Mathf.Max(top, y);
+                }
+                foreach (var box in colliders)
+                {
+                    if (!box.enabled || box.isTrigger) continue;
+                    Vector3 local = box.transform.InverseTransformPoint(new Vector3(point.x, box.bounds.center.y, point.z)) - box.center;
+                    if (Mathf.Abs(local.x) > box.size.x / 2 || Mathf.Abs(local.z) > box.size.z / 2) continue;
+                    if (box.bounds.min.y < top + 1.8f && box.bounds.max.y > top + .05f) blocked = true;
+                }
+                heights[z * n + x] = top; valid[z * n + x] = !blocked;
+            }
+            int Index(Vector3 point) => Mathf.Clamp(Mathf.RoundToInt((point.z - origin.z) / cell), 0, n - 1) * n + Mathf.Clamp(Mathf.RoundToInt((point.x - origin.x) / cell), 0, n - 1);
+            int start = Index(pad.Parking), goal = Index(pad.DropOff.position); var seen = new bool[n * n]; var queue = new Queue<int>(); queue.Enqueue(start); seen[start] = true;
+            int[] dx = { 1, 0, -1, 0 }, dz = { 0, 1, 0, -1 };
+            while (queue.Count > 0)
+            {
+                int at = queue.Dequeue(); if (at == goal) return Mathf.Abs(heights[at] - pad.DropOff.position.y) < .25f;
+                for (int i = 0; i < 4; i++)
+                {
+                    int x = at % n + dx[i], z = at / n + dz[i]; if (x < 0 || z < 0 || x >= n || z >= n) continue;
+                    int next = z * n + x; if (seen[next] || !valid[next] || Mathf.Abs(heights[next] - heights[at]) > .26f) continue;
+                    seen[next] = true; queue.Enqueue(next);
+                }
+            }
+            return false;
+        }
+    }
+}

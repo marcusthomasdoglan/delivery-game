@@ -1,0 +1,104 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b421738f4ad759642ba516cd5bc19392, type: 3}
+  m_Name: RainforestMapSettings
+  m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.World.RainforestMapSettings
+  MapSize: {x: 500, y: 500}
+  TerrainHeight: 60
+  HeightmapResolution: 513
+  LowlandHeight: 12
+  HillAmplitude: 3
+  HillWavelength: 160
+  NoiseOctaves: 4
+  BoundaryBand: 25
+  BoundaryMargin: 10
+  BoundaryRise: {x: 12, y: 18}
+  BoundaryWallHeight: 35
+  BoundaryWallThickness: 2
+  StartRadius: 18
+  StartWaterClearance: 15
+  StartEdgeDistance: {x: 60, y: 140}
+  PlayerClearRadius: 4
+  SpawnSeparation: 10
+  VanFootprint: {x: 2, y: 4.5}
+  VanHeight: 2.3
+  VanClearance: 3
+  ItemAreaSize: 4
+  HouseCount: 5
+  HouseFootprint: {x: 8, y: 8}
+  HouseHeight: 4
+  HousePadSize: 14
+  PadBlend: 4
+  HouseStartDistance: 70
+  HouseSpacing: 60
+  HouseBoundaryMargin: 20
+  HouseWaterClearance: 12
+  HouseMaxOriginalSlope: 10
+  MonsterCount: 12
+  MonsterStartDistance: 60
+  MonsterSpacing: 15
+  MonsterClearRadius: 1.5
+  MonsterRouteDistance: {x: 4, y: 20}
+  MainRiverWidth: {x: 12, y: 16}
+  TributaryWidth: {x: 4, y: 8}
+  MainDepth: {x: 1, y: 1.8}
+  TributaryDepth: {x: 0.5, y: 1}
+  MaxTributaries: 2
+  WaterLevel: 9
+  BankWidth: 2
+  TrackWidth: 7
+  TrackShoulder: 2
+  RouteWidth: 6
+  MaxGrade: 12
+  TrackTargetGrade: 8
+  TrackCrossSlope: 5
+  RouteCrossSlope: 8
+  TrackLengthRange: {x: 900, y: 1400}
+  TrackNearPadDistance: 30
+  TrackEndPadDistance: 20
+  DeadEndHouseDistance: 40
+  OverheadClearance: 3.5
+  SurfaceStepLimit: 0.15
+  BridgeModuleLength: 4
+  BridgeWidth: 6
+  BridgeRampDrop: 0.8
+  FordLength: 8
+  FordOverallWidth: 10
+  FordDepth: 0.25
+  MaxFordDepth: 0.3
+  CameraHeight: 1.5
+  GridCellSize: 4
+  SampleSpacing: 2
+  AttemptLimit: 50
+  HouseLabels:
+  - Casa Roja
+  - Casa Verde
+  - Casa Azul
+  - Casa Amarilla
+  - Casa Blanca
+  - Casa Negra
+  - Casa Naranja
+  - Casa Morada
+  Houses: []
+  BridgeDeck: {fileID: 0}
+  BridgeRamp: {fileID: 0}
+  Ford: {fileID: 0}
+  StartDepot: {fileID: 0}
+  Water: {fileID: 0}
+  GroundMaterial: {fileID: 2100000, guid: 2f79dc05918375740965c2bfd89ecff9, type: 2}
+  TrackMaterial: {fileID: 2100000, guid: 1e05080ec5a398e449310ad22c1f0111, type: 2}
+  StructureMaterial: {fileID: 2100000, guid: 5d3e49c66656ded4985272f700078e03, type: 2}
+  DoorMaterial: {fileID: 2100000, guid: 42b5bd0e80230c34e8eec9e29ab595cd, type: 2}
+  GroundColor: {r: 0.227, g: 0.196, b: 0.157, a: 1}
+  TrackColor: {r: 0.43, g: 0.36, b: 0.28, a: 1}
+  WaterColor: {r: 0.102, g: 0.18, b: 0.196, a: 1}
+  DressingStage: {fileID: 0}
