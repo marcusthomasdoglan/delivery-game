@@ -63,7 +63,7 @@ namespace DeliveryGame.World
         public static readonly string[] Layers = {
             "TL_RainforestLeafLitter", "TL_RainforestDirtPath", "TL_RainforestMud", "TL_RiverbankMud", "TL_Riverbed"
         };
-        private static readonly string[] Colors = { "363026", "564838", "333927", "2C261F", "4A463C" };
+        private static readonly string[] Colors = { "2E4C2A", "394C2D", "2A4A2D", "2E432A", "4A463C" };
         public static Color Tint(string hex)
         {
             ColorUtility.TryParseHtmlString("#" + hex, out Color color);

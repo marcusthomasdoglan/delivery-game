@@ -60,6 +60,14 @@ namespace DeliveryGame.World
         [Min(.5f)] public float BankPlantSpacing = 1.6f;
         [Tooltip("ThicketPlants is the main density control. Each real plant is about 20k triangles.")]
         [Min(0)] public int ForestLogAttempts = 210, ThicketPlants = 8600;
+        [Tooltip("Extra knee-high art plants scattered between the thickets, mostly in dark zones.")]
+        [Min(0)] public int KneePlants = 6500;
+        [Tooltip("Instanced carpet over the whole floor. Halving the spacing quadruples the instances.")]
+        [Min(.35f)] public float CarpetSpacing = .48f;
+        public float CarpetDistance = 68;
+        [Tooltip("Order: grass, fern, leafy, clover. Empty slots are built at runtime.")]
+        public Mesh[] GroundCoverMeshes = new Mesh[0];
+        public Material[] GroundCoverMaterials = new Material[0];
         [Tooltip("Multiplied into runtime copies of the environment materials. The art assets are never changed.")]
         public Color NightTint = new Color(.86f, .82f, 1);
         public TerrainLayer TL_RainforestLeafLitter, TL_RainforestDirtPath, TL_RainforestMud, TL_RiverbankMud, TL_Riverbed;

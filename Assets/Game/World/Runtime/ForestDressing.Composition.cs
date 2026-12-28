@@ -27,6 +27,8 @@ namespace DeliveryGame.World
             TreeBases();
             FrameHousesWithPlants();
             Thickets();
+            Undercover();
+            Carpet();
         }
 
         private static float Size(LayoutRandom rng, int id)
@@ -311,7 +313,7 @@ namespace DeliveryGame.World
         }
 
         // Irregular islands with tall plants in the middle and a low, spreading rim.
-        // Dark leaf-litter gaps between them keep the forest runnable and affordable.
+        // The gaps between them stay runnable. Undercover and Carpet fill those below the knee.
         private void Thickets()
         {
             var rng = new LayoutRandom(data.Seed,104);
@@ -336,6 +338,30 @@ namespace DeliveryGame.World
                     if (Put(rng,id,center+Heading(turn+j*137.508f)*radius)) placed++;
                 }
             }
+        }
+
+        // Small art plants between the thickets, favoring dark floors and riverbanks.
+        private void Undercover()
+        {
+            var rng = new LayoutRandom(data.Seed,115);
+            void Knee(Vector3 p, bool shore)
+            {
+                float pick = rng.Unit();
+                int id = pick < .3f ? Env.Undergrowth : pick < .58f ? Env.Fern : pick < .8f ? Bush(rng) :
+                    pick < .9f ? Env.Broadleaf : Env.Heliconia;
+                float scale = Mathf.Clamp(rng.Range(.4f,.75f)/kit[id].Height,.55f,.95f);
+                TryPlace(new Placement { Id=id, Point=p, Scale=scale, Yaw=rng.Unit()*360, Shore=shore },0);
+            }
+            for (int i = 0; i < s.KneePlants; i++)
+            {
+                var p = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y);
+                if (rng.Unit() < .35f+.65f*Zone(p)) Knee(p,false);
+            }
+            AlongBanks(2.2f,(lip,normal,yaw,sign,width) =>
+            {
+                float offset = rng.Range(.7f,4.5f);
+                if (rng.Unit() < .8f) Knee(lip+normal*offset,true);
+            });
         }
 
         private float MeanTrunkGap()

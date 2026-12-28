@@ -1,5 +1,5 @@
 Rainforest dressing, seed 1
-First generation 2491.6 ms
+First generation 3120.0 ms
 PASS seed: 1
 PASS houses: 6
 PASS track length: 615.46 m
@@ -24,20 +24,20 @@ PASS house 4 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True
 PASS house 5 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
 PASS navigation colliders: terrain/ford=True, bridge=True, houses=True, foot=True
 PASS boundary walls: four enabled perimeter box colliders
-PASS generation budget: 2322.2 ms (includes runtime object construction)
-PASS repeat layout and dressing: 883603f93a684ba8/6FBD964BD20E3961 and 883603f93a684ba8/6FBD964BD20E3961
+PASS generation budget: 2924.6 ms (includes runtime object construction)
+PASS repeat layout and dressing: 883603f93a684ba8/FFD92628F58F0B64 and 883603f93a684ba8/FFD92628F58F0B64
 PASS forest across 64 tiles and four boundary bands: minimum trees=13, west=99, east=93, south=110, north=107
 PASS mean nearest trunk distance: overall=8.28 m, dark=7.62 m
 PASS dressed forest foot access: 6/6 drop-offs, 0.39 m courier radius
 PASS river and forest accents: water plants=471, logs=136, bank logs=16, vines=337
-PASS vegetation and rocks: trees=1310 plants=14319 rocks=1219, 335M triangles before culling
+PASS vegetation and rocks: trees=1310 plants=17587 rocks=1219, 399M triangles before culling
 PASS placed PF_Env_CanopyTree_A: 307
 PASS placed PF_Env_CanopyTree_B: 309
 PASS placed PF_Env_Palm_A: 228
-PASS placed PF_Env_Broadleaf_A: 1600
-PASS placed PF_Env_Bush_A: 556
-PASS placed PF_Env_Fern_A: 4584
-PASS placed PF_Env_Undergrowth_A: 3473
+PASS placed PF_Env_Broadleaf_A: 1925
+PASS placed PF_Env_Bush_A: 742
+PASS placed PF_Env_Fern_A: 5496
+PASS placed PF_Env_Undergrowth_A: 4439
 PASS placed PF_Env_Rock_L_A: 33
 PASS placed PF_Env_Rock_L_B: 38
 PASS placed PF_Env_Rock_S_A: 952
@@ -46,10 +46,10 @@ PASS placed PF_Env_FallenLog_A: 24
 PASS placed PF_Env_Vine_A: 181
 PASS placed PF_Env_Tree_Fig_A: 139
 PASS placed PF_Env_Tree_Understory_A: 327
-PASS placed PF_Env_Bush_B: 514
-PASS placed PF_Env_Bush_C: 479
-PASS placed PF_Env_Bush_D: 500
-PASS placed PF_Env_Plant_Heliconia_A: 1250
+PASS placed PF_Env_Bush_B: 693
+PASS placed PF_Env_Bush_C: 665
+PASS placed PF_Env_Bush_D: 680
+PASS placed PF_Env_Plant_Heliconia_A: 1584
 PASS placed PF_Env_Rock_M_A: 196
 PASS placed PF_Env_FallenLog_B: 63
 PASS placed PF_Env_Vine_B: 156
@@ -57,29 +57,36 @@ PASS placed PF_Env_Stump_A: 49
 PASS placed PF_Env_RootCluster_A: 555
 PASS solids clear of foot routes: intrusions=0
 PASS house 0 / 25 m trail exclusion: track mask or clearing field samples=0
-PASS house 0 / nearby vegetation: within 1.65–8 m of walls: trunks=2, plants=98
+PASS house 0 / nearby vegetation: within 1.65–8 m of walls: trunks=2, plants=103
 PASS house 1 / 25 m trail exclusion: track mask or clearing field samples=0
-PASS house 1 / nearby vegetation: within 1.65–8 m of walls: trunks=2, plants=95
+PASS house 1 / nearby vegetation: within 1.65–8 m of walls: trunks=2, plants=101
 PASS house 2 / 25 m trail exclusion: track mask or clearing field samples=0
-PASS house 2 / nearby vegetation: within 1.65–8 m of walls: trunks=3, plants=88
+PASS house 2 / nearby vegetation: within 1.65–8 m of walls: trunks=3, plants=98
 PASS house 3 / 25 m trail exclusion: track mask or clearing field samples=0
-PASS house 3 / nearby vegetation: within 1.65–8 m of walls: trunks=3, plants=101
+PASS house 3 / nearby vegetation: within 1.65–8 m of walls: trunks=3, plants=110
 PASS house 4 / 25 m trail exclusion: track mask or clearing field samples=0
-PASS house 4 / nearby vegetation: within 1.65–8 m of walls: trunks=4, plants=126
+PASS house 4 / nearby vegetation: within 1.65–8 m of walls: trunks=4, plants=134
 PASS house 5 / 25 m trail exclusion: track mask or clearing field samples=0
-PASS house 5 / nearby vegetation: within 1.65–8 m of walls: trunks=2, plants=95
+PASS house 5 / nearby vegetation: within 1.65–8 m of walls: trunks=2, plants=101
 PASS track clearance: intrusions=0, minimum crown height=7.57 m
 PASS water and start clearing: intrusions=0
 PASS house walls and delivery pockets: intersections=0
 PASS dark zones: estimated overhead cover: area=36.1 %, dark=66.1 %, ordinary=34.9 %
 PASS clearing sightlines at 1.02 m: visible=0/120
 PASS no plant colliders: unexpected dressing colliders=0
+PASS ground carpet instances: 653370, spacing=0.48 m, 98.0M triangles before culling, visible to 68 m, built in 534 ms
+PASS ground carpet coverage: 100.00 % of land sample points, bare=2/148215
+PASS ground carpet heights: 0.30-0.65 m=648935, out of range=0, tall in clearing=0, tall in doorways=0
+PASS ground carpet exclusions: river=0, bridge=0, house walls=0
+PASS ground carpet shade glow: parts without emission=0/12
+PASS ground carpet clump size: largest clump=152 triangles
+PASS ground carpet colliders: 0
 PASS five ground layers: 5
 PASS trunk colliders: capsules=1310
 PASS fog: density=0.034
-PASS TL_RainforestLeafLitterPlaceholder: weighted pixels=149753
-PASS TL_RainforestDirtPathPlaceholder: weighted pixels=754
-PASS TL_RainforestMudPlaceholder: weighted pixels=99266
+PASS TL_RainforestLeafLitterPlaceholder: weighted pixels=149910
+PASS TL_RainforestDirtPathPlaceholder: weighted pixels=453
+PASS TL_RainforestMudPlaceholder: weighted pixels=99411
 PASS TL_RiverbankMudPlaceholder: weighted pixels=1849
 PASS TL_RiverbedPlaceholder: weighted pixels=10523
 PASS environment art slots: 24 art prefabs
@@ -97,6 +104,6 @@ Docs/Terrain/dressing-eye-trail-seed1.png at (346.81, 11.26, 287.16)
 Docs/Terrain/dressing-eye-darkzone-seed1.png at (349.54, 11.97, 174.94)
 Docs/Terrain/dressing-eye-house-seed1.png at (336.96, 11.49, 285.03)
 Docs/Terrain/dressing-eye-hobbit-seed1.png at (136.36, 12.13, 321.62)
-Docs/Terrain/dressing-eye-treehouse-seed1.png at (58.02, 13.22, 58.35)
+Docs/Terrain/dressing-eye-treehouse-seed1.png at (54.32, 12.86, 64.54)
 Docs/Terrain/dressing-eye-river-seed1.png at (313.83, 9.95, 251.33)
 OVERALL PASS

@@ -135,6 +135,18 @@ MonoBehaviour:
   BankPlantSpacing: 1.6
   ForestLogAttempts: 210
   ThicketPlants: 8600
+  KneePlants: 6500
+  CarpetSpacing: 0.48
+  CarpetDistance: 68
+  GroundCoverMeshes:
+  - {fileID: 4300000, guid: 99d8690b07b2e3249879f651e197a228, type: 2}
+  - {fileID: 4300000, guid: f4a6e96460d60b44192c236ec291d810, type: 2}
+  - {fileID: 4300000, guid: d3bef63c04f048444885b32d8db53db4, type: 2}
+  - {fileID: 4300000, guid: eb578e9e07b565646947c2bf98adf340, type: 2}
+  GroundCoverMaterials:
+  - {fileID: 2100000, guid: 368eb4dc314c9c64384305b82037c4fb, type: 2}
+  - {fileID: 2100000, guid: 458fbc350339de14c8f1bff84955c741, type: 2}
+  - {fileID: 2100000, guid: 637d943005fc5454c9fe1d8131779cb2, type: 2}
   NightTint: {r: 0.86, g: 0.82, b: 1, a: 1}
   TL_RainforestLeafLitter: {fileID: 8574412962073106934, guid: 19213acc7d028cd4383ddd9bba1aecd8, type: 2}
   TL_RainforestDirtPath: {fileID: 8574412962073106934, guid: 824dd3598f18bcd43baf2303d2ae1af0, type: 2}

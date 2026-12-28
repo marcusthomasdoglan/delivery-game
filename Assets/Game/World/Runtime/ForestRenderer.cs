@@ -14,7 +14,7 @@ namespace DeliveryGame.World
             public Material Material;
             public int Submesh;
             public float Near, Far, Shadow;
-            public bool Low;
+            public bool Low, Carpet;
         }
         private sealed class Batch
         {
@@ -34,6 +34,19 @@ namespace DeliveryGame.World
             }
             batch.Bounds.Encapsulate(position);
             batch.Instances.Add(matrix * part.Local);
+        }
+        // Hands out one tile's instance list, so dense cover skips a lookup per clump.
+        internal List<Matrix4x4> Open(Vector3 center, Part part)
+        {
+            var batch = new Batch { Part = part, Bounds = new Bounds(center, Vector3.zero) };
+            batches.Add((Mathf.FloorToInt(center.x/24), Mathf.FloorToInt(center.z/24),
+                part.Mesh, part.Material, part.Submesh, part.Near, part.Far), batch);
+            return batch.Instances;
+        }
+        internal IEnumerable<(Part, List<Matrix4x4>)> Carpet()
+        {
+            foreach (var batch in batches.Values)
+                if (batch.Part.Carpet) yield return (batch.Part, batch.Instances);
         }
         private void LateUpdate()
         {

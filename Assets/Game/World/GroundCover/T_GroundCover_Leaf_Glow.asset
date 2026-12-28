@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!28 &2800000
+Texture2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: T_GroundCover_Leaf_Glow
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 4
+  m_Width: 8
+  m_Height: 32
+  m_CompleteImageSize: 1024
+  m_MipsStripped: 0
+  m_TextureFormat: 4
+  m_MipCount: 1
+  m_IsReadable: 1
+  m_IsPreProcessed: 0
+  m_IgnoreMipmapLimit: 1
+  m_MipmapLimitGroupName: 
+  m_StreamingMipmaps: 0
+  m_StreamingMipmapsPriority: 0
+  m_VTOnly: 0
+  m_AlphaIsTransparency: 0
+  m_ImageCount: 1
+  m_TextureDimension: 2
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_LightmapFormat: 0
+  m_ColorSpace: 1
+  m_PlatformBlob: 
+  image data: 1024
+  _typelessdata: 111f0fff132410ff142111ff152512ff122310ff132010ff152512ff12220fff121f0fff132410ff142111ff152612ff122310ff132010ff152512ff12220fff121f0fff132410ff142111ff162613ff122310ff132011ff152512ff12220fff122010ff132511ff142211ff162713ff132410ff142111ff152612ff122310ff132110ff142611ff152312ff172813ff132511ff142211ff162713ff132410ff132210ff142712ff152412ff172914ff142611ff152312ff172814ff132511ff142311ff152812ff162513ff182b15ff152712ff152412ff182914ff142611ff152412ff162a13ff172714ff192c16ff152912ff162513ff182b15ff152812ff152612ff172c14ff182815ff1a2e16ff162b13ff172714ff192d16ff162913ff162713ff182e15ff192a16ff1b3017ff172c14ff182915ff1b2f17ff172b13ff172914ff193016ff1a2c16ff1c3219ff182e15ff192a16ff1c3118ff182d14ff182b15ff1a3216ff1b2e17ff1e341aff193016ff1a2c17ff1d3319ff192f15ff192d16ff1b3417ff1d3019ff1f371bff1b3317ff1c2e18ff1e351aff1a3116ff1b2f17ff1d3619ff1e321aff20391cff1c3518ff1d3019ff20381bff1b3317ff1c3118ff1e391aff1f341bff223c1dff1d3719ff1e321aff213a1cff1c3618ff1d3319ff1f3b1bff20361cff233e1eff1e391aff1f351bff223d1eff1d3819ff1e351aff203d1cff22381dff254120ff1f3c1bff21371cff243f1fff1e3a1aff1f371bff21401dff233b1eff264321ff213e1cff22391dff254120ff203c1bff20391cff23421eff243d1fff274622ff22401dff233b1eff264421ff213e1cff223b1dff24441fff253f20ff294823ff23421eff243d1fff284622ff22411dff233d1eff254720ff274121ff2a4a24ff24451fff263f20ff294823ff23431eff243f1fff264921ff284322ff2b4d25ff254720ff274121ff2a4b24ff24451fff254120ff274b22ff294523ff2d4f26ff264921ff284322ff2c4d25ff254720ff264220ff284d23ff2a4624ff2e5127ff274a22ff294423ff2d4f26ff264821ff264421ff294e23ff2b4825ff2f5328ff284c22ff2a4624ff2e5027ff274a21ff274522ff2a5024ff2c4926ff305429ff294e23ff2b4725ff2f5228ff284c22ff284622ff2b5125ff2d4b26ff31562aff2a4f24ff2b4825ff2f5329ff284d23ff284723ff2b5225ff2d4c27ff31572aff2a5024ff2c4a26ff305529ff294e23ff294823ff2c5326ff2e4d27ff32582bff2b5125ff2c4a26ff31562aff294f24ff294923ff2c5426ff2e4d28ff32592bff2b5225ff2d4b27ff31562aff2a5024ff294924ff2c5526ff2e4e28ff33592cff2b5225ff2d4b27ff31572aff2a5024ff2a4924ff2d5526ff2e4e28ff33592cff2b5225ff2d4c27ff31572aff2a5024ff
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 

@@ -101,6 +101,7 @@ namespace DeliveryGame.World.EditorTools
                 HousePrefab(settings, "Treehouse_A", "treehouse_elaborate_a", 8.6f, .22f, 3.32f, true),
                 HousePrefab(settings, "Treehouse_B", "treehouse_b", 8.9f, .58f, 4.45f, true)
             };
+            SaveGroundCover(settings);
             if (!settings.Water) settings.Water = Material("M_Env_RiverWaterPlaceholder",settings.WaterColor);
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
@@ -117,6 +118,38 @@ namespace DeliveryGame.World.EditorTools
                 return;
             }
             throw new InvalidOperationException("Test generator missing.");
+        }
+
+        // Rebuild in place so existing references and GUIDs survive a shape change.
+        private static void SaveGroundCover(RainforestMapSettings settings)
+        {
+            const string dir = Root + "/GroundCover";
+            Folder(dir);
+            T Save<T>(T asset, string extension) where T : Object
+            {
+                string path = dir + "/" + asset.name + extension;
+                var existing = AssetDatabase.LoadAssetAtPath<T>(path);
+                if (!existing)
+                {
+                    AssetDatabase.CreateAsset(asset, path);
+                    return asset;
+                }
+                EditorUtility.CopySerialized(asset, existing);
+                Object.DestroyImmediate(asset);
+                EditorUtility.SetDirty(existing);
+                return existing;
+            }
+            var meshes = new Mesh[GroundCoverKit.Meshes.Length];
+            for (int i = 0; i < meshes.Length; i++) meshes[i] = Save(GroundCoverKit.Shape(i), ".asset");
+            var materials = new Material[GroundCoverKit.Materials.Length];
+            for (int i = 0; i < materials.Length; i++)
+            {
+                materials[i] = Save(GroundCoverKit.Surface(i, texture => Save(texture, ".asset")), ".mat");
+                GroundCoverKit.EnableGlow(materials[i]);
+                EditorUtility.SetDirty(materials[i]);
+            }
+            settings.GroundCoverMeshes = meshes;
+            settings.GroundCoverMaterials = materials;
         }
 
         private static Texture2D HouseTexture(string path)

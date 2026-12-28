@@ -113,7 +113,7 @@ namespace DeliveryGame.World
                 s.PF_Env_Plant_Heliconia_A,s.PF_Env_Rock_M_A,s.PF_Env_FallenLog_B,s.PF_Env_Vine_B,
                 s.PF_Env_Stump_A,s.PF_Env_RootCluster_A };
             var colors = new Dictionary<string,Material>();
-            var instanced = new Dictionary<Material,Material>();
+            var instanced = new Dictionary<(Material,bool),Material>();
             Material ColorMaterial(string hex)
             {
                 if (!colors.TryGetValue(hex, out var m))
@@ -188,12 +188,21 @@ namespace DeliveryGame.World
                         if (art)
                         {
                             // One night-graded copy per source material, shared by every instance.
-                            if (!instanced.TryGetValue(m,out var copy))
+                            bool leafy = kind == ForestKind.Plant || kind == ForestKind.Cover;
+                            if (!instanced.TryGetValue((m,leafy),out var copy))
                             {
                                 copy = owner.Own(new Material(m) { enableInstancing = true });
                                 if (copy.HasProperty("_BaseColor"))
                                     copy.SetColor("_BaseColor",copy.GetColor("_BaseColor")*s.NightTint);
-                                instanced.Add(m,copy);
+                                // Low plants stand in the carpet. A faint share of their own
+                                // texture keeps them from turning into black cutouts in shade.
+                                if (leafy && copy.HasProperty("_EmissionMap") && copy.HasProperty("_BaseMap"))
+                                {
+                                    copy.SetTexture("_EmissionMap",copy.GetTexture("_BaseMap"));
+                                    copy.SetColor("_EmissionColor",new Color(.14f,.2f,.12f));
+                                    GroundCoverKit.EnableGlow(copy);
+                                }
+                                instanced.Add((m,leafy),copy);
                             }
                             m = copy;
                         }
@@ -278,7 +287,9 @@ namespace DeliveryGame.World
             var layers = new[] { s.TL_RainforestLeafLitter,s.TL_RainforestDirtPath,s.TL_RainforestMud,s.TL_RiverbankMud,s.TL_Riverbed };
             for (int i = 0; i < layers.Length; i++)
             {
-                if (layers[i] && (i!=2 || layers[i].name!="TL_RainforestMudPlaceholder")) continue;
+                // Saved placeholder soils keep their old browns. Swap in the current moss
+                // tints. The riverbed and any real art layer stay as assigned.
+                if (layers[i] && (i==4 || layers[i].name!=ForestKit.Layers[i]+"Placeholder")) continue;
                 layers[i] = ForestKit.Layer(i);
                 owner.Own(layers[i].diffuseTexture);
                 owner.Own(layers[i]);
@@ -296,7 +307,7 @@ namespace DeliveryGame.World
                 float mud = LayoutGeometry.Smooth(.38f+.28f*patch+(s.LowlandHeight-data.HeightAtIndex(u,v))*.12f);
                 float wear = .4f+.17f*Mathf.Sin(u*.29f+v*.19f)+.16f*Mathf.Cos(v*.44f-u*.13f);
                 float path = (mask & (LayoutMask.Track|LayoutMask.HousePad|LayoutMask.Approach)) == LayoutMask.Track ?
-                    wear*LayoutGeometry.Smooth((.48f-trail[v,u]+.25f*patch)/1.55f) : 0;
+                    .6f*wear*LayoutGeometry.Smooth((.48f-trail[v,u]+.25f*patch)/1.55f) : 0;
                 float dry = (1-bed)*(1-bank);
                 float gravel = (1-bed)*bank*(.5f+.19f*patch)*(1-LayoutGeometry.Smooth(water[v,u]/2.8f));
                 paint[z,x,4] = bed+gravel;
@@ -738,6 +749,7 @@ namespace DeliveryGame.World
             }
             unexpected += Mathf.Abs(stoneBoxes-boulders)+Mathf.Abs(logBoxes-logs);
             result.Check("no plant colliders",unexpected == 0,$"unexpected dressing colliders={unexpected}");
+            ValidateCarpet(result);
             result.Check("five ground layers",data.Terrain.terrainData.alphamapLayers == 5,data.Terrain.terrainData.alphamapLayers.ToString());
             int capsules = Renderer.GetComponents<CapsuleCollider>().Length;
             result.Check("trunk colliders",capsules == trees.Count,$"capsules={capsules}");
