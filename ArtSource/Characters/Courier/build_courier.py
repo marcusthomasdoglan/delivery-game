@@ -2,6 +2,12 @@
 from math import sin,cos,pi,sqrt
 from mathutils import Vector
 from pathlib import Path
+import argparse, shutil
+parser=argparse.ArgumentParser()
+parser.add_argument('--variant',choices=['LongHead','ShortHead'],default='LongHead')
+parser.add_argument('--draft',action='store_true')
+args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+short=args.variant=='ShortHead'
 root=Path(__file__).resolve().parent
 b.ops.wm.read_factory_settings(use_empty=True)
 sc=b.context.scene
@@ -11,7 +17,7 @@ prefix='SK_Char_Courier'
 col=b.data.collections.new(prefix)
 sc.collection.children.link(col)
 mats={}
-for name,h in zip('Skin White Eye Ink Tan Trim Mustard Shoe Sole Pearl Thread Glint Brow'.split(),'EAC58F EDE9DF FFFFFF 181526 A78450 87633B B99A52 73664D 635A48 CFC6B4 EFC687 FFFFFF 49342B'.split()):
+for name,h in zip('Skin White Eye Ink Tan Trim Mustard Shoe Sole Pearl Thread Glint Brow'.split(),'EAC58F EDE9DF FFFFFF 181526 A78450 87633B D1B56C 73664D 635A48 CFC6B4 EFC687 FFFFFF 49342B'.split()):
     m=b.data.materials.new(name)
     m.diffuse_color=[((int(h[i:i+2],16)/255+.055)/1.055)**2.4 for i in (0,2,4)]+[1]
     m.roughness=.94
@@ -127,11 +133,15 @@ def oval(g,m,x,y,z,w,d,h,n=20,r=12,turn=0):
 B='Body';S='Shirt';C='Cap';A='Bag'
 def rings(g,m,profile,n=24,p=1,sub=0):
     return loft(g,m,[(z,0,y,w,d) for z,w,d,y in profile],n,p,sub=sub)
-rings(B,'Skin',[(591,52,60,-33),(599,99,109,-23),(616,138,135,-13),(643,159,148,-7),(678,168,154,-3),(723,174,157,0),(775,178,157,0),(801,176,155,0),(822,164,146,0),(847,135,119,0),(867,82,73,0),(874,32,29,0)],16,.83,1)
+if short:
+    rings(B,'Skin',[(591,34,38,-13),(598,78,74,-11),(614,122,108,-9),(636,156,135,-5),(665,173,151,0),(703,178,157,0),(770,177,155,0),(816,158,142,0),(856,115,104,0),(874,53,50,0)],16,.88,1)
+
+else:
+    rings(B,'Skin',[(591,52,60,-33),(599,99,109,-23),(616,138,135,-13),(643,159,148,-7),(678,168,154,-3),(723,174,157,0),(775,178,157,0),(801,176,155,0),(822,164,146,0),(847,135,119,0),(867,82,73,0),(874,32,29,0)],16,.83,1)
 
 for s in (-1,1):
     z=693-2*s
-    oval('Eyes','Eye',s*65,-147,z,56,29,45,22,12,s*.19)
+    oval('Eyes','Eye',s*65,-147,z,56,29,45,24 if short else 22,12,s*.19)
     # Rolled upper lid follows the sclera with a gently sloped margin.
     def lid(u,v,h):
         return s*65+u*cos(.19)-s*v*sin(.19),-147+v*cos(.19)+s*u*sin(.19),z+h-s*u*.055
@@ -139,7 +149,7 @@ for s in (-1,1):
         [(13,.87),(14,.95),(17,.95),(24,.87),(33,.72),(41,.49),(46,.21)]],24,trans=lid)
     x=s*65-21
     y=-173-s*4
-    oval('Eyes','Ink',x,y,z-5,17,7,16,12,9,s*.19-.21)
+    oval('Eyes','Ink',x,y,z-5,17,7,16,16 if short else 12,10 if short else 9,s*.19-.21)
     oval('Eyes','Glint',x-5,y-6,z+1,2.5,1.65,2.5,8,5)
 from mathutils.bvhtree import BVHTree
 def tree(o):
@@ -160,30 +170,37 @@ def piping(group,material,path,n=6):
 # A shallow, rolled oval following the original chin surface.
 face_tree=tree(parts[B][0])
 def mouth(x,y,z):
-    z+=649
+    z+=626 if short else 649
     pt=face_tree.ray_cast(Vector((x,-300,z)),Vector((0,1,0)))[0]
     return x,pt.y+y,z
-loft(B,'Ink',[(z,0,0,13.4*r,5*r) for z,r in
+loft(B,'Ink',[(z,0,0,(11.25 if short else 13.4)*r,(6.3 if short else 5)*r) for z,r in
               [(1,.99),(-1.4,1),(-2,.92),(-1.4,.76),(-1.2,.4)]],32,trans=lambda x,y,z:mouth(x,z,y))
 head=parts[B][:]
-for o in head[:1]:
-    shadow=o.data.attributes.new('Shadow','FLOAT','POINT')
-    for p,val in zip(o.data.vertices,shadow.data):
-        x,y,z=p.co
-        val.value=.55/(1+math.exp((z-660+16*math.exp(-((abs(x)-52)/34)**2))/6))/(1+math.exp((y+33)/15))
-    fatigue=o.data.attributes.new('Fatigue','FLOAT','POINT')
-    for p,val in zip(o.data.vertices,fatigue.data):
-        x,y,z=p.co
-        val.value=.68*math.exp(-((abs(x)-67)/49)**2-((z-709)/13)**2-((y+138)/42)**2)
-for s in (-1,1):
-    path=[]
-    for i,r in enumerate([1,8,11,12,12,11,10,8,1]):
-        t=i/8
-        x=s*(18+96*t)
-        z=766+4*t+2*sin(pi*t)+s*1.4
-        pt=face_tree.ray_cast(Vector((x,-300,z)),Vector((0,1,0)))[0]
-        path.append((Vector((x*1.96,pt.y*1.8-3,490+2.54*(z-591))),r))
-    piping('Brows','Brow',path,8)
+if short:
+    for o in head[:1]:
+        fatigue=o.data.attributes.new('Fatigue','FLOAT','POINT')
+        for p,val in zip(o.data.vertices,fatigue.data):
+            x,y,z=p.co
+            val.value=.52*math.exp(-((abs(x)-64)/47)**2-((z-651)/16)**2-((y+138)/42)**2)
+else:
+    for o in head[:1]:
+        shadow=o.data.attributes.new('Shadow','FLOAT','POINT')
+        for p,val in zip(o.data.vertices,shadow.data):
+            x,y,z=p.co
+            val.value=.55/(1+math.exp((z-660+16*math.exp(-((abs(x)-52)/34)**2))/6))/(1+math.exp((y+33)/15))
+        fatigue=o.data.attributes.new('Fatigue','FLOAT','POINT')
+        for p,val in zip(o.data.vertices,fatigue.data):
+            x,y,z=p.co
+            val.value=.68*math.exp(-((abs(x)-67)/49)**2-((z-709)/13)**2-((y+138)/42)**2)
+    for s in (-1,1):
+        path=[]
+        for i,r in enumerate([1,8,11,12,12,11,10,8,1]):
+            t=i/8
+            x=s*(18+96*t)
+            z=766+4*t+2*sin(pi*t)+s*1.4
+            pt=face_tree.ray_cast(Vector((x,-300,z)),Vector((0,1,0)))[0]
+            path.append((Vector((x*1.96,pt.y*1.8-3,490+2.54*(z-591))),r))
+        piping('Brows','Brow',path,8)
 crown=rings(C,'White',[(767,163,151,0),(768,180,165,0),(779,184,169,0),(818,182,167,0),(851,174,159,2),(885,149,134,4),(910,99,90,4),(921,43,39,1),(922,15,14,0)],18,.96,1)
 shell=tree(crown)
 for i in range(6):
@@ -201,7 +218,7 @@ rings(C,'White',[(763,167,152,0),(764,180,165,0),(767,183,168,0),(778,184,169,0)
 def bill(x,y,z):
     t=(-y-112)/173
     return x,y,783+z-32*(x/153)**2-11*t-26*t*t
-loft(C,'White',[(z,0,-169,155*r,119*r) for z,r in [(-7,.12),(-7,.42),(-7,.72),(-7,.94),(-6,.985),(-3,1),(3,1),(6,.985),(7,.94),(7,.72),(7,.42),(7,.12)]],24,.85,bill)
+loft(C,'White',[(z,0,-169,155*r,119*r) for z,r in [(-7,.12),(-7,.42),(-7,.72),(-7,.94),(-6,.985),(-3,1),(3,1),(6,.985),(7,.94),(7,.72),(7,.42),(7,.12)]],36 if short else 24,.85,bill)
 def patch(g,m,grid,sub=1):
     n=len(grid[0]);v=sum(grid,[])
     f=[(k,k+1,k+n+1,k+n) for k in range(len(v)-n) if k%n!=n-1]
@@ -211,13 +228,25 @@ apex=max(v.co.z for o in parts[C] for v in o.data.vertices)
 for o in head+parts['Eyes']+parts[C]:
     for vert in o.data.vertices:
         x,y,z=vert.co
-        if o in parts[C]:
+        if short:
+            lift=1244.4491-(565+2*(apex-591))
+            offset=lift-18*min(1,max(0,(920-z)/115)) if o in parts[C] else 0
+            vert.co=(2.34*x,1.85*y,565+2*(z-591)+offset)
+        elif o in parts[C]:
             vert.co=(1.97*x,1.81*y,1244.4491+1.34*(z-apex))
         elif o in parts['Eyes']:
             s=1 if x>0 else -1
             vert.co=(s*135+1.8*(x-65*s),-263+1.43*(y+147),852+1.55*(z-693))
         else:
             vert.co=(1.96*x,1.8*y,490+2.54*(z-591))
+# Keep each portrait rigidly proportioned between jaw and button.
+button=1244.4491
+chin=565 if short else 490
+scale=(button-635)/(button-chin)
+for obj in head+parts['Eyes']+parts[C]+parts.get('Brows',[]):
+    for v in obj.data.vertices:
+        x,y,z=v.co
+        v.co=(x*scale,y*scale,button+(z-button)*scale)
 arms=[]
 profile=[(265,185,151,-13),(265,213,174,-13),(269,224,183,-13),(281,234,192,-14),(307,249,202,-15),(341,258,210,-16),(376,259,211,-16),(421,246,202,-13),(472,223,184,-8),(510,211,166,-4),(548,202,149,0),(575,192,130,0),(596,169,105,0),(610,136,77,0),(615,108,46,0),(616,85,12,0)]
 def fold(x,y,z):
@@ -315,42 +344,54 @@ for s in (-1,1):
         prev=ring
 mesh('Shorts','Mustard',v,f)
 # Shoulder webbing
+# Fit the strap against the finished polo and sleeve in tailoring coordinates.
+garment=[]
+for o in parts[S]:
+    points=[]
+    for v in o.data.vertices:
+        x,y,z=v.co
+        if o in arms:
+            x=math.copysign((332+(abs(x)-180)*1.07)/1.72,x)
+            y*=1.33/1.37
+            z=535+(z-550)*1.12
+        points.append((x,y,z))
+    garment.append(BVHTree.FromPolygons(points,[p.vertices[:] for p in o.data.polygons]))
+def support(origin,direction):
+    start=Vector(origin)+direction*500
+    return max([0]+[500-hit[3] for tr in garment if (hit:=tr.ray_cast(start,-direction))[0] is not None])
 grid=[]
-for back in [False,True]:
-    rows=[]
-    for z in [356,366,380,400,421,447,472,491,510,529,548,562,575,586,596,603,610,613]:
-        if back and z<510:continue
-        t=(613-z)/257
-        x=121+57*t*t
-        if back:x+=41*t
-        line=[]
-        for u,h in [(-1,-5),(-1,4),(-.96,6),(-.6,6),(-.3,6),(0,6),(.3,6),(.6,6),(.96,6),(1,4),(1,-5)]:
-            xx=x+u*35*(1-.32*t*t)
-            y=surface(xx,z,back)
-            if z>=548 and xx>136:
-                depth=78*sqrt(max(0,1-((z-550)/69)**2))*min(1,(xx-136)/38)
-                y=(1 if back else -1)*max(abs(y),depth)
-            line.append((xx,y+(1 if back else -1)*h,z-max(0,xx-122)*.08*max(0,(z-575)/38)))
-        rows.append(line)
-    if back:
-        for sign in [-1,1]:grid.append([(x,sign*10,615-max(0,x-122)*.10) for x,y,z in rows[-1]])
-    grid.extend(rows[::-1] if back else rows)
-# Sweep the back end diagonally onto the satchel's outer tab.
-for i in range(1,17):
-    t=i/16
+for j in range(46):
     line=[]
-    for u,h in [(-1,-5),(-1,4),(-.96,6),(-.6,6),(-.3,6),(0,6),(.3,6),(.6,6),(.96,6),(1,4),(1,-5)]:
-        z=510-135*t+u*26*sin(t*pi*.7)
-        a=math.asin((146.6+u*33.2)/211)+1.49*t*(.35+.65*t)-u*.15*t
-        for p,q in zip(profile,profile[1:]):
-            if p[0]<=z<q[0]:
-                w,d,y=[i+(j-i)*(z-p[0])/(q[0]-p[0]) for i,j in zip(p[1:],q[1:])]
-                break
-        line.append(((w+h)*sin(a),y+(d+h)*cos(a),z))
+    for u,clear in zip([-1,-1,-.96,-.6,-.3,0,.3,.6,.96,1,1],[3,7,9,9,9,9,9,9,9,7,3]):
+        if j<8:
+            t=j/8
+            x=181+24*u+4*t
+            z=356+174*t
+            d=Vector((0,-1,0))
+            origin=Vector((x,0,z))
+        elif j<=29:
+            # Arch over the outside of the jaw and onto the shoulder.
+            a=pi*(j-8)/21
+            x=185+23*sin(a)**2+24*u
+            d=Vector((0,-cos(a),sin(a)))
+            origin=Vector((x,0,530))
+        else:
+            t=(j-29)/16
+            z=530-155*t-34*sin(pi*t)+u*15*sin(t*pi*.7)
+            if t<=.375:
+                d=Vector((0,1,0))
+                origin=Vector((185+24*u+20*t,0,z))
+            else:
+                f=(t-.375)/.625
+                a=1.03+.19*u+1.29*f-.07*u*f
+                d=Vector((sin(a),cos(a),0))
+                origin=Vector((0,0,z))
+        r=support(origin,d)
+        line.append(tuple(origin+d*(r+clear+2)))
     grid.append(line)
 patch(A,'Tan',grid,0)
 def case(x,y,z):
-    return (192+.77*x-.638*y,-165+.638*x+.77*y,z+.16*x)
+    return (213+.77*x-.638*y,-197+.638*x+.77*y,z+.16*x)
 def pouch(m,rows):loft(A,m,[(z,0,y,w,d) for z,y,w,d in rows],10,.42,case,1)
 pouch('Tan',[(274,0,53,26),(277,0,76,37),(290,0,85,42),(316,0,88,44),(394,0,88,43),(414,0,83,40),(420,0,65,31)])
 pouch('Tan',[(326,-42,49,5),(328,-42,76,9),(339,-42,86,10),(401,-40,89,11),(420,-37,87,14),(428,-19,84,29),(431,-12,75,26)])
@@ -401,12 +442,12 @@ for g,items in parts.items():
             if limb:
                 sign=1 if x>0 else -1
                 x=sign*(332+(abs(x)-180)*1.07)
-                z=535+(z-550)*1.37
+                z=535+(z-550)*1.12
                 y*=1.33
             else:
                 x*=1.72
                 y*=1.37
-            vert.co=(x,y,z*.875)
+            vert.co=(x,y,z*1.15)
 obs=[]
 for g,items in parts.items():
     select(items);b.ops.object.join()
@@ -416,7 +457,7 @@ for g,items in parts.items():
         for v,w in zip(o.data.vertices,wear.data):
             x,y,z=v.co
             edge={S:265,C:1020,'Shorts':157,'Shoes':12,A:310}[g]
-            w.value=(.37 if g in (A,'Shoes') else .065)+(.21 if g==C else .36)*math.exp(-((z/(1 if g==C else .875)-edge)/25)**2)
+            w.value=(.37 if g in (A,'Shoes') else .065)+(.21 if g==C else .36)*math.exp(-((z/(1 if g==C else 1.15)-edge)/25)**2)
     obs.append(o)
     print(g,sum(len(p.vertices)-2 for p in o.data.polygons))
 verts=[p for o in obs for p in o.data.vertices]
@@ -425,7 +466,7 @@ unit=1.35/(max(p.co.z for p in verts)-lo)
 for p in verts:p.co=(p.co-Vector((0,0,lo)))*unit
 dims=[max(p.co[i] for p in verts)-min(p.co[i] for p in verts) for i in range(3)]
 print('Dimensions',dims,flush=True)
-print('Metrics',unit,852*unit,2*max(abs(p.co.x) for p in parts[S][0].data.vertices if not p.groups),flush=True)
+print('Variant',args.variant,flush=True)
 select(obs)
 b.ops.object.shade_smooth()
 b.ops.object.mode_set(mode='EDIT')
@@ -493,7 +534,9 @@ if '--draft' not in sys.argv:
             sp.region_3d.view_rotation=(.707107,.707107,0,0)
             sp.region_3d.view_perspective='ORTHO'
     sc.render.resolution_x=sc.render.resolution_y=1120
-    b.ops.wm.save_as_mainfile(filepath=str(root/(prefix+'.blend')))
+    source=root/(prefix+'_'+args.variant+'.blend')
+    b.ops.wm.save_as_mainfile(filepath=str(source))
+    if not short:shutil.copyfile(source,root/(prefix+'.blend'))
 sc.render.engine='CYCLES'
 sc.cycles.samples=4 if '--draft' in sys.argv else 16
 sc.cycles.use_denoising=True
@@ -523,29 +566,30 @@ for pos,w,size,color in [((-2,-3,3.5),275,2.3,(1,.84,.66)),((2,-3,1.6),137,2,(.7
     lights.append(light);light.data.color=color;light.data.energy=w;light.data.shape='DISK';light.data.size=size
 b.ops.object.camera_add()
 cam=sc.camera=b.context.object;cam.data.type='ORTHO'
-(root/'Previews').mkdir(exist_ok=True)
+out=root/'Previews'/(('Draft_' if args.draft else 'Refined_')+args.variant)
+out.mkdir(exist_ok=True)
 for name,pos,scale in [('Front',(0,-5,.675),1.97),('ThreeQuarter',(3,-5,1.02),1.82),('Back',(0,5,.675),1.97),('Side',(-5,0,.675),1.53),('Hero',(2,-6,1.08),1.68)]:
     if '--draft' in sys.argv and name in ('ThreeQuarter','Back'):continue
     if name=='Hero':
         # Disposable deformation after saving the neutral file.
         from mathutils import Matrix
         for g in (B,S,C,'Eyes','Brows'):
-            for obj in parts[g][:1]:
+            for obj in parts.get(g,[])[:1]:
                 for p in obj.data.vertices:
                     v=p.co/unit
                     x,y,z=v
                     if not p.groups:continue
                     if obj.vertex_groups[p.groups[0].group].name=='Portrait':
-                        pivot=Vector((0,0,518))
+                        pivot=Vector((0,0,650))
                         v=pivot+Matrix.Rotation(-.069,3,'Y')@Matrix.Rotation(-.09,3,'Z')@(v-pivot)
                     else:
                         sign=1 if x>0 else -1
-                        pivot=Vector((sign*355,0,468))
-                        weight=min(1,max(0,(abs(x)-220)/230))
+                        pivot=Vector(((410 if x>0 else -355),0,615))
+                        weight=min(1,max(0,(abs(x)-(406 if x>0 else 220))/230))
                         twist=min(1,max(0,(abs(x)-432)/100))
-                        wrist=Vector((x,0,488))
+                        wrist=Vector((x,0,635))
                         v=wrist+Matrix.Rotation(.72*twist,3,'X')@(v-wrist)
-                        v=pivot+Matrix.Rotation(sign*weight*(1.04 if x>0 else 1.13),3,'Y')@(v-pivot)
+                        v=pivot+Matrix.Rotation(sign*weight*(.99 if x>0 else 1.13),3,'Y')@(v-pivot)
                         v.y-=max(0,abs(x)-435)*(.67 if x>0 else .66)
                         v.x-=sign*max(0,abs(x)-555)*.17
                     p.co=v*unit
@@ -566,6 +610,13 @@ for name,pos,scale in [('Front',(0,-5,.675),1.97),('ThreeQuarter',(3,-5,1.02),1.
         stage.inputs['Roughness'].default_value=1
         stage.inputs['Specular IOR Level'].default_value=0
         b.context.object.data.materials.append(floor)
+    if name=='Hero':
+        for g in (B,S):
+            print('Hero bag contacts',g,len(tree(parts[A][0]).overlap(tree(parts[g][0]))),flush=True)
     point(cam,pos);cam.data.ortho_scale=scale
-    sc.render.filepath=str(root/'Previews'/(name+'.png'))
+    sc.render.filepath=str(out/(name+'.png'))
     b.ops.render.render(write_still=True)
+    if not short and not args.draft:
+        (out.parent/'Refined').mkdir(exist_ok=True)
+        for directory in (out.parent,out.parent/'Refined'):
+            shutil.copy2(sc.render.filepath,directory)

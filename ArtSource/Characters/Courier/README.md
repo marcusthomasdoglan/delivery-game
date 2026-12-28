@@ -1,55 +1,48 @@
-# CHR_01 courier
+# CHR_01 courier v7
 
-Unrigged look-approval source in Blender 5.3.1. The saved pose faces -Y with Z up, arms extended, soles on the ground and all eight origins at (0, 0, 0). The hidden image empty contains the packed original drawing.
+Both couriers use the same round belly, taller polo, deeper shorts and chunky calves. The shoulders and sleeves sit higher, with the v6 five-finger hands. The stitched strap follows the shoulder and wraps around the side to the satchel. Each head, face and cap scales as a unit. ShortHead keeps the wide v5 face and rounded crown. LongHead keeps the taller v6 face, weary brows, jaw tint and flatter cap.
 
-## Scale
+## Saved T-pose measurements
 
-V6 lengthens the skull by 27.2% and narrows it by 16.1% from 4501967. The higher, smaller eyes leave longer cheeks and a defined jaw. Weary brows, heavy lids, a leftward glance and a cool stubble tint give the noseless face a tired expression. The fitted six-panel cap has a flatter crown. Shorter torso and legs preserve the overall height. Squarer shoulders, closer fingers and clearer workwear creases retain the stout silhouette.
+Blender 5.3.1, meters, facing -Y with Z up. All mesh origins are at (0, 0, 0). Body height runs from the soles to the highest vertex of the two front collar panels. The chin extends slightly inside the collar. Eye height averages both sclera centers and eye size includes the portion under the lids. Belly width uses the widest horizontal polo ring.
 
-Measurements use the saved T-pose in Blender axes. Eye sizes use the white meshes before lid occlusion.
+| Measurement | ShortHead | LongHead |
+|---|---:|---:|
+| Total height including cap button | 1.350000 | 1.350000 |
+| Sole Z | 0 | 0 |
+| Body height and share | 0.713593 (52.86%) | 0.713593 (52.86%) |
+| Earlier body height and share | v5 0.620516 (45.96%) | v6 0.542951 (40.22%) |
+| Chin Z | 0.689328 | 0.689471 |
+| Head height excluding cap | 0.549075 | 0.628769 |
+| Head width | 0.787957 | 0.595137 |
+| Head height / width | 0.697 | 1.057 |
+| Belly width | 0.961031 | 0.961031 |
+| Eye height above soles | 0.887362 | 1.006088 |
+| Eye width x height (X x Z) | 0.250429 x 0.169182 | 0.173487 x 0.118082 |
+| Mouth width x height (X x Z) | 0.051231 x 0.024521 | 0.046031 x 0.022259 |
+| T-pose bounds (X x Y x Z) | 1.738918 x 0.822669 x 1.350000 | 1.738918 x 0.747421 x 1.350000 |
 
-| T-pose measurement | Value in meters unless noted |
-|---|---:|
-| Total height including button | 1.350000 |
-| Full X x Y x Z bounds including fingertips and visor | 1.738918 x 0.897328 x 1.350000 |
-| Widest horizontal polo belly ring | 0.961031 |
-| Polo overall X span excluding sleeves and bag | 0.964683 |
-| Head height from chin to skull, excluding cap | 0.778366 |
-| Head width | 0.736732 |
-| Head height / width (unitless) | 1.056512 |
-| Mouth width x height (X x Z) | 0.056983 x 0.027554 |
-| Mean eye center above soles | 0.924264 |
-| Viewer-left / viewer-right eye centers | 0.927627 / 0.920901 |
-| Eye width x height | 0.214764 x 0.146175 |
+| Triangles by object suffix | ShortHead | LongHead |
+|---|---:|---:|
+| Body | 5,044 | 5,300 |
+| Eyes | 2,400 | 2,120 |
+| Brows | absent | 280 |
+| Cap | 3,396 | 3,108 |
+| Shirt | 3,158 | 3,158 |
+| Shorts | 768 | 768 |
+| Shoes | 2,856 | 2,856 |
+| Bag | 4,512 | 4,512 |
+| **Total** | **22,134** | **22,102** |
 
-The torso alone exceeds the earlier 0.78 m player width. Review camera and collider fit before gameplay integration.
-
-## Geometry
-
-| SK_Char_Courier_ suffix | Triangles |
-|---|---:|
-| Body | 5,300 |
-| Eyes | 2,120 |
-| Brows | 280 |
-| Shirt | 3,158 |
-| Shorts | 768 |
-| Cap | 3,108 |
-| Bag | 4,384 |
-| Shoes | 2,856 |
-| **Total** | **21,974** |
-
-Mostly quad rings with separate fitted pieces and hidden overlaps at clothing and limb joins. Test deformation and refine joint weights during rigging. Portrait and Reach are presentation selection groups. One shared UV atlas across all meshes passed Blender's UV overlap check. No textures were baked.
-
-## Materials and previews
-
-Matte warm tan skin has fine grain, faint under-eye shading and no cheek blush. Off-white work cloth, deeper mustard canvas, soft folds and faint wear at the hems and shoes give the uniform a lived-in look. The satchel, strap and shoes share a procedural leather grain. Stitching is geometry. Bake procedural surfaces before export to URP.
-
-Cycles renders five 1120 × 1120 PNGs using Standard at -1.08 EV with warm key, cool fill and rim. Front, ThreeQuarter, Side and Back show the saved pose. After saving, the builder rotates the head, lowers the arms with blended shoulder rotations, turns the wrists and bends the forearms forward in memory for Hero. Hero uses a warmer side key, reduced fill and stronger blue rim for deeper shadows. The dark floor and studio lights are render-only.
+Each variant has one shared UV atlas. Blender selected zero overlapping faces on both. These are unrigged look models with concealed joins inside clothing. Portrait and Reach groups drive the preview pose. Bake procedural materials before URP export and check the 0.78 m gameplay collider against the wider belly.
 
 ## Rebuild
 
-Run from this directory in PowerShell. This replaces the source and the five current previews. Previews/Draft stays untouched.
+Run from this directory in PowerShell.
 
-```powershell
-& 'C:\Program Files (x86)\Steam\steamapps\common\Blender\blender.exe' -b -t 6 -P .\build_courier.py
-```
+~~~powershell
+& 'C:\Program Files (x86)\Steam\steamapps\common\Blender\blender.exe' -b -t 6 -P .\build_courier.py -- --variant LongHead
+& 'C:\Program Files (x86)\Steam\steamapps\common\Blender\blender.exe' -b -t 6 -P .\build_courier.py -- --variant ShortHead
+~~~
+
+LongHead is the default. Each build saves SK_Char_Courier_<variant>.blend and renders five 1120 x 1120 views in Previews/Refined_<variant>/ using Cycles at 16 samples, Standard, -1.08 EV. Hero lowers the arms and tilts the head after saving. LongHead also refreshes SK_Char_Courier.blend, Previews/ and Previews/Refined/. Append --draft after the variant for three quick views in Previews/Draft_<variant>/ without saving the model or changing Previews/Draft/.
