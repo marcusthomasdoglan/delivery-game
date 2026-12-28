@@ -8,6 +8,11 @@ namespace DeliveryGame.Testing.EditorTools
     // Builds the development player used by PlaytestBot. Output stays in the ignored Logs folder.
     public static class PlaytestBuild
     {
+        public static void SetupAndBuild()
+        {
+            Gameplay.Editor.RainforestCoopSetup.Apply();
+            Build();
+        }
         public static void Build() => Run(BuildOptions.Development);
         // Only valid after a full Build, when nothing but scripts changed.
         public static void BuildScripts() => Run(BuildOptions.Development | BuildOptions.BuildScriptsOnly);
@@ -16,7 +21,8 @@ namespace DeliveryGame.Testing.EditorTools
         {
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { "Assets/Game/Scenes/GameplayTest.unity", "Assets/Game/World/Scenes/RainforestGeneratorTest.unity" },
+                scenes = new[] { "Assets/Game/Scenes/GameplayTest.unity", "Assets/Game/World/Scenes/RainforestGeneratorTest.unity",
+                    "Assets/Game/Scenes/RainforestCoop.unity" },
                 locationPathName = "Logs/PlaytestBuild/DeliveryPlaytest.exe",
                 target = BuildTarget.StandaloneWindows64,
                 options = options

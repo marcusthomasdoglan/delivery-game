@@ -1,0 +1,236 @@
+#if DEVELOPMENT_BUILD
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using DeliveryGame.Gameplay;
+using DeliveryGame.World;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace DeliveryGame.Testing
+{
+    // Co-op in the generated rainforest, a survey of random maps, and ground color comparisons.
+    public sealed partial class PlaytestBot
+    {
+        private IEnumerator Open(int scene)
+        {
+            // The co-op session survives scene loads; remove it before opening another scene.
+            if (Net != null) Destroy(Net.gameObject);
+            yield return null;
+            SceneManager.LoadScene(scene);
+            yield return null; yield return null;
+        }
+        private static RainforestMapGenerator Forests => FindAnyObjectByType<RainforestMapGenerator>();
+        private static float AboveGround(Vector3 p)
+        {
+            float best = float.PositiveInfinity;
+            foreach (var hit in Physics.RaycastAll(p + Vector3.up, Vector3.down, 20, ~0, QueryTriggerInteraction.Ignore))
+                if (hit.collider.GetComponentInParent<NetworkObject>() == null) best = Mathf.Min(best, hit.distance - 1);
+            return best;
+        }
+        private IEnumerator OpenCoop()
+        {
+            yield return Open(2);
+            session = FindAnyObjectByType<CoopSession>();
+            runs = FindAnyObjectByType<RunSession>();
+            yield return new WaitForSeconds(0.5f);
+        }
+        private void CheckSpawn(string who)
+        {
+            float gap = AboveGround(Me.transform.position), distance = Flat(Me.transform.position, runs.CurrentLayout.PlayerSpawn.position);
+            Check(who + " stands on the forest floor at the start", gap > -0.1f && gap < 0.25f && distance < 3, $"{gap:F2} m above ground, {distance:F1} m from spawn");
+            Check(who + " camera shows the forest", Camera.main == Me.PlayerCamera, Camera.main != null ? Camera.main.name : "no main camera");
+        }
+
+        private IEnumerator ForestHost()
+        {
+            int delivered = 0;
+            DeliveryEvents.Delivered += (item, value, target, actor) => delivered++;
+            yield return OpenCoop();
+            Begin(true);
+            yield return Until(() => Playing, 40);
+            Check("host starts in the rainforest", ok, Status);
+            if (!ok) yield break;
+            yield return new WaitForSeconds(1);
+            Note($"map seed {runs.CurrentLayout.Seed}, generated in {Forests.LastGenerationMilliseconds:F0} ms");
+            CheckSpawn("host");
+            Check("six named houses", runs.CurrentLayout.DeliveryPoints.Count == 6, string.Join(",", runs.CurrentLayout.DeliveryPoints.Select(p => p.HouseLabel)));
+            Check("three packages rest on the ground near the players", Items.Count == 3 && Items.All(i => Mathf.Abs(AboveGround(i.transform.position)) < 0.3f && Flat(i.transform.position, Me.transform.position) < 7),
+                string.Join(",", Items.Select(i => $"{i.HouseLabel} {AboveGround(i.transform.position):F2}")));
+            yield return LookAt(() => Items[0].transform.position);
+            yield return PlayerShot("coop-start");
+            Signal("f_up", LayoutText());
+            StartCoroutine(Trace("other player as seen by host", () => Net.ConnectedClientsList.Where(c => c.ClientId != Net.LocalClientId && c.PlayerObject != null).Select(c => c.PlayerObject.transform.position).FirstOrDefault()));
+            yield return Await("f_delivered", 230);
+            Check("delivery in the rainforest counted once", delivered == 1, delivered);
+            string before = LayoutText();
+            runs.StartNewRun();
+            yield return Until(() => Playing && LayoutText() != before && Items.Count == 3, 40);
+            yield return new WaitForSeconds(1);
+            Check("New Run makes a new rainforest", ok, $"seed {runs.CurrentLayout?.Seed}");
+            CheckSpawn("host after New Run");
+            Check("only one forest exists after New Run", FindObjectsByType<ForestRenderer>().Length == 1, FindObjectsByType<ForestRenderer>().Length);
+            Signal("f_new", LayoutText());
+            yield return Await("f_client_done", 60);
+        }
+
+        private IEnumerator ForestClient()
+        {
+            yield return OpenCoop();
+            yield return Await("f_up", 60);
+            Begin(false);
+            yield return Until(() => Playing && Items.Count == 3, 40);
+            Check("client joins in the rainforest", ok, Status);
+            if (!ok) yield break;
+            Check("client forest matches the host", LayoutText() == Received("f_up"), LayoutText());
+            yield return new WaitForSeconds(1);
+            CheckSpawn("client");
+            StartCoroutine(Trace("client itself", () => Me != null ? Me.transform.position : Vector3.zero));
+            float joined = Time.time;
+            for (int i = 0; i < 4 && !Hands.IsHoldingPackage; i++) yield return PickUp();
+            Check("client picks up a package in the forest", Hands.IsHoldingPackage && Time.time - joined < 6, $"{Time.time - joined:F1} s after joining");
+            if (Hands.IsHoldingPackage)
+            {
+                var item = Hands.HeldPackage; int id = item.TargetId;
+                var goal = DropOff(id);
+                // Plan a path around the real colliders, then walk all of it with the keyboard.
+                var path = FindPath(Me.transform.position, goal);
+                Check("a walkable path to the house exists", path != null, path != null ? $"{path.Count} m" : "none");
+                float started = Time.time, metres = 0, limit = Time.time + 170; var last = Me.transform.position; int stuck = 0;
+                for (int i = 4; path != null && i < path.Count && Time.time < limit && stuck < 8; i += 2)
+                {
+                    var point = path[i];
+                    yield return WalkTo(() => point, 1, 4, true, false);
+                    if (!ok) stuck++;
+                    metres += Flat(last, Me.transform.position); last = Me.transform.position;
+                }
+                yield return WalkTo(() => goal, 0.6f, 8, true, false);
+                Check("client walks from the start to the house", ok, $"{runs.CurrentLayout.DeliveryPoints.First(p => p.Id == id).HouseLabel}, {metres:F0} m in {Time.time - started:F0} s, {stuck} missed waypoints, ended {Flat(Me.transform.position, goal):F1} m away");
+                var house = runs.CurrentLayout.DeliveryPoints.First(p => p.Id == id).DropOff;
+                yield return LookAt(() => house.position + house.rotation * Vector3.forward * 3 + Vector3.up);
+                yield return PlayerShot("coop-at-house");
+                Check("deliver prompt shows at a real house", Hands.InteractionPromptText == "Deliver package", $"prompt '{Hands.InteractionPromptText}'");
+                yield return Tap(UnityEngine.InputSystem.Key.E);
+                yield return Until(() => item == null || !item.IsSpawned, 4);
+                Check("client delivers at a real house", ok);
+            }
+            Signal("f_delivered");
+            yield return Await("f_new", 60);
+            yield return Until(() => Playing && LayoutText() == Received("f_new") && Items.Count == 3, 30);
+            Check("client follows to the new rainforest", ok, $"seed {runs.CurrentLayout?.Seed}");
+            yield return new WaitForSeconds(1);
+            if (ok) CheckSpawn("client after New Run");
+            Signal("f_client_done");
+        }
+
+        private static readonly Collider[] touching = new Collider[16];
+        // A* over 1 m cells using the same colliders and slopes the player has to deal with.
+        private static List<Vector3> FindPath(Vector3 from, Vector3 to)
+        {
+            var data = Forests.LayoutData;
+            Vector2Int Cell(Vector3 p) => new Vector2Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.z));
+            Vector2Int start = Cell(from), goal = Cell(to);
+            var height = new Dictionary<Vector2Int, float> { [start] = from.y };
+            var cost = new Dictionary<Vector2Int, float> { [start] = 0 };
+            var parent = new Dictionary<Vector2Int, Vector2Int>();
+            var done = new HashSet<Vector2Int>();
+            var open = new SortedSet<(float, int, int)> { (0, start.x, start.y) };
+            while (open.Count > 0 && done.Count < 120000)
+            {
+                var first = open.Min; open.Remove(first);
+                var c = new Vector2Int(first.Item2, first.Item3);
+                if (!done.Add(c)) continue;
+                if ((c - goal).sqrMagnitude <= 1)
+                {
+                    var path = new List<Vector3>();
+                    for (var p = c; ; p = parent[p]) { path.Add(new Vector3(p.x, height[p], p.y)); if (p == start) break; }
+                    path.Reverse(); return path;
+                }
+                for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
+                {
+                    var n = c + new Vector2Int(dx, dz);
+                    if (n == c || done.Contains(n)) continue;
+                    float step = Mathf.Sqrt(dx * dx + dz * dz);
+                    if (!Physics.Raycast(new Vector3(n.x, height[c] + 1.2f, n.y), Vector3.down, out var hit, 3, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (Mathf.Abs(hit.point.y - height[c]) > 0.65f * step || hit.normal.y < 0.75f) continue;
+                    int count = Physics.OverlapCapsuleNonAlloc(hit.point + Vector3.up * 0.75f, hit.point + Vector3.up * 0.95f, 0.5f, touching, ~0, QueryTriggerInteraction.Ignore);
+                    bool blocked = false;
+                    for (int i = 0; i < count; i++)
+                        if (!(touching[i] is TerrainCollider) && touching[i] != hit.collider && touching[i].GetComponentInParent<NetworkObject>() == null) blocked = true;
+                    if (blocked) continue;
+                    float total = cost[c] + step * ((data.MaskAt(hit.point) & LayoutMask.Water) != 0 && hit.point.y < data.Rivers[0].WaterLevel ? 6 : 1);
+                    if (cost.TryGetValue(n, out float known) && known <= total) continue;
+                    cost[n] = total; height[n] = hit.point.y; parent[n] = c;
+                    open.Add((total + Vector2Int.Distance(n, goal), n.x, n.y));
+                }
+            }
+            return null;
+        }
+
+        private IEnumerator Trace(string who, Func<Vector3> position)
+        {
+            for (int i = 0; i < 14; i++)
+            {
+                Note(FormattableString.Invariant($"{DateTime.Now:mm:ss.f} {who} {V(position())} server time {Net.ServerTime.Time:F2} local time {Net.LocalTime.Time:F2}"));
+                yield return new WaitForSeconds(1);
+            }
+        }
+
+        private IEnumerator PlayerShot(string name)
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) yield break;
+            var camera = Me.PlayerCamera;
+            yield return FrameShot(name, camera);
+            camera.enabled = true;
+        }
+
+        // Each process checks its own fixed set of pseudo-random seeds, like the ones New Run picks.
+        private IEnumerator Seeds()
+        {
+            yield return Open(1);
+            yield return Until(() => Forests != null && Forests.CurrentLayout != null, 60);
+            var generator = Forests; var random = new System.Random(role[role.Length - 1] * 7919);
+            int good = 0, broken = 0, total = 8; double slowest = 0;
+            for (int i = 0; i < total; i++)
+            {
+                int seed = random.Next(int.MinValue, int.MaxValue);
+                string error = null; RainforestValidationResult result = null;
+                try { generator.Generate(seed); result = RainforestValidation.Check(generator); generator.Dressing.Validate(result); slowest = Math.Max(slowest, generator.LastGenerationMilliseconds); }
+                catch (Exception e) { error = e.GetType().Name + ": " + e.Message; }
+                if (error != null) { broken++; Note($"seed {seed} could not be generated: {error}"); }
+                else if (result.Passed) { good++; Write("GOOD " + seed); }
+                else Note($"seed {seed}: " + string.Join(" / ", result.Checks.Where(c => c.StartsWith("FAIL")).Take(4)));
+                yield return null; yield return null;
+            }
+            Check("every random map can be generated", broken == 0, $"{good} of {total} pass every check, {broken} failed to generate, slowest {slowest:F0} ms");
+        }
+
+        private IEnumerator Colors()
+        {
+            yield return Open(1);
+            yield return Until(() => Forests != null && Forests.CurrentLayout != null, 60);
+            yield return new WaitForSeconds(1);
+            var fly = FindAnyObjectByType<RainforestFlyCamera>(); fly.enabled = false;
+            var camera = fly.GetComponentInChildren<Camera>();
+            var materials = Forests.Settings.GroundCoverMaterials;
+            var start = new Pose(camera.transform.position, camera.transform.rotation);
+            var house = Forests.LayoutData.HousePads.First(h => h.Kind == HouseKind.Hobbit);
+            var options = new (string, Color, Color)[] {
+                ("before", Color.white, Color.white),
+                ("current", materials[0].GetColor("_BaseColor"), materials[0].GetColor("_EmissionColor"))
+            };
+            foreach (var (name, tint, glow) in options)
+            {
+                foreach (var m in materials) { m.SetColor("_BaseColor", tint); m.SetColor("_EmissionColor", glow); }
+                camera.transform.SetPositionAndRotation(start.position, start.rotation);
+                yield return FrameShot("color-" + name + "-start", camera);
+                var eye = house.DropOff.position + house.Forward * 8 + Vector3.up * 3.2f;
+                camera.transform.position = eye; camera.transform.LookAt(house.Center + Vector3.up * 1.5f);
+                yield return FrameShot("color-" + name + "-house", camera);
+            }
+        }
+    }
+}
+#endif

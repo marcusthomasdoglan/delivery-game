@@ -14,13 +14,12 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
-using UnityEngine.SceneManagement;
 
 namespace DeliveryGame.Testing
 {
     // Development-build test driver. Does nothing unless -ptrole and -ptdir are passed.
     // Plays through real processes, a real UDP connection and simulated keyboard/mouse devices.
-    public sealed class PlaytestBot : MonoBehaviour
+    public sealed partial class PlaytestBot : MonoBehaviour
     {
         private const float Sensitivity = 0.12f;
         private static string role, dir;
@@ -92,6 +91,10 @@ namespace DeliveryGame.Testing
             keyboard = InputSystem.AddDevice<Keyboard>();
             mouse = InputSystem.AddDevice<Mouse>();
             if (role == "forest") yield return Forest();
+            else if (role == "fhost") yield return ForestHost();
+            else if (role == "fclient") yield return ForestClient();
+            else if (role == "colors") yield return Colors();
+            else if (role.StartsWith("seeds")) yield return Seeds();
             else
             {
                 session = FindAnyObjectByType<CoopSession>();
@@ -185,7 +188,9 @@ namespace DeliveryGame.Testing
                 var p = Me.transform.position;
                 bool blocked = Physics.CapsuleCastAll(p + Vector3.up * 0.8f, p + Vector3.up * 0.9f, 0.4f, direction,
                         Mathf.Min(3, distance), ~0, QueryTriggerInteraction.Ignore)
-                    .Any(h => h.collider.GetComponentInParent<NetworkObject>() == null);
+                    
+                    // Walkable slopes are not obstacles.
+                    .Any(h => h.normal.y < 0.6f && h.collider.GetComponentInParent<NetworkObject>() == null);
                 if (!blocked) return direction;
             }
             return wanted;
@@ -460,10 +465,7 @@ namespace DeliveryGame.Testing
         // Rainforest scene: timing, several seeds and pictures. Needs a graphics device.
         private IEnumerator Forest()
         {
-            // The co-op session survives scene loads; remove it so this scene is tested alone.
-            if (Net != null) Destroy(Net.gameObject);
-            yield return null;
-            SceneManager.LoadScene(1);
+            yield return Open(1);
             RainforestMapGenerator generator = null;
             yield return Until(() => (generator = FindAnyObjectByType<RainforestMapGenerator>()) != null && generator.CurrentLayout != null, 90);
             Check("rainforest generates in a built game", ok, generator != null ? $"{generator.LastGenerationMilliseconds:F0} ms" : "no generator");

@@ -50,7 +50,13 @@ namespace DeliveryGame.World
         }
         private void LateUpdate()
         {
-            if (Application.isPlaying) Draw(Camera.main, false);
+            if (Application.isPlaying)
+            {
+                var view = Camera.main;
+                // With no skybox the camera clears to this color, so the sky matches the fog.
+                if (view && settings) view.backgroundColor = settings.Fog;
+                Draw(view, false);
+            }
 #if UNITY_EDITOR
             else if (UnityEditor.SceneView.lastActiveSceneView != null)
                 Draw(UnityEditor.SceneView.lastActiveSceneView.camera, false);
@@ -89,10 +95,13 @@ namespace DeliveryGame.World
         private bool oldEnabled;
         private FogMode oldMode;
         private AmbientMode oldAmbientMode;
+        private Material oldSkybox;
         internal void Night(RainforestMapSettings s)
         {
             settings = s;
             oldEnabled = RenderSettings.fog;
+            oldSkybox = RenderSettings.skybox;
+            RenderSettings.skybox = null;
             oldMode = RenderSettings.fogMode;
             oldFog = RenderSettings.fogColor;
             oldDensity = RenderSettings.fogDensity;
@@ -142,6 +151,7 @@ namespace DeliveryGame.World
         {
             if (!settings) return;
             RenderSettings.fog = oldEnabled;
+            RenderSettings.skybox = oldSkybox;
             RenderSettings.fogMode = oldMode;
             RenderSettings.fogDensity = oldDensity;
             RenderSettings.fogColor = oldFog;

@@ -41,7 +41,7 @@ namespace DeliveryGame.Gameplay
         public string HouseLabel { get; private set; } = "";
         private Collider itemCollider;
         private Transform display;
-        private DeliveryLabel packageLabel;
+        private DeliveryLabel packageLabel, backLabel;
         private RunSession runs;
         private float nextSnapshot;
 
@@ -77,6 +77,12 @@ namespace DeliveryGame.Gameplay
                 marker.localPosition = new Vector3(0, 0.21f, 0.205f);
             }
             packageLabel = DeliveryLabels.Create(marker, 0.48f, 0.26f);
+            // The carrier looks at the back of the package, so it needs the house name too, high enough to stay on screen.
+            var back = new GameObject("ItemTagBack").transform;
+            back.SetParent(marker.parent, false);
+            back.localPosition = Vector3.Scale(marker.localPosition, new Vector3(-1, 1, -1)) + Vector3.up * 0.11f;
+            back.localRotation = Quaternion.Euler(0, 180, 0) * marker.localRotation;
+            backLabel = DeliveryLabels.Create(back, 0.48f, 0.26f);
             Target.OnValueChanged += TargetChanged;
             state.OnValueChanged += StateChanged;
             if (IsServer)
@@ -97,6 +103,7 @@ namespace DeliveryGame.Gameplay
                 foreach (var point in runs.CurrentLayout.DeliveryPoints)
                     if (point.Id == TargetId) { HouseLabel = point.HouseLabel; break; }
             if (packageLabel != null) packageLabel.text = HouseLabel;
+            if (backLabel != null) backLabel.text = HouseLabel;
         }
         private void StateChanged(ItemState oldValue, ItemState newValue) => ApplyState();
         private void ApplyState()

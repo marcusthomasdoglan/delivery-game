@@ -20,6 +20,8 @@ namespace DeliveryGame.World
         // Shade under the canopy is almost unlit. This fraction of the tip color stays
         // visible there, like light passing through the leaves.
         private const float Glow = .62f;
+        // Cools and dims the carpet so it sits in the same moonlight as the trees.
+        private static readonly Color Grade = new Color(.76f,.74f,.78f), GlowGrade = new Color(.32f,.27f,.33f);
         private const int Hues = 8;
 
         // URP derives the emission keyword from the direct emission flag whenever it
@@ -198,10 +200,10 @@ namespace DeliveryGame.World
             var tip = ForestKit.Tint(Tips[index]);
             string id = Materials[index].Substring(2);
             material.SetTexture("_BaseMap",save(Gradient("T_"+id+"_Base",tip)));
-            material.SetColor("_BaseColor",Color.white);
+            material.SetColor("_BaseColor",Grade);
             // The brightness lives in the texture, so the HDR color needs no color space conversion.
             material.SetTexture("_EmissionMap",save(Gradient("T_"+id+"_Glow",tip*Glow)));
-            material.SetColor("_EmissionColor",Color.white);
+            material.SetColor("_EmissionColor",GlowGrade);
             EnableGlow(material);
             material.SetFloat("_Smoothness",.04f);
             material.SetFloat("_Metallic",0);

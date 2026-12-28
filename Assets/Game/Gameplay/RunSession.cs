@@ -14,6 +14,8 @@ namespace DeliveryGame.Gameplay
         [SerializeField] private MonoBehaviour mapGenerator;
         [SerializeField] private bool forceSeed = false;
         [SerializeField] private int fixedSeed = 1;
+        [Tooltip("When filled, New Run picks from these checked maps instead of any random seed.")]
+        [SerializeField] private int[] seedPool = new int[0];
         [SerializeField] private bool logLayouts = true;
         [SerializeField, Min(0)] private float readyTimeout = 20;
         [SerializeField, Range(1, 2.8f)] private float spawnSpacing = 2;
@@ -45,8 +47,17 @@ namespace DeliveryGame.Gameplay
         public void StartNewRun()
         {
             if (!IsSpawned || !IsHost || NetworkManager.ShutdownInProgress || !ResolveGenerator()) return;
-            int seed = forceSeed ? fixedSeed : Guid.NewGuid().GetHashCode();
+            int seed = forceSeed ? fixedSeed : PickSeed();
             run.Value = new Vector2Int(RunNumber + 1, seed);
+        }
+
+        private int PickSeed()
+        {
+            if (seedPool.Length == 0) return Guid.NewGuid().GetHashCode();
+            int index = UnityEngine.Random.Range(0, seedPool.Length);
+            // Never the same map twice in a row.
+            if (seedPool.Length > 1 && seedPool[index] == run.Value.y) index = (index + 1) % seedPool.Length;
+            return seedPool[index];
         }
 
         private bool ResolveGenerator()
@@ -157,7 +168,18 @@ namespace DeliveryGame.Gameplay
             int slot = player.Slot.Value;
             var offset = new Vector3(slot % 2 - 0.5f, 0, slot / 2 - 0.5f) * spawnSpacing;
             var spawn = CurrentLayout.PlayerSpawn;
-            player.Place(RunNumber, spawn.position + spawn.rotation * offset, spawn.rotation);
+            player.Place(RunNumber, OnGround(spawn.position + spawn.rotation * offset), spawn.rotation);
+        }
+
+        // Generated ground is not flat, so each slot gets its own height.
+        private static Vector3 OnGround(Vector3 position)
+        {
+            Physics.SyncTransforms();
+            float best = float.NegativeInfinity;
+            foreach (var hit in Physics.RaycastAll(position + Vector3.up * 1.5f, Vector3.down, 6, ~0, QueryTriggerInteraction.Ignore))
+                if (hit.collider.GetComponentInParent<NetworkObject>() == null) best = Mathf.Max(best, hit.point.y);
+            if (!float.IsNegativeInfinity(best)) position.y = best + 0.05f;
+            return position;
         }
 
         [Rpc(SendTo.Server)]

@@ -7,13 +7,33 @@ namespace DeliveryGame.Gameplay
         private readonly TMP_Text tmp;
         private readonly TextMesh legacy;
         public GameObject gameObject => tmp != null ? tmp.gameObject : legacy.gameObject;
-        public string text { set { if (tmp != null) tmp.text = value; else legacy.text = value; } }
+        public string text { set { if (tmp != null) tmp.text = value; else { legacy.text = value; Fit(value); } } }
         public Color color { set { if (tmp != null) tmp.color = value; else legacy.color = value; } }
         public DeliveryLabel(TMP_Text value) { tmp = value; }
-        public DeliveryLabel(TextMesh value) { legacy = value; }
+        private readonly float maxWidth;
+        public DeliveryLabel(TextMesh value, float width) { legacy = value; maxWidth = width; }
+        // Long house names shrink instead of running past the edge.
+        private void Fit(string value)
+        {
+            legacy.font.RequestCharactersInTexture(value, legacy.fontSize);
+            float width = 0;
+            foreach (char c in value)
+                if (legacy.font.GetCharacterInfo(c, out var info, legacy.fontSize)) width += info.advance * legacy.characterSize * 0.1f;
+            legacy.transform.localScale = Vector3.one * (width > maxWidth ? maxWidth / width : 1);
+        }
     }
     internal static class DeliveryLabels
     {
+        private static Material textMaterial;
+        private static Material TextMaterial(Font font)
+        {
+            if (textMaterial != null) return textMaterial;
+            var shader = Resources.Load<Shader>("DeliveryLabel");
+            if (shader == null) return font.material;
+            textMaterial = new Material(shader) { name = "DeliveryLabel", mainTexture = font.material.mainTexture };
+            Font.textureRebuilt += rebuilt => { if (rebuilt == font && textMaterial != null) textMaterial.mainTexture = font.material.mainTexture; };
+            return textMaterial;
+        }
         public static DeliveryLabel Create(Transform marker, float width, float height)
         {
             var obj = new GameObject("DeliveryLabel");
@@ -36,13 +56,13 @@ namespace DeliveryGame.Gameplay
             }
             var fallback = obj.AddComponent<TextMesh>();
             fallback.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            fallback.GetComponent<Renderer>().sharedMaterial = fallback.font.material;
+            fallback.GetComponent<Renderer>().sharedMaterial = TextMaterial(fallback.font);
             fallback.anchor = TextAnchor.MiddleCenter;
             fallback.alignment = TextAlignment.Center;
             fallback.fontSize = 48;
             fallback.characterSize = height / 5;
-            fallback.color = Color.black;
-            return new DeliveryLabel(fallback);
+            fallback.color = new Color(1, 0.93f, 0.75f);
+            return new DeliveryLabel(fallback, width);
         }
     }
 }

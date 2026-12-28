@@ -10,6 +10,9 @@ namespace DeliveryGame.Gameplay
         [SerializeField] private RunSession runs;
         [SerializeField] private DeliveryItem packagePrefab = null;
         [SerializeField] private Transform spawnPoint;
+        [Tooltip("For generated maps: place packages relative to the run's player spawn instead of a fixed point.")]
+        [SerializeField] private bool followPlayerSpawn = false;
+        [SerializeField] private Vector3 playerSpawnOffset = new Vector3(0, 0, 3.5f);
         [SerializeField] private bool autoSpawn = true;
         [SerializeField, Min(0)] private int packageCount = 3;
         [SerializeField, Min(0.6f)] private float spacing = 0.7f;
@@ -98,16 +101,26 @@ namespace DeliveryGame.Gameplay
             {
                 int j = random.Next(i + 1); var point = points[i]; points[i] = points[j]; points[j] = point;
             }
-            var origin = spawnPoint != null ? spawnPoint : GameplaySceneObjects.Named("PackageSpawnPoint");
-            if (origin == null) origin = transform;
+            Pose origin;
+            if (followPlayerSpawn)
+            {
+                var player = runs.CurrentLayout.PlayerSpawn;
+                origin = new Pose(player.position + player.rotation * playerSpawnOffset, player.rotation);
+            }
+            else
+            {
+                var point = spawnPoint != null ? spawnPoint : GameplaySceneObjects.Named("PackageSpawnPoint");
+                if (point == null) point = transform;
+                origin = new Pose(point.position, point.rotation);
+            }
             count = Mathf.Clamp(count, 0, 256);
             int columns = Mathf.Max(1, Mathf.CeilToInt(Mathf.Sqrt(count)));
             int rows = Mathf.CeilToInt(count / (float)columns);
             Physics.SyncTransforms();
             for (int i = 0; i < count; i++)
             {
-                Vector3 position = origin.TransformPoint(new Vector3((i % columns - (columns - 1) * 0.5f) * spacing, 0,
-                    (i / columns - (rows - 1) * 0.5f) * spacing));
+                Vector3 position = origin.position + origin.rotation * new Vector3((i % columns - (columns - 1) * 0.5f) * spacing, 0,
+                    (i / columns - (rows - 1) * 0.5f) * spacing);
                 var hits = Physics.RaycastAll(position + Vector3.up * groundRayHeight, Vector3.down,
                     groundRayDistance, ~0, QueryTriggerInteraction.Ignore);
                 Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));

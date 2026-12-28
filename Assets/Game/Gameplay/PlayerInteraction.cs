@@ -137,7 +137,8 @@ namespace DeliveryGame.Gameplay
         }
         private bool InReach(Component target)
         {
-            Vector3 eye = transform.position + Vector3.up * 1.02f;
+            // The smoothed transform can trail the player by a second after a map load. Use the newest received position.
+            Vector3 eye = GetComponent<OwnerNetworkTransform>().GetSpaceRelativePosition(true) + Vector3.up * 1.02f;
             float limit = interactionRange + hostDistanceTolerance;
             foreach (var collider in target.GetComponentsInChildren<Collider>())
                 if (collider.enabled && Vector3.Distance(eye, collider.ClosestPoint(eye)) <= limit) return true;
