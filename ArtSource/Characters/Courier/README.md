@@ -4,16 +4,16 @@ Unrigged look-approval source in Blender 5.3.1. The saved pose faces -Y with Z u
 
 ## Scale
 
-V4 restores the stout body, round loaf head, limbs, outfit and eyes from 3515dc5. The nose and its tint are gone. A small horizontal oval with a shallow rolled edge sits on the lower face as part of Body. The white baseball cap from 706a1c1 retains its six panel seams, button, band and curved visor. The button aligns with the old crown height.
+V5 keeps the stout 3515dc5 silhouette, round head and smooth, noseless face. The centered, rolled oval mouth is about half its previous width and height. The v3 baseball cap sits about 19 mm lower at the band while the top button stays at the original height. Heavier upper lids, smaller highlights and a leftward glance give the courier a tired, deadpan adult expression.
 
 Measurements from the saved T-pose in Blender axes follow.
 
 | T-pose measurement | Meters |
 |---|---:|
 | Full X × Y × Z bounds including fingertips and visor | 1.710023 × 0.917159 × 1.350000 |
-| Polo at widest belly ring, excluding arms and satchel | 0.961963 |
-| Belly width using the v2 builder estimate (twice the maximum absolute X) | 0.962411 |
-| Mouth width ? height (X ? Z) | 0.111693 ? 0.052071 |
+| Polo at widest belly ring, excluding arms and satchel | 0.962159 |
+| Belly width using the v2 builder estimate (twice the maximum absolute X) | 0.963502 |
+| Mouth width x height (X x Z) | 0.057116 x 0.027337 |
 | Mean eye center above soles | 0.834225 |
 | Viewer-left / viewer-right eye centers | 0.838564 / 0.829885 |
 
@@ -24,21 +24,21 @@ The torso alone exceeds the earlier 0.78 m player width. Review camera and colli
 | SK_Char_Courier_ suffix | Triangles |
 |---|---:|
 | Body | 5,044 |
-| Eyes | 1,768 |
+| Eyes | 2,400 |
 | Shirt | 3,158 |
 | Shorts | 768 |
 | Cap | 3,396 |
 | Bag | 4,384 |
 | Shoes | 2,856 |
-| **Total** | **21,374** |
+| **Total** | **22,006** |
 
 Mostly quad rings with separate fitted pieces and hidden overlaps at clothing and limb joins. Test deformation and refine joint weights during rigging. Portrait and Reach are presentation selection groups. One shared UV atlas across all meshes passed Blender's UV overlap check. No textures were baked.
 
 ## Materials and previews
 
-Warm cream skin uses subtle subsurface scattering and a Warmth attribute for cheek tint only. Glossy eyes have small highlight meshes and a leftward gaze. Crossed procedural waves drive the white cloth and coarser mustard canvas bump. Fine noise and lower roughness distinguish the leather satchel, strap and shoes. Stitching is geometry. Bake procedural surfaces before export to URP.
+Matte warm tan skin has fine grain, faint under-eye shading and no cheek blush. Off-white work cloth, deeper mustard canvas, soft folds and faint wear at the hems and shoes give the uniform a lived-in look. The satchel, strap and shoes share a procedural leather grain. Stitching is geometry. Bake procedural surfaces before export to URP.
 
-Cycles renders five 1120 × 1120 PNGs using Standard at -1.08 EV with warm key, cool fill and rim. Front, ThreeQuarter, Side and Back show the saved pose. After saving, the builder rotates the head, lowers the arms with blended shoulder rotations, turns the wrists and bends the forearms forward in memory for Hero. The dark floor and studio lights are render-only.
+Cycles renders five 1120 × 1120 PNGs using Standard at -1.08 EV with warm key, cool fill and rim. Front, ThreeQuarter, Side and Back show the saved pose. After saving, the builder rotates the head, lowers the arms with blended shoulder rotations, turns the wrists and bends the forearms forward in memory for Hero. Hero uses a warmer side key, reduced fill and stronger blue rim for deeper shadows. The dark floor and studio lights are render-only.
 
 ## Rebuild
 

@@ -11,7 +11,7 @@ prefix='SK_Char_Courier'
 col=b.data.collections.new(prefix)
 sc.collection.children.link(col)
 mats={}
-for name,h in zip('Skin White Eye Ink Tan Trim Mustard Shoe Sole Pearl Thread Glint'.split(),'FFE6AB FFFFFF FFFFFF 181526 AF9862 957A4B D1B56C 7D735A 635A48 EFEDE6 EFC687 FFFFFF'.split()):
+for name,h in zip('Skin White Eye Ink Tan Trim Mustard Shoe Sole Pearl Thread Glint'.split(),'EAC58F EDE9DF FFFFFF 181526 A78450 87633B B99A52 73664D 635A48 CFC6B4 EFC687 FFFFFF'.split()):
     m=b.data.materials.new(name)
     m.diffuse_color=[((int(h[i:i+2],16)/255+.055)/1.055)**2.4 for i in (0,2,4)]+[1]
     m.roughness=.94
@@ -27,32 +27,32 @@ for name,h in zip('Skin White Eye Ink Tan Trim Mustard Shoe Sole Pearl Thread Gl
     def link(out,inp):nt.links.new(out,inp)
     cloth=name in ('White','Mustard')
     hide=name in ('Tan','Shoe','Trim')
-    m.roughness=.16 if name in ('Eye','Ink') else .41 if hide else .56 if name=='Skin' else .78
+    m.roughness=.31 if name in ('Eye','Ink') else .58 if hide else .78 if name=='Skin' else .78
     bs.inputs['Roughness'].default_value=m.roughness
-    bs.inputs['Specular IOR Level'].default_value=.28 if hide or name=='Eye' else .14
+    bs.inputs['Specular IOR Level'].default_value=.19 if hide else .10
     if name=='Thread':
         bs.inputs['Emission Color'].default_value=(1,.62,.27,1)
         bs.inputs['Emission Strength'].default_value=.36
     if name=='Eye':
         bs.inputs['Emission Color'].default_value=(1,1,1,1)
-        bs.inputs['Emission Strength'].default_value=.38
+        bs.inputs['Emission Strength'].default_value=.22
     if name=='Glint':
         bs.inputs['Emission Color'].default_value=(1,1,1,1)
-        bs.inputs['Emission Strength'].default_value=1.6
+        bs.inputs['Emission Strength'].default_value=.85
     if name=='Skin':
-        bs.inputs['Subsurface Weight'].default_value=.15
+        bs.inputs['Subsurface Weight'].default_value=.055
         bs.inputs['Subsurface Scale'].default_value=.018
         attr=node('Attribute',-700,280)
-        attr.attribute_name='Warmth'
-        blush=node('MixRGB',-420,280)
-        blush.inputs[1].default_value=m.diffuse_color
-        blush.inputs[2].default_value=(1,.30,.16,1)
-        link(attr.outputs['Fac'],blush.inputs[0])
-        link(blush.outputs[0],bs.inputs['Base Color'])
-    if cloth or hide:
+        attr.attribute_name='Fatigue'
+        shade=node('MixRGB',-420,280)
+        shade.inputs[1].default_value=m.diffuse_color
+        shade.inputs[2].default_value=(.24,.143,.076,1)
+        link(attr.outputs['Fac'],shade.inputs[0])
+        link(shade.outputs[0],bs.inputs['Base Color'])
+    if cloth or hide or name=='Skin':
         coord=node('TexCoord',-1230,-150)
         bump=node('Bump',-410,-180)
-        bump.inputs['Strength'].default_value=.24 if cloth else .15
+        bump.inputs['Strength'].default_value=.26 if cloth else .42 if hide else .09
         bump.inputs['Distance'].default_value=.00048
         if cloth:
             bs.inputs['Sheen Weight'].default_value=.12
@@ -68,9 +68,24 @@ for name,h in zip('Skin White Eye Ink Tan Trim Mustard Shoe Sole Pearl Thread Gl
             height=weave.outputs[0]
         else:
             grain=node('TexNoise',-800,-180)
-            grain.inputs['Scale'].default_value=420
+            grain.inputs['Scale'].default_value=110 if hide else 340
             link(coord.outputs['Object'],grain.inputs[0])
             height=grain.outputs['Fac']
+        if hide or cloth:
+            wear=node('Attribute',-1100,530)
+            wear.attribute_name='Wear'
+            noise=node('TexNoise',-1100,850)
+            noise.inputs['Scale'].default_value=72 if hide else 17
+            link(coord.outputs['Object'],noise.inputs[0])
+            amount=node('Math',-780,610)
+            amount.operation='MULTIPLY'
+            link(wear.outputs['Fac'],amount.inputs[0])
+            link(noise.outputs['Fac'],amount.inputs[1])
+            tint=node('MixRGB',-440,590)
+            tint.inputs[1].default_value=m.diffuse_color
+            tint.inputs[2].default_value=(.13,.075,.036,1)
+            link(amount.outputs[0],tint.inputs[0])
+            link(tint.outputs[0],bs.inputs['Base Color'])
         link(height,bump.inputs['Height'])
         link(bump.outputs[0],bs.inputs['Normal'])
 parts={}
@@ -111,10 +126,15 @@ rings(B,'Skin',[(591,34,38,-13),(598,78,74,-11),(614,122,108,-9),(636,156,135,-5
 for s in (-1,1):
     z=693-2*s
     oval('Eyes','Eye',s*65,-147,z,56,29,45,24,12,s*.19)
+    # Rolled upper lid follows the sclera with a gently sloped margin.
+    def lid(u,v,h):
+        return s*65+u*cos(.19)-s*v*sin(.19),-147+v*cos(.19)+s*u*sin(.19),z+h-s*u*.055
+    loft('Eyes','Skin',[(h,0,0,58*r,31.5*r) for h,r in
+        [(13,.87),(14,.95),(17,.95),(24,.87),(33,.72),(41,.49),(46,.21)]],24,trans=lid)
     x=s*65-21
     y=-173-s*4
-    oval('Eyes','Ink',x,y,z+1,17,7,16,16,10,s*.19-.21)
-    oval('Eyes','Glint',x-5,y-6,z+7,3.4,2,3.4,8,6)
+    oval('Eyes','Ink',x,y,z-5,17,7,16,16,10,s*.19-.21)
+    oval('Eyes','Glint',x-5,y-6,z+1,2.5,1.65,2.5,8,5)
 from mathutils.bvhtree import BVHTree
 def tree(o):
     return BVHTree.FromPolygons([p.co for p in o.data.vertices],[p.vertices[:] for p in o.data.polygons])
@@ -137,14 +157,14 @@ def mouth(x,y,z):
     z+=626
     pt=face_tree.ray_cast(Vector((x,-300,z)),Vector((0,1,0)))[0]
     return x,pt.y+y,z
-loft(B,'Ink',[(z,0,0,22*r,12*r) for z,r in
+loft(B,'Ink',[(z,0,0,11.25*r,6.3*r) for z,r in
               [(1,.99),(-1.4,1),(-2,.92),(-1.4,.76),(-1.2,.4)]],32,trans=lambda x,y,z:mouth(x,z,y))
 head=parts[B][:]
 for o in head[:1]:
-    warmth=o.data.attributes.new('Warmth','FLOAT','POINT')
-    for p,val in zip(o.data.vertices,warmth.data):
+    fatigue=o.data.attributes.new('Fatigue','FLOAT','POINT')
+    for p,val in zip(o.data.vertices,fatigue.data):
         x,y,z=p.co
-        val.value=.46*math.exp(-((abs(x)-106)/31)**2-((z-647)/19)**2-((y+122)/39)**2)
+        val.value=.52*math.exp(-((abs(x)-64)/47)**2-((z-651)/16)**2-((y+138)/42)**2)
 crown=rings(C,'White',[(767,163,151,0),(768,180,165,0),(779,184,169,0),(818,182,167,0),(851,174,159,2),(885,149,134,4),(910,99,90,4),(921,43,39,1),(922,15,14,0)],18,.96,1)
 shell=tree(crown)
 for i in range(6):
@@ -172,12 +192,12 @@ cap_lift=1244.4490966796875-(565+2*(max(v.co.z for o in parts[C] for v in o.data
 for o in head+parts['Eyes']+parts[C]:
     for vert in o.data.vertices:
         x,y,z=vert.co
-        vert.co=(2.34*x,1.85*y,565+2*(z-591)+(cap_lift if o in parts[C] else 0))
+        vert.co=(2.34*x,1.85*y,565+2*(z-591)+(cap_lift-18*min(1,max(0,(920-z)/115)) if o in parts[C] else 0))
 arms=[]
 profile=[(265,185,151,-13),(265,213,174,-13),(269,224,183,-13),(281,234,192,-14),(307,249,202,-15),(341,258,210,-16),(376,259,211,-16),(421,246,202,-13),(472,223,184,-8),(510,211,166,-4),(548,202,149,0),(575,192,130,0),(596,169,105,0),(610,136,77,0),(615,108,46,0),(616,85,12,0)]
 def fold(x,y,z):
     a=math.atan2(y,x)
-    f=2.1*sin((z+12*sin(3*a)+x*.04)/10)*math.exp(-((z-309)/36)**2)
+    f=3.6*sin((z+12*sin(3*a)+x*.04)/10)*math.exp(-((z-309)/36)**2)
     f+=3*sin(z/9+4*a)*math.exp(-((z-489)/32)**2)*abs(cos(a))**5
     return x+f*cos(a),y+f*sin(a),z
 rows=[]
@@ -357,7 +377,7 @@ for g,items in parts.items():
                 sign=1 if x>0 else -1
                 x=sign*(310+(abs(x)-180)*1.10)
                 z=535+(z-550)*1.33
-                y*=1.36
+                y*=1.33
             else:
                 x*=1.72
                 y*=1.37
@@ -366,6 +386,12 @@ obs=[]
 for g,items in parts.items():
     select(items);b.ops.object.join()
     o=items[0];o.name=o.data.name=prefix+'_'+g
+    if g in (S,C,A,'Shorts','Shoes'):
+        wear=o.data.attributes.new('Wear','FLOAT','POINT')
+        for v,w in zip(o.data.vertices,wear.data):
+            x,y,z=v.co
+            edge={S:265,C:891,'Shorts':157,'Shoes':12,A:310}[g]
+            w.value=(.28 if g in (A,'Shoes') else .02)+(.14 if g==C else .36)*math.exp(-((z-edge)/25)**2)
     obs.append(o)
     print(g,sum(len(p.vertices)-2 for p in o.data.polygons))
 verts=[p for o in obs for p in o.data.vertices]
@@ -492,7 +518,13 @@ for name,pos,scale in [('Front',(0,-5,.675),1.93),('ThreeQuarter',(3,-5,1.47),1.
                     p.co=v*unit
         mix.inputs[1].default_value=(.07,.1,.16,1)
         mix.inputs[2].default_value=(.012,.022,.04,1)
-        lights[2].data.energy=390
+        point(lights[0],(-3,-2.4,2.65))
+        lights[0].data.color=(1,.68,.41)
+        lights[0].data.size=1.55
+        lights[0].data.energy=325
+        lights[1].data.energy=52
+        lights[2].data.color=(.31,.63,1)
+        lights[2].data.energy=465
         b.ops.mesh.primitive_plane_add(size=100,location=(0,0,-.0001))
         floor=b.data.materials.new('Stage')
         floor.use_nodes=True
