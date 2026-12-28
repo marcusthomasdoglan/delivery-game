@@ -30,6 +30,12 @@ for name,h in zip('Skin White Eye Ink Tan Trim Mustard Shoe Sole Pearl Thread Gl
     m.roughness=.16 if name in ('Eye','Ink') else .41 if hide else .56 if name=='Skin' else .78
     bs.inputs['Roughness'].default_value=m.roughness
     bs.inputs['Specular IOR Level'].default_value=.28 if hide or name=='Eye' else .14
+    if name=='Thread':
+        bs.inputs['Emission Color'].default_value=(1,.62,.27,1)
+        bs.inputs['Emission Strength'].default_value=.36
+    if name=='Eye':
+        bs.inputs['Emission Color'].default_value=(1,1,1,1)
+        bs.inputs['Emission Strength'].default_value=.38
     if name=='Glint':
         bs.inputs['Emission Color'].default_value=(1,1,1,1)
         bs.inputs['Emission Strength'].default_value=1.6
@@ -101,16 +107,17 @@ B='Body';S='Shirt';C='Cap';A='Bag'
 def rings(g,m,profile,n=24,p=1,sub=0):
     return loft(g,m,[(z,0,y,w,d) for z,w,d,y in profile],n,p,sub=sub)
 rings(B,'Skin',[(591,34,38,-13),(598,78,74,-11),(614,122,108,-9),(636,156,135,-5),(665,173,151,0),(703,178,157,0),(770,177,155,0),(816,158,142,0),(856,115,104,0),(874,53,50,0)],16,.88,1)
-oval(B,'Skin',0,0,589,88,86,54,16,8)
+
 for s in (-1,1):
     z=693-2*s
-    oval('Eyes','Eye',s*65,-147,z,55,27,41,32,18,s*.19)
-    x=s*65-19
-    y=-171-s*4
-    oval('Eyes','Ink',x,y,z+1,17,7,16,24,14,s*.19-.21)
-    oval('Eyes','Glint',x-5,y-6,z+7,3.4,2,3.4,12,8)
-oval(B,'Skin',-34,-180,659,32,47,30,28,16,-.5)
-for o in parts[B]:
+    oval('Eyes','Eye',s*65,-147,z,56,29,45,24,12,s*.19)
+    x=s*65-21
+    y=-173-s*4
+    oval('Eyes','Ink',x,y,z+1,17,7,16,16,10,s*.19-.21)
+    oval('Eyes','Glint',x-5,y-6,z+7,3.4,2,3.4,8,6)
+oval(B,'Skin',-34,-180,659,32,47,30,20,12,-.5)
+head=parts[B][:]
+for o in head:
     warmth=o.data.attributes.new('Warmth','FLOAT','POINT')
     for p,val in zip(o.data.vertices,warmth.data):
         x,y,z=p.co
@@ -122,25 +129,44 @@ def patch(g,m,grid,sub=1):
     f=[(k,k+1,k+n+1,k+n) for k in range(len(v)-n) if k%n!=n-1]
     mesh(g,m,v,f,sub)
 grid=[]
-for t,h in [(0,-10),(.84,-10),(.99,-9),(1,-4),(.99,2),(.87,4),(0,4),(0,-10)]:
+for t,h in [(0,-10),(.44,-11),(.83,-11),(.99,-9),(1,-4),(.99,3),(.87,6),(.45,6),(0,4),(0,-10)]:
     line=[]
     for i in range(-9,10):
         u=i/9
-        line.append((u*(172-12*t),-61-85*(1-u*u)**.6-t*(122-108*u*u),793-17*u*u-35*t*t-12*t*u*u+h))
+        line.append((u*(172-12*t),-61-85*(1-u*u)**.6-t*(122-108*u*u),790-19*u*u-32*t*t-13*t*u*u+h))
     grid.append(line)
-patch(C,'White',grid)
+# Close both sides before smoothing the visor.
+v=sum(grid[:-1],[])
+f=[]
+for j in range(len(grid)-1):
+    a=j*19
+    c=(a+19)%len(v)
+    for i in range(18):f.append((a+i,a+i+1,c+i+1,c+i))
+for i in (0,18):f.append(tuple(range(i,len(v),19)))
+mesh(C,'White',v,f,1)
+for o in head+parts['Eyes']+parts[C]:
+    for vert in o.data.vertices:
+        x,y,z=vert.co
+        if o==parts[C][0]:
+            x*=1+.009*sin(7*math.atan2(y,x)+z*.03)
+        vert.co=(2.34*x,1.85*y,565+2*(z-591))
+arms=[]
 profile=[(265,185,151,-13),(265,213,174,-13),(269,224,183,-13),(281,234,192,-14),(307,249,202,-15),(341,258,210,-16),(376,259,211,-16),(421,246,202,-13),(472,223,184,-8),(510,211,166,-4),(548,202,149,0),(575,192,130,0),(596,169,105,0),(610,136,77,0),(615,108,46,0),(616,85,12,0)]
 def fold(x,y,z):
     a=math.atan2(y,x)
-    f=3.6*sin((z+12*sin(3*a)+x*.04)/10)*math.exp(-((z-309)/36)**2)
+    f=2.1*sin((z+12*sin(3*a)+x*.04)/10)*math.exp(-((z-309)/36)**2)
     f+=3*sin(z/9+4*a)*math.exp(-((z-489)/32)**2)*abs(cos(a))**5
     return x+f*cos(a),y+f*sin(a),z
 rows=[]
 for l,r in zip(profile,profile[1:]):
-    for t in (0,.33,.67):
+    for t in (0,.5):
         z,w,d,y=[i+t*(j-i) for i,j in zip(l,r)]
         rows.append((z,0,y,w,d))
-loft(S,'White',rows,56,trans=fold)
+# Relax the profile between control rings to soften the belly.
+for _ in range(2):
+    rows=[rows[0]]+[tuple(.23*x+.54*y+.23*z for x,y,z in zip(a,c,d))
+                    for a,c,d in zip(rows,rows[1:],rows[2:])]+[rows[-1]]
+loft(S,'White',rows,36,trans=fold)
 def surface(x,z,back=False):
     for a,c in zip(profile,profile[1:]):
         if a[0]<=z<=c[0] and c[0]>a[0]:
@@ -158,13 +184,14 @@ def panel(points,offset,mat='White'):
             if j:f.append((k-n,l-n,l,k))
     f.append(tuple(range(4*n,5*n)))
     mesh(S,mat,v,f)
-panel([(-14,568),(14,568),(14,499),(11,496),(-14,496)],5,'Pearl')
-for z in (509,532):oval(S,'Shoe',0,surface(0,z)-6,z,4,3,4,12,6)
+panel([(-13,536),(-13,450),(12,450),(13,536)],5,'Pearl')
+for z in (465,490):oval(S,'Shoe',0,surface(0,z)-6,z,4,3,4,12,6)
 for s in (-1,1):
-    panel([(s*x,z) for x,z in [(5,567),(49,589),(95,601),(104,594),(43,531),(34,534)]],12)
+    panel([(s*x,z) for x,z in [(4,532),(46,566),(88,572),(98,553),(44,485),(39,486)]],17)
+    start=len(parts[B])
     def arm(x,y,z):return (s*z,y,x)
-    loft(S,'White',[(132,550,0,66,69),(180,550,0,69,81),(212,553,0,68,79),(248,553,0,63,73),(261,553,0,60,70),(272,553,0,64,74),(284,553,0,61,69),(296,553,0,62,70),(300,553,0,61,69),(300,553,0,52,61)],20,1,arm)
-    loft(B,'Skin',[(274,553,0,55,61),(300,553,0,58,65),(321,554,0,58,64),(338,556,0,56,62),(355,558,0,54,59),(389,562,0,49,51),(433,568,0,39,38),(461,570,0,34,27),(476,570,0,30,21)],20,1,arm)
+    loft(S,'White',[(132,550,0,66,69),(180,550,0,69,81),(212,553,0,68,79),(248,553,0,63,73),(261,553,0,60,70),(272,553,0,64,74),(284,553,0,61,69),(296,553,0,62,70),(300,553,0,61,69),(300,553,0,52,61)],16,1,arm)
+    loft(B,'Skin',[(274,553,0,55,61),(300,553,0,58,65),(321,554,0,58,64),(338,556,0,56,62),(355,558,0,54,59),(389,562,0,49,51),(433,568,0,39,38),(461,570,0,34,27),(476,570,0,30,21)],16,1,arm)
     # Palm and four continuous finger branches
     v=[];f=[]
     for x,w,d in [(445,31,25),(470,37,31),(494,46,25),(521,48,20)]:
@@ -194,9 +221,10 @@ for s in (-1,1):
         previous=ring
     f.append(previous)
     mesh(B,'Skin',v,f,1)
-    loft(B,'Skin',[(46,s*151,0,48,53),(70,s*151,0,57,60),(94,s*150,0,69,68),(124,s*148,0,74,72),(151,s*145,0,74,71),(168,s*143,0,71,69),(185,s*140,0,67,66),(204,s*138,0,65,65)],20)
+    arms.extend(parts[B][start:]+parts[S][-1:])
+    loft(B,'Skin',[(46,s*151,0,48,53),(70,s*151,0,57,60),(94,s*150,0,69,68),(124,s*148,0,74,72),(151,s*145,0,74,71),(168,s*143,0,71,69),(185,s*140,0,67,66),(204,s*138,0,65,65)],16)
     def shoe(x,y,z):return (s*(151+x*.81-y*.586),y*.81+x*.586,z)
-    loft('Shoes','Shoe',[(0,0,-31,62,95),(0,0,-31,73,111),(6,0,-31,80,118),(14,0,-31,81,120),(29,0,-31,80,117),(40,0,-27,77,108),(46,0,-16,74,96),(67,0,-3,70,78),(77,0,0,69,73),(78,0,0,62,67),(71,0,0,54,59)],12,.8,shoe,1)
+    loft('Shoes','Shoe',[(0,0,-31,62,95),(0,0,-31,73,111),(6,0,-31,80,118),(14,0,-31,81,120),(29,0,-31,80,117),(40,0,-27,77,108),(46,0,-16,74,96),(67,0,-3,70,78),(77,0,0,69,73),(78,0,0,62,67),(71,0,0,54,59)],9,.8,shoe,1)
 # Shared saddle seam
 v=[];f=[]
 for z,w,d in [(322,198,165),(291,217,171),(261,224,165),(243,229,153)]:
@@ -210,14 +238,14 @@ for j in range(1,8):
     bridge.append(len(v));v.append((0,153-j*38.25,224+19*((j-4)/4)**2))
 for s in (-1,1):
     prev=[96+(s*i)%32 for i in range(17)]+bridge
-    for z,x,w,d in [(221,122,114,140),(188,136,106,125),(157,143,98,112),(154,143,96,110),(154,143,81,94)]:
+    for z,x,w,d in [(221,122,114,140),(188,136,106,125),(163,143,99,113),(156,143,98,112),(154,143,95,109),(154,143,81,94)]:
         ring=[]
         for i in range(24):
             a=(i-2)*pi/12
             ring.append(len(v));v.append((s*(x+w*sin(a)), -d*cos(a),z))
         for i in range(24):f.append((prev[i-1],prev[i],ring[i],ring[i-1]))
         prev=ring
-mesh('Shorts','Mustard',v,f,1)
+mesh('Shorts','Mustard',v,f)
 # Shoulder webbing
 grid=[]
 for back in [False,True]:
@@ -244,8 +272,8 @@ for i in range(1,17):
     t=i/16
     line=[]
     for u,h in [(-1,-5),(-1,4),(-.96,6),(-.6,6),(-.3,6),(0,6),(.3,6),(.6,6),(.96,6),(1,4),(1,-5)]:
-        z=510-135*t+u*25*sin(t*pi*.7)
-        a=math.asin((136.74+u*33.2)/211)+1.56*t-u*.15*t
+        z=510-135*t+u*26*sin(t*pi*.7)
+        a=math.asin((146.6+u*33.2)/211)+1.49*t*(.35+.65*t)-u*.15*t
         for p,q in zip(profile,profile[1:]):
             if p[0]<=z<q[0]:
                 w,d,y=[i+(j-i)*(z-p[0])/(q[0]-p[0]) for i,j in zip(p[1:],q[1:])]
@@ -255,7 +283,7 @@ for i in range(1,17):
 patch(A,'Tan',grid,0)
 def case(x,y,z):
     return (192+.77*x-.638*y,-165+.638*x+.77*y,z+.16*x)
-def pouch(m,rows):loft(A,m,[(z,0,y,w,d) for z,y,w,d in rows],12,.42,case,1)
+def pouch(m,rows):loft(A,m,[(z,0,y,w,d) for z,y,w,d in rows],10,.42,case,1)
 pouch('Tan',[(274,0,53,26),(277,0,76,37),(290,0,85,42),(316,0,88,44),(394,0,88,43),(414,0,83,40),(420,0,65,31)])
 pouch('Tan',[(326,-42,49,5),(328,-42,76,9),(339,-42,86,10),(401,-40,89,11),(420,-37,87,14),(428,-19,84,29),(431,-12,75,26)])
 oval(A,'Trim',*case(0,-53,346),8,4,8,16,8,.69)
@@ -267,7 +295,7 @@ def stitch(g,a,c):
     a,c=Vector(a),Vector(c)
     v=[];f=[]
     d=c-a
-    u=d.orthogonal().normalized()*1.25
+    u=d.orthogonal().normalized()*1.55
     w=d.normalized().cross(u)
     for t in (.12,.82):
         for i in range(4):
@@ -284,16 +312,36 @@ for path in [[(i,338) for i in range(-70,71,10)]]+ [[(s*74,i) for i in range(340
 for i in (2,8):
     for a,c in zip(grid,grid[1:]):
         p,q=Vector(a[i]),Vector(c[i])
-        n=max(1,round((p-q).length/11))
+        n=max(1,round((p-q).length/16))
         seam(A,[p.lerp(q,j/n) for j in range(n+1)])
 for s,o in zip((-1,1),parts['Shoes'][:]):
     tr=tree(o)
-    seam('Shoes',[tr.ray_cast(Vector((151*s,-31,19)),Vector((cos(i*pi/29),sin(i*pi/29),0)))[0] for i in range(59)])
+    seam('Shoes',[tr.ray_cast(Vector((151*s,-31,19)),Vector((cos(i*pi/21),sin(i*pi/21),0)))[0] for i in range(43)])
 # Apply metric transform and prepare a single UV atlas
 def select(obs):
     b.ops.object.select_all(action='DESELECT')
     for o in obs:o.select_set(True)
     b.context.view_layer.objects.active=obs[0]
+# Record membership before joining to isolate the render-only pose.
+for g,items in parts.items():
+    for obj in items:
+        face=obj in head or g in ('Eyes',C)
+        limb=obj in arms
+        if face or limb:
+            vg=obj.vertex_groups.new(name='Portrait' if face else 'Reach')
+            vg.add(list(range(len(obj.data.vertices))),1,'REPLACE')
+        if face:continue
+        for vert in obj.data.vertices:
+            x,y,z=vert.co
+            if limb:
+                sign=1 if x>0 else -1
+                x=sign*(310+(abs(x)-180)*1.10)
+                z=535+(z-550)*1.33
+                y*=1.36
+            else:
+                x*=1.72
+                y*=1.37
+            vert.co=(x,y,z)
 obs=[]
 for g,items in parts.items():
     select(items);b.ops.object.join()
@@ -306,6 +354,7 @@ unit=1.35/(max(p.co.z for p in verts)-lo)
 for p in verts:p.co=(p.co-Vector((0,0,lo)))*unit
 dims=[max(p.co[i] for p in verts)-min(p.co[i] for p in verts) for i in range(3)]
 print('Dimensions',dims,flush=True)
+print('Metrics',unit,769*unit,2*max(abs(p.co.x) for p in parts[S][0].data.vertices if not p.groups),flush=True)
 select(obs)
 b.ops.object.shade_smooth()
 b.ops.object.mode_set(mode='EDIT')
@@ -353,7 +402,7 @@ ref.hide_render=True
 ref.hide_set(True)
 select(obs)
 sc.view_settings.view_transform='Standard'
-sc.view_settings.exposure=-.42
+sc.view_settings.exposure=-1.08
 if '--draft' not in sys.argv:
     for area in b.context.screen.areas:
         if area.type=='VIEW_3D':
@@ -364,11 +413,12 @@ if '--draft' not in sys.argv:
             sp.region_3d.view_distance=1.9
             sp.region_3d.view_rotation=(.707107,.707107,0,0)
             sp.region_3d.view_perspective='ORTHO'
+    sc.render.resolution_x=sc.render.resolution_y=1120
     b.ops.wm.save_as_mainfile(filepath=str(root/(prefix+'.blend')))
 sc.render.engine='CYCLES'
-sc.cycles.samples=4 if '--draft' in sys.argv else 20
+sc.cycles.samples=4 if '--draft' in sys.argv else 16
 sc.cycles.use_denoising=True
-sc.render.resolution_x=sc.render.resolution_y=520 if '--draft' in sys.argv else 1120
+sc.render.resolution_x=sc.render.resolution_y=420 if '--draft' in sys.argv else 1120
 sc.render.resolution_percentage=100
 sc.world=b.data.worlds.new('Studio')
 sc.world.color=(.55,.58,.65)
@@ -381,21 +431,22 @@ bg=nt.nodes.get('Background')
 path=nt.nodes.new('ShaderNodeLightPath')
 mix=nt.nodes.new('ShaderNodeMixRGB')
 mix.inputs[1].default_value=(.23,.26,.34,1)
-mix.inputs[2].default_value=(.96,1.03,1.12,1)
+mix.inputs[2].default_value=(1.55,1.65,1.77,1)
 nt.links.new(path.outputs['Is Camera Ray'],mix.inputs[0])
 nt.links.new(mix.outputs[0],bg.inputs[0])
 def point(o,pos):
     o.location=pos
     o.rotation_euler=(Vector((0,0,.675))-o.location).to_track_quat('-Z','Y').to_euler()
 lights=[]
-for pos,w,size,color in [((-2,-3,3.5),275,2.3,(1,.84,.66)),((2,-3,1.6),110,2,(.70,.83,1)),((1,2,2.7),195,1.8,(.58,.8,1))]:
+for pos,w,size,color in [((-2,-3,3.5),275,2.3,(1,.84,.66)),((2,-3,1.6),137,2,(.70,.83,1)),((1,2,2.7),195,1.8,(.58,.8,1))]:
     b.ops.object.light_add(type='AREA')
     light=b.context.object;point(light,pos)
     lights.append(light);light.data.color=color;light.data.energy=w;light.data.shape='DISK';light.data.size=size
 b.ops.object.camera_add()
 cam=sc.camera=b.context.object;cam.data.type='ORTHO'
 (root/'Previews').mkdir(exist_ok=True)
-for name,pos,scale in [('Front',(0,-5,.675),1.95),('ThreeQuarter',(3,-5,1.47),1.77),('Back',(0,5,.675),1.95),('Side',(-5,0,.675),1.53),('Hero',(2,-6,1.25),1.68)]:
+for name,pos,scale in [('Front',(0,-5,.675),1.93),('ThreeQuarter',(3,-5,1.47),1.77),('Back',(0,5,.675),1.93),('Side',(-5,0,.675),1.53),('Hero',(2,-6,1.25),1.68)]:
+    if '--draft' in sys.argv and name in ('ThreeQuarter','Back'):continue
     if name=='Hero':
         # Disposable deformation after saving the neutral file.
         from mathutils import Matrix
@@ -404,22 +455,31 @@ for name,pos,scale in [('Front',(0,-5,.675),1.95),('ThreeQuarter',(3,-5,1.47),1.
                 for p in obj.data.vertices:
                     v=p.co/unit
                     x,y,z=v
-                    if g in (C,'Eyes') or (g==B and z>590 and abs(x)<180):
-                        pivot=Vector((0,0,608))
-                        v=pivot+Matrix.Rotation(-.095,3,'Y')@(v-pivot)
-                    elif abs(x)>130 and z>430:
+                    if not p.groups:continue
+                    if obj.vertex_groups[p.groups[0].group].name=='Portrait':
+                        pivot=Vector((0,0,595))
+                        v=pivot+Matrix.Rotation(-.069,3,'Y')@Matrix.Rotation(-.09,3,'Z')@(v-pivot)
+                    else:
                         sign=1 if x>0 else -1
-                        pivot=Vector((sign*183,0,550))
-                        weight=min(1,max(0,(abs(x)-132)/83))
-                        v=pivot+Matrix.Rotation(sign*weight*(1.04 if x>0 else 1.15),3,'Y')@(v-pivot)
-                        v.y-=max(0,abs(x)-330)*(.22 if x>0 else .45)
+                        pivot=Vector((sign*338,0,535))
+                        weight=min(1,max(0,(abs(x)-265)/135))
+                        twist=min(1,max(0,(abs(x)-432)/100))
+                        wrist=Vector((x,0,558))
+                        v=wrist+Matrix.Rotation(.72*twist,3,'X')@(v-wrist)
+                        v=pivot+Matrix.Rotation(sign*weight*(1.11 if x>0 else 1.18),3,'Y')@(v-pivot)
+                        v.y-=max(0,abs(x)-435)*(.44 if x>0 else .66)
+                        v.x-=sign*max(0,abs(x)-555)*.17
                     p.co=v*unit
         mix.inputs[1].default_value=(.07,.1,.16,1)
         mix.inputs[2].default_value=(.012,.022,.04,1)
         lights[2].data.energy=390
         b.ops.mesh.primitive_plane_add(size=100,location=(0,0,-.0001))
         floor=b.data.materials.new('Stage')
-        floor.diffuse_color=(.026,.062,.086,1)
+        floor.use_nodes=True
+        stage=floor.node_tree.nodes.get('Principled BSDF')
+        stage.inputs['Base Color'].default_value=(.024,.054,.078,1)
+        stage.inputs['Roughness'].default_value=1
+        stage.inputs['Specular IOR Level'].default_value=0
         b.context.object.data.materials.append(floor)
     point(cam,pos);cam.data.ortho_scale=scale
     sc.render.filepath=str(root/'Previews'/(name+'.png'))
