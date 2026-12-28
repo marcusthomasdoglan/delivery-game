@@ -38,6 +38,7 @@ namespace DeliveryGame.Gameplay
         public event Action<string, string> LocalFeedback;
         public Transform CarryPoint { get; private set; }
         private InputAction interact, drop, throwItem;
+        private readonly Collider[] standingIn = new Collider[16];
         private Component focused;
         private RunSession runs;
         private double nextRequest;
@@ -94,6 +95,16 @@ namespace DeliveryGame.Gameplay
                         }
                     // Ignore non-interactable triggers, but solid geometry blocks the query.
                     if (focused != null || !hit.collider.isTrigger) break;
+                }
+                // Rays ignore a trigger they start inside, so a carrier standing on a drop-off needs an overlap test.
+                if (focused == null && held != null)
+                {
+                    int count = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up * 0.5f, 0.1f, standingIn, ~0, QueryTriggerInteraction.Collide);
+                    for (int i = 0; i < count; i++)
+                        if (standingIn[i].TryGetComponent<DeliveryZone>(out var zone))
+                        {
+                            key = zone.PromptKey(this); text = zone.PromptText(this); focused = zone; break;
+                        }
                 }
                 if (interact.WasPressedThisFrame() && focused != null && key.Length > 0) RequestInteraction(focused);
                 if (held != null && (drop.WasPressedThisFrame() || throwItem.WasPressedThisFrame()))

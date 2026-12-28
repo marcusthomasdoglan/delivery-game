@@ -44,6 +44,8 @@ namespace DeliveryGame.World
         public GameObject[] TreehousePrefabs = new GameObject[0];
         public GameObject[] Houses = new GameObject[0];
         public GameObject BridgeDeck, BridgeRamp, Ford, StartDepot;
+        [Tooltip("Keeps the URP terrain shader and its instancing variants in player builds. Shader.Find alone gets stripped.")]
+        public Material TerrainMaterial;
         public Material Water, GroundMaterial, TrackMaterial, StructureMaterial, DoorMaterial;
         public Color GroundColor = new Color(.227f, .196f, .157f);
         public Color TrackColor = new Color(.43f, .36f, .28f);

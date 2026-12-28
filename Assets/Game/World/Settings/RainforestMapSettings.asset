@@ -99,6 +99,7 @@ MonoBehaviour:
   BridgeRamp: {fileID: 0}
   Ford: {fileID: 0}
   StartDepot: {fileID: 0}
+  TerrainMaterial: {fileID: 2100000, guid: e1396fd8b06e17463f4e55aeb73d5f9d, type: 2}
   Water: {fileID: 2100000, guid: 27fc64b85329cd745b5672359dcf7154, type: 2}
   GroundMaterial: {fileID: 2100000, guid: 2f79dc05918375740965c2bfd89ecff9, type: 2}
   TrackMaterial: {fileID: 2100000, guid: 1e05080ec5a398e449310ad22c1f0111, type: 2}

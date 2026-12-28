@@ -90,7 +90,8 @@ namespace DeliveryGame.World
             data.SetHeights(0, 0, normalized);
             var go = Terrain.CreateTerrainGameObject(data); go.name = "RainforestTerrain"; go.transform.SetParent(generated.transform, false);
             var terrain = go.GetComponent<Terrain>(); var shader = Shader.Find("Universal Render Pipeline/Terrain/Lit");
-            if (shader != null) terrain.materialTemplate = Own(new Material(shader));
+            if (Settings.TerrainMaterial != null) terrain.materialTemplate = Own(new Material(Settings.TerrainMaterial));
+            else if (shader != null) terrain.materialTemplate = Own(new Material(shader));
             terrain.heightmapPixelError = 1; terrain.drawInstanced = true; return terrain;
         }
         private void BuildWalls()
