@@ -19,6 +19,12 @@ namespace DeliveryGame.Gameplay.Editor
         public static void Generate()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            // Existing scenes keep their serialized network identities and later gameplay fixtures.
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
+            {
+                MapHookupSetup.Apply();
+                return;
+            }
             Folder("Assets/Game/Gameplay/Prefabs");
             Folder("Assets/Game/Scenes");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -67,7 +73,7 @@ namespace DeliveryGame.Gameplay.Editor
             // Validate the persistent asset: the temporary scene object has no prefab identity.
             // Saving over the same path preserves the GUID and matching component file IDs.
             var networkObject = prefab.GetComponent<NetworkObject>();
-            networkObject.SendMessage("OnValidate", SendMessageOptions.RequireReceiver);
+            // Unity validates the saved prefab identity; do not dispatch OnValidate using SendMessage.
             if (new SerializedObject(networkObject).FindProperty("GlobalObjectIdHash").longValue != 482619676)
                 throw new InvalidOperationException("PF_Player network prefab hash changed.");
             EditorUtility.SetDirty(networkObject);
@@ -123,6 +129,7 @@ namespace DeliveryGame.Gameplay.Editor
             Assign(session, "playerPrefab", prefab);
             Assign(session, "lobbyCamera", lobby);
             MapHookupSetup.WireScene(scene, session, generator);
+            DeliveryItemsSetup.ConfigureScene(scene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) }
                 .Concat(EditorBuildSettings.scenes.Where(s => s.path != ScenePath)).ToArray();
             AssetDatabase.SaveAssets();
