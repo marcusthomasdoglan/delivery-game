@@ -7,7 +7,7 @@ namespace DeliveryGame.World
 {
     public sealed class RainforestMapGenerator : MonoBehaviour, IMapGenerator
     {
-        public const int GeneratorVersion = 1;
+        public const int GeneratorVersion = 2;
         public RainforestMapSettings Settings;
         [Tooltip("Test scene seed only. Gameplay must call Generate with the host's seed.")]
         public int TestSeed = 1;
@@ -16,6 +16,7 @@ namespace DeliveryGame.World
         public bool ShowMasks;
         public MapLayout CurrentLayout { get; private set; }
         public RainforestLayoutData LayoutData { get; private set; }
+        public ForestDressing Dressing { get; private set; }
         public string LayoutHash { get; private set; }
         public double LastGenerationMilliseconds { get; private set; }
         public event Action<MapLayout> MapReady;
@@ -28,12 +29,12 @@ namespace DeliveryGame.World
         public void Clear()
         {
             if (generated != null) { generated.SetActive(false); Dispose(generated); }
-            generated = null;
+            generated = null; Dressing = null;
             for (int i = owned.Count - 1; i >= 0; i--) if (owned[i] != null) Dispose(owned[i]);
             owned.Clear(); CurrentLayout = null; LayoutData = null; LayoutHash = null; Plan = null;
         }
         private static void Dispose(UnityEngine.Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
-        private T Own<T>(T o) where T : UnityEngine.Object { owned.Add(o); return o; }
+        internal T Own<T>(T o) where T : UnityEngine.Object { owned.Add(o); return o; }
         public MapLayout Generate(int seed)
         {
             if (generating) throw new InvalidOperationException("Rainforest Generate is not reentrant.");
@@ -51,20 +52,21 @@ namespace DeliveryGame.World
                 generated.hideFlags = HideFlags.DontSave;
                 Material structure = Resolve(Settings.StructureMaterial, "Structure", new Color(.36f, .29f, .23f));
                 Material door = Resolve(Settings.DoorMaterial, "Door", new Color(.79f, .59f, .29f));
-                Material water = Resolve(Settings.Water, "M_Env_RiverWater", Settings.WaterColor);
+                Material water = Resolve(Settings.Water, "M_Env_RiverWaterPlaceholder", Settings.WaterColor);
                 var terrain = BuildTerrain(); var objects = new List<PlacedLayoutObject>();
                 BuildWalls(); BuildHouses(objects, structure, door); BuildCrossings(objects, structure); BuildDepot(objects);
                 foreach (var river in Plan.Rivers) BuildWater(river, water);
                 foreach (string warning in Plan.Warnings) Debug.LogWarning(warning, this);
                 LayoutData = new RainforestLayoutData(Plan, terrain, objects, Plan.Masks, Settings.HeightmapResolution);
+                Dressing = new ForestDressing(this);
+                Dressing.Dress(LayoutData);
+                if (Settings.DressingStage is IMapDressingStage assigned) assigned.Dress(LayoutData);
+                foreach (var component in GetComponents<MonoBehaviour>())
+                    if (component != this && component is IMapDressingStage stage) stage.Dress(LayoutData);
                 var output = new MapLayout { Seed = seed, PlayerSpawn = Plan.Player, VehicleSpawn = Plan.Vehicle };
                 for (int i = 0; i < Plan.Houses.Count; i++)
                     output.DeliveryPoints.Add(new DeliveryPoint { Id = i, DropOff = Plan.Houses[i].DropOff, HouseLabel = Plan.Houses[i].Label });
                 output.MonsterSpawns.AddRange(Plan.Monsters);
-                // Dressing receives snapshots; output is already copied from the private layout plan.
-                if (Settings.DressingStage is IMapDressingStage assigned) assigned.Dress(LayoutData);
-                foreach (var component in GetComponents<MonoBehaviour>())
-                    if (component != this && component is IMapDressingStage stage) stage.Dress(LayoutData);
                 CurrentLayout = output; LayoutHash = RainforestHash.Compute(LayoutData, output);
                 stopwatch.Stop(); LastGenerationMilliseconds = stopwatch.Elapsed.TotalMilliseconds;
                 MapReady?.Invoke(output); return output;
@@ -86,29 +88,10 @@ namespace DeliveryGame.World
             var normalized = new float[n, n];
             for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) normalized[z, x] = Plan.Heights[z, x] / Settings.TerrainHeight;
             data.SetHeights(0, 0, normalized);
-            Color ground = Settings.GroundMaterial != null ? Settings.GroundMaterial.GetColor("_BaseColor") : Settings.GroundColor;
-            Color track = Settings.TrackMaterial != null ? Settings.TrackMaterial.GetColor("_BaseColor") : Settings.TrackColor;
-            data.terrainLayers = new[] { Layer("Forest floor", ground), Layer("Track", track) };
-            int a = data.alphamapResolution; var paint = new float[a, a, 2];
-            for (int z = 0; z < a; z++) for (int x = 0; x < a; x++)
-            {
-                // Paint only the track mask; approaches never contribute to terrain color.
-                int gx = Mathf.RoundToInt(x / (float)(a - 1) * (n - 1)), gz = Mathf.RoundToInt(z / (float)(a - 1) * (n - 1));
-                float t = (Plan.Masks[gz * n + gx] & LayoutMask.Track) != 0 ? 1 : 0;
-                paint[z, x, 0] = 1 - t; paint[z, x, 1] = t;
-            }
-            data.SetAlphamaps(0, 0, paint);
             var go = Terrain.CreateTerrainGameObject(data); go.name = "RainforestTerrain"; go.transform.SetParent(generated.transform, false);
             var terrain = go.GetComponent<Terrain>(); var shader = Shader.Find("Universal Render Pipeline/Terrain/Lit");
             if (shader != null) terrain.materialTemplate = Own(new Material(shader));
             terrain.heightmapPixelError = 1; terrain.drawInstanced = true; return terrain;
-        }
-        private TerrainLayer Layer(string name, Color color)
-        {
-            var texture = Own(new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = name });
-            texture.SetPixels(new[] { color, color, color, color }); texture.Apply();
-            // Use constant smoothness so opaque diffuse alpha cannot make either ground layer glossy.
-            return Own(new TerrainLayer { name = name, diffuseTexture = texture, tileSize = new Vector2(10, 10), smoothnessSource = TerrainLayerSmoothnessSource.ConstantOnly, smoothness = .1f });
         }
         private void BuildWalls()
         {

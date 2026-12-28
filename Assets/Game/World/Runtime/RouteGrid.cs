@@ -26,7 +26,7 @@ namespace DeliveryGame.World
             if (plan.Edge(p) < s.BoundaryBand + s.BoundaryMargin + radius) return false;
             foreach (var h in plan.Houses)
             {
-                // The van may reach the pad but must stay clear of the 8 x 8 hut.
+                // The foot route may reach the pad but must stay clear of the 8 x 8 hut.
                 var q = Quaternion.Inverse(Quaternion.Euler(0, h.Yaw, 0)) * (p - h.Center);
                 if (Mathf.Abs(q.x) < s.HouseFootprint.x / 2 + radius && Mathf.Abs(q.z) < s.HouseFootprint.y / 2 + radius) return false;
             }
@@ -39,7 +39,7 @@ namespace DeliveryGame.World
                 {
                     if (c.RiverIndex != i) continue;
                     var q = Quaternion.Inverse(c.Rotation) * (p - c.Center);
-                    // Only the central grid lane is usable by a six metre corridor.
+                    // Allow only lanes that fit the crossing.
                     if (Mathf.Abs(q.x) <= Mathf.Max(.05f, c.Width / 2 - radius) && Mathf.Abs(q.z) <= c.Length / 2 + 32) { crossing = true; break; }
                 }
                 if (!crossing) return false;

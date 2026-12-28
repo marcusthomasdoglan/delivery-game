@@ -22,7 +22,7 @@ namespace DeliveryGame.World
         private readonly float offsetX, offsetZ;
         private float riverX;
         private LayoutRandom houseStream;
-        private const float CrossingZ = 252;
+        private const float CrossingZ = 204;
         public LayoutPlan(int seed, RainforestMapSettings settings)
         {
             Seed = seed; Settings = settings;
@@ -102,14 +102,14 @@ namespace DeliveryGame.World
         }
         private void CheckSettings()
         {
-            if (Settings.MapSize.x != Settings.MapSize.y || Settings.MapSize.x != 500)
-                throw new ArgumentException("World 01a supports a 500 x 500 m map; scale changes require layout guide retuning.");
+            if (Settings.MapSize.x != Settings.MapSize.y || Settings.MapSize.x != 400)
+                throw new ArgumentException("World 01a supports a 400 x 400 m map; scale changes require layout guide retuning.");
             if (Settings.HouseCount < 4 || Settings.HouseCount > 6 || Settings.HouseLabels == null || Settings.HouseLabels.Length < Settings.HouseCount)
                 throw new ArgumentException("Provide 4-6 houses and at least that many distinct, non-empty labels.");
             var labels = new HashSet<string>(StringComparer.Ordinal);
             foreach (string label in Settings.HouseLabels)
                 if (string.IsNullOrWhiteSpace(label) || !labels.Add(label)) throw new ArgumentException("House labels must be non-empty and distinct.");
-            if (Settings.TrackWidth < 6 || Settings.RouteWidth < 6 || Settings.BridgeWidth < 6 || Settings.GridCellSize <= 0 || Settings.SampleSpacing <= 0 || Settings.AttemptLimit < 1)
+            if (Settings.TrackWidth < 2 || Settings.RouteWidth < 2 || Settings.BridgeWidth < 6 || Settings.GridCellSize <= 0 || Settings.SampleSpacing <= 0 || Settings.AttemptLimit < 1)
                 throw new ArgumentException("Invalid widths, grid/sample spacing, or attempt limit.");
             if (Settings.HeightmapResolution < 129 || Settings.HeightmapResolution > 1025 || ((Settings.HeightmapResolution - 1) & (Settings.HeightmapResolution - 2)) != 0)
                 throw new ArgumentException("Heightmap resolution must be 2^n+1, between 129 and 1025.");
@@ -130,13 +130,13 @@ namespace DeliveryGame.World
         private void PlanRivers()
         {
             var r = new LayoutRandom(Seed, 5);
-            riverX = Mathf.Round(r.Range(296f, 312f) / Settings.GridCellSize) * Settings.GridCellSize;
-            float amplitude = r.Range(7f, 14f), phase = r.Range(0f, 6.28f);
+            riverX = Mathf.Round(r.Range(226f, 238f) / Settings.GridCellSize) * Settings.GridCellSize;
+            float amplitude = r.Range(19f, 25f), phase = r.Range(0f, 6.28f);
             var main = new List<Vector3>();
-            for (int z = 0; z <= 500; z += 4)
+            for (int z = 0; z <= 400; z += 4)
             {
                 float envelope = LayoutGeometry.Smooth((Mathf.Abs(z - CrossingZ) - 24) / 50);
-                Vector3 p = Orient(riverX + amplitude * Mathf.Sin(z / 57f + phase) * envelope, z);
+                Vector3 p = Orient(riverX + amplitude * Mathf.Sin(z / 31f + phase + .52f * Mathf.Sin(z / 21f)) * envelope, z);
                 p.y = Settings.WaterLevel; main.Add(p);
             }
             Rivers.Add(new RiverLayout(new LayoutPolyline(main, r.Range(Settings.MainRiverWidth.x, Settings.MainRiverWidth.y)), true, Settings.WaterLevel, r.Range(Settings.MainDepth.x, Settings.MainDepth.y)));
@@ -146,17 +146,17 @@ namespace DeliveryGame.World
             int count = r.Range(0, Mathf.Clamp(Settings.MaxTributaries, 0, 2) + 1);
             for (int i = 0; i < count; i++)
             {
-                float z0 = i == 0 ? 160 : 348;
+                float z0 = i == 0 ? 124 : 288;
                 var points = new List<Vector3>();
-                for (int x = 284; x <= 500; x += 4)
+                for (int x = 216; x <= 400; x += 4)
                 {
-                    float envelope = LayoutGeometry.Smooth((Mathf.Abs(x - 396) - 16) / 40);
-                    var p = Orient(x, z0 + Mathf.Sin((x - 284) / 40f) * rWidth(i) * envelope);
+                    float envelope = LayoutGeometry.Smooth((Mathf.Abs(x - 316) - 16) / 40);
+                    var p = Orient(x, z0 + Mathf.Sin((x - 216) / 40f) * rWidth(i) * envelope);
                     p.y = Settings.WaterLevel; points.Add(p);
                 }
                 Rivers.Add(new RiverLayout(new LayoutPolyline(points, r.Range(Settings.TributaryWidth.x, Settings.TributaryWidth.y)), false, Settings.WaterLevel, r.Range(Settings.TributaryDepth.x, Settings.TributaryDepth.y)));
-                var c = Orient(396, z0); c.y = Settings.WaterLevel - Settings.FordDepth;
-                Crossings.Add(new CrossingLayout(CrossingType.Ford, c, Quaternion.Euler(0, -turn * 90, 0), Settings.RouteWidth, Settings.FordLength, Rivers.Count - 1));
+                var c = Orient(316, z0); c.y = Settings.WaterLevel - Settings.FordDepth;
+                Crossings.Add(new CrossingLayout(CrossingType.Ford, c, Quaternion.Euler(0, -turn * 90, 0), Settings.BridgeWidth, Settings.FordLength, Rivers.Count - 1));
             }
             float rWidth(int i) => 5 + ((LayoutRandom.Mix(unchecked((uint)Seed) + (uint)i) >> 16) % 4);
         }
@@ -164,35 +164,37 @@ namespace DeliveryGame.World
         {
             var r = new LayoutRandom(Seed, 7);
             Vector3 canonical = Unorient(Start);
-            float x = canonical.x, z0 = canonical.z, spacing = r.Range(64f, 69f), top = r.Range(374f, 390f), bottom = r.Range(136f, 150f);
-            float amplitude = r.Range(2f, 5f);
-            var points = new List<Vector3>();
-            void Line(float xx, float a, float b)
+            float drift = r.Range(-5f, 5f);
+            Vector3 Guide(float x, float z) => Orient(x + drift, z);
+            void Trail(params Vector3[] knots)
             {
-                int n = Mathf.CeilToInt(Mathf.Abs(b - a) / 4);
-                for (int j = 0; j <= n; j++)
+                var points = new List<Vector3> { Ground(knots[0]) };
+                for (int i = 1; i < knots.Length; i++)
                 {
-                    float t = j / (float)n;
-                    points.Add(Ground(Orient(xx + amplitude * Mathf.Sin(t * Mathf.PI * 2) * Mathf.Sin(t * Mathf.PI), Mathf.Lerp(a, b, t))));
+                    var a = knots[Mathf.Max(0, i - 2)];
+                    var b = knots[i - 1];
+                    var c = knots[i];
+                    var d = knots[Mathf.Min(knots.Length - 1, i + 1)];
+                    int steps = Mathf.CeilToInt(LayoutGeometry.Distance(b, c) / 3);
+                    for (int j = 1; j <= steps; j++)
+                    {
+                        float t = j / (float)steps;
+                        var q = .5f * (2*b + t*((c-a) + t*((2*a-5*b+4*c-d) + t*(3*b-a-3*c+d))));
+                        points.Add(Ground(q));
+                    }
                 }
+                Tracks.Add(new LayoutPolyline(points, Settings.TrackWidth));
             }
-            void Arc(float cx, float cz, bool upper)
-            {
-                for (int j = 1; j <= 28; j++)
-                { float a = Mathf.PI - j * Mathf.PI / 28; points.Add(Ground(Orient(cx + spacing / 2 * Mathf.Cos(a), cz + (upper ? 1 : -1) * spacing / 2 * Mathf.Sin(a)))); }
-            }
-            Line(x, z0, top); Arc(x + spacing / 2, top, true); Line(x + spacing, top, bottom);
-            Arc(x + spacing * 1.5f, bottom, false); Line(x + spacing * 2, bottom, top + 4);
-            Tracks.Add(new LayoutPolyline(points, Settings.TrackWidth));
-            Vector3 junction = points[points.Count - 20];
-            Vector3 q = Unorient(junction);
-            var branch = new List<Vector3>();
-            for (int j = 0; j <= 10; j++) branch.Add(Ground(Orient(q.x + j * 3, q.z + Mathf.Sin(j / 10f * Mathf.PI) * 5)));
-            Tracks.Add(new LayoutPolyline(branch, Settings.TrackWidth));
+            var fork = Guide(116, 146);
+            var upper = Guide(125, 241);
+            Trail(Orient(canonical.x, canonical.z), Guide(93,116), fork, Guide(92,184),
+                Guide(101,219), upper, Guide(91,277), Guide(118,316), Guide(157,346));
+            Trail(fork, Guide(153,132), Guide(164,96), Guide(144,63), Guide(185,48));
+            Trail(upper, Guide(165,224), Guide(181,190), Guide(155,169));
         }
         private Vector3 Unorient(Vector3 p)
         {
-            switch (turn) { case 1: return new Vector3(p.z, 0, 500 - p.x); case 2: return new Vector3(500 - p.x, 0, 500 - p.z); case 3: return new Vector3(500 - p.z, 0, p.x); default: return p; }
+            switch (turn) { case 1: return new Vector3(p.z, 0, 400 - p.x); case 2: return new Vector3(400 - p.x, 0, 400 - p.z); case 3: return new Vector3(400 - p.z, 0, p.x); default: return p; }
         }
         private void PlanHouses()
         {
@@ -207,18 +209,18 @@ namespace DeliveryGame.World
                 // Two left-hand bands guarantee quadrant coverage; the remaining sites are across the main river.
                 for (int attempt = 0; attempt < Settings.AttemptLimit; attempt++)
                 {
-                    float x = i < nearCount ? r.Range(55f, 64f) : r.Range(354f, 438f);
-                    float z = i == 0 ? r.Range(186f, 224f) : i == 1 ? r.Range(292f, 350f) : r.Range(65f, 435f);
+                    float x = i < nearCount ? r.Range(55f, 64f) : r.Range(278f, 345f);
+                    float z = i == 0 ? r.Range(166f, 194f) : i == 1 ? r.Range(254f, 306f) : r.Range(55f, 345f);
                     var h = new HousePad(Ground(Orient(x, z)), yaw, Settings.HousePadSize, slot, labels[i]);
                     if (ValidHouse(h, i < nearCount)) { chosen = h; break; }
                 }
                 if (chosen == null)
                 {
                     Warnings.Add($"Seed {Seed}: house {i} exhausted {Settings.AttemptLimit} samples; using deterministic coarse-site fallback.");
-                    for (int z = 60; z <= 440 && chosen == null; z += 8)
-                        for (int x = i < nearCount ? 55 : 352; x <= (i < nearCount ? 65 : 440); x += 4)
+                    for (int z = 60; z <= 345 && chosen == null; z += 8)
+                        for (int x = i < nearCount ? 55 : 278; x <= (i < nearCount ? 65 : 345); x += 4)
                         {
-                            if (i == 0 && (z < 184 || z > 232) || i == 1 && (z < 280 || z > 352)) continue;
+                            if (i == 0 && (z < 164 || z > 196) || i == 1 && (z < 248 || z > 312)) continue;
                             var h = new HousePad(Ground(Orient(x, z)), yaw, Settings.HousePadSize, slot, labels[i]);
                             if (ValidHouse(h, i < nearCount)) { chosen = h; break; }
                         }

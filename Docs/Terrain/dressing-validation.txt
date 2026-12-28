@@ -1,0 +1,52 @@
+Rainforest dressing, seed 1
+First generation 1991.6 ms
+PASS seed: 1
+PASS houses: 5
+PASS track length: 615.46 m
+PASS track width: 2.50 m
+PASS track grade / cross-slope / sample bump: 10.50 / 1.42 degrees, 0.13 m second difference (2 m samples)
+PASS house distances / quadrants: min spacing 63.19 m; quadrants 4
+PASS labels: Casa Azul, Casa Negra, Casa Roja, Casa Naranja, Casa Blanca
+PASS houses near track / no pad intrusion: near=2; pads clear=True
+PASS door yaw independent stream: degrees to nearest track / approach: 102.99 / 11.39, 1.44 / 0.10, 82.87 / 0.02, 34.86 / 0.13, 2.19 / 0.21
+PASS dead ends: 3 ends, 3 farther than 40 m from a house
+PASS foot routes: 5/5 routes; grade 23.20, cross-slope 14.69 degrees
+PASS rivers: main 13.26 m, depth 1.54 m
+PASS crossings: bridges=1, fords=0, max ford water=0.00 m
+PASS spawn clearances: separation=10.00 m, flat 4 m radius=True, clearing-to-water=118.67 m
+PASS monster sites: count=12/12, spacing=18.79 m
+PASS no off-track approach paint: nonzero track alpha must belong to track corridor mask
+PASS house 0 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=19
+PASS house 1 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=19
+PASS house 2 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=19
+PASS house 3 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=19
+PASS house 4 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=19
+PASS navigation colliders: terrain/ford=True, bridge=True, houses=True, foot=True
+PASS boundary walls: four enabled perimeter box colliders
+PASS generation budget: 1818.5 ms (includes runtime object construction)
+PASS repeat layout and dressing: 70158258e531966a/7E03B7BD40B0DD28 and 70158258e531966a/7E03B7BD40B0DD28
+PASS forest across 64 tiles and four boundary bands: minimum trees=9, west=100, east=106, south=104, north=101
+PASS mean nearest trunk distance: overall=8.47 m, dark=7.89 m
+PASS vegetation and rocks: trees=1187 plants=91863 rocks=3451
+PASS trails and approaches: intrusions=0, minimum crown height=6.65 m
+PASS pads, water and clearing: intrusions=0
+PASS whole house margin: intersections=0
+PASS dark zones: estimated overhead cover: area=36.2 %, dark=81.1 %, ordinary=56.6 %
+PASS clearing sightlines at 1.02 m: visible=0/100
+PASS no plant colliders: unexpected dressing colliders=0
+PASS five ground layers: 5
+PASS trunk colliders: capsules=1187
+PASS fog: density=0.034
+PASS TL_RainforestLeafLitterPlaceholder: weighted pixels=151411
+PASS TL_RainforestDirtPathPlaceholder: weighted pixels=738
+PASS TL_RainforestMudPlaceholder: weighted pixels=97851
+PASS TL_RiverbankMudPlaceholder: weighted pixels=2748
+PASS TL_RiverbedPlaceholder: weighted pixels=9400
+Docs/Terrain/dressing-topdown-seed1.png at (200.00, 500.00, 200.00)
+Docs/Terrain/dressing-aerial-seed1.png at (200.00, 430.00, -150.00)
+Docs/Terrain/dressing-eye-clearing-seed1.png at (316.38, 10.28, 82.94)
+Docs/Terrain/dressing-eye-trail-seed1.png at (170.91, 13.47, 113.68)
+Docs/Terrain/dressing-eye-darkzone-seed1.png at (349.54, 11.97, 174.94)
+Docs/Terrain/dressing-eye-house-seed1.png at (223.05, 12.35, 59.62)
+Docs/Terrain/dressing-eye-river-seed1.png at (261.31, 10.81, 241.64)
+OVERALL PASS

@@ -17,7 +17,7 @@ namespace DeliveryGame.World
             if (!positioned && Generator != null && Generator.CurrentLayout != null)
             {
                 var pose = Generator.CurrentLayout.PlayerSpawn;
-                transform.SetPositionAndRotation(pose.position + Vector3.up * Generator.Settings.CameraHeight, pose.rotation);
+                transform.SetPositionAndRotation(new Vector3(pose.position.x, Generator.Dressing.Ground(pose.position) + Generator.Settings.CameraHeight, pose.position.z), pose.rotation);
                 yaw = transform.eulerAngles.y; pitch = 0; positioned = true;
             }
 #if ENABLE_INPUT_SYSTEM

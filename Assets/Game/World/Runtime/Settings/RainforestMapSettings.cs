@@ -5,10 +5,10 @@ namespace DeliveryGame.World
     [CreateAssetMenu(menuName = "Delivery Game/World/Rainforest settings")]
     public sealed class RainforestMapSettings : ScriptableObject
     {
-        public Vector2 MapSize = new Vector2(500, 500);
+        public Vector2 MapSize = new Vector2(400, 400);
         public float TerrainHeight = 60;
         public int HeightmapResolution = 513;
-        public float LowlandHeight = 12, HillAmplitude = 3, HillWavelength = 160;
+        public float LowlandHeight = 12, HillAmplitude = 7, HillWavelength = 110;
         public int NoiseOctaves = 4;
         public float BoundaryBand = 25, BoundaryMargin = 10;
         public Vector2 BoundaryRise = new Vector2(12, 18);
@@ -30,14 +30,14 @@ namespace DeliveryGame.World
         public Vector2 MainDepth = new Vector2(1, 1.8f), TributaryDepth = new Vector2(.5f, 1);
         public int MaxTributaries = 2;
         public float WaterLevel = 9, BankWidth = 2;
-        public float TrackWidth = 7, TrackShoulder = 2, RouteWidth = 6;
-        public float MaxGrade = 12, TrackTargetGrade = 8, TrackCrossSlope = 5, RouteCrossSlope = 8;
-        public Vector2 TrackLengthRange = new Vector2(900, 1400);
+        public float TrackWidth = 2.5f, TrackShoulder = 2, RouteWidth = 2.5f;
+        public float MaxGrade = 28, TrackTargetGrade = 8, TrackCrossSlope = 20, RouteCrossSlope = 25;
+        public Vector2 TrackLengthRange = new Vector2(480, 720);
         public float TrackNearPadDistance = 30, TrackEndPadDistance = 20, DeadEndHouseDistance = 40;
         public float OverheadClearance = 3.5f, SurfaceStepLimit = .15f;
         public float BridgeModuleLength = 4, BridgeWidth = 6, BridgeRampDrop = .8f;
         public float FordLength = 8, FordOverallWidth = 10, FordDepth = .25f, MaxFordDepth = .3f;
-        public float CameraHeight = 1.5f, GridCellSize = 4, SampleSpacing = 2;
+        public float CameraHeight = 1.02f, GridCellSize = 4, SampleSpacing = 2;
         public int AttemptLimit = 50;
         public string[] HouseLabels = { "Casa Roja", "Casa Verde", "Casa Azul", "Casa Amarilla", "Casa Blanca", "Casa Negra", "Casa Naranja", "Casa Morada" };
         public GameObject[] Houses = new GameObject[0];
@@ -45,8 +45,16 @@ namespace DeliveryGame.World
         public Material Water, GroundMaterial, TrackMaterial, StructureMaterial, DoorMaterial;
         public Color GroundColor = new Color(.227f, .196f, .157f);
         public Color TrackColor = new Color(.43f, .36f, .28f);
-        public Color WaterColor = new Color(.102f, .180f, .196f);
+        public Color WaterColor = new Color(20f/255, 40f/255, 44f/255);
         [Tooltip("Optional ScriptableObject implementing IMapDressingStage. Components on the generator are also supported.")]
         public ScriptableObject DressingStage;
+        public GameObject PF_Env_CanopyTree_A, PF_Env_CanopyTree_B, PF_Env_Palm_A;
+        public GameObject PF_Env_Broadleaf_A, PF_Env_Bush_A, PF_Env_Fern_A, PF_Env_Undergrowth_A;
+        public GameObject PF_Env_Rock_L_A, PF_Env_Rock_L_B, PF_Env_Rock_S_A;
+        public TerrainLayer TL_RainforestLeafLitter, TL_RainforestDirtPath, TL_RainforestMud, TL_RiverbankMud, TL_Riverbed;
+        public Color Ambient = new Color32(11,16,20,255), Fog = new Color32(94,108,114,255);
+        public Color Moon = new Color32(176,205,232,255), DoorGlow = new Color32(208,154,69,255);
+        public float MoonIntensity = .72f, FogDensity = .034f, WarehouseFog = .2f, FogBlendSeconds = 1;
+        public float TreeDistance = 150, PlantDistance = 70, CoverDistance = 50;
     }
 }

@@ -1,59 +1,48 @@
-# World 01a rainforest layout
+# World 01b rainforest
 
-`DeliveryGame.World.RainforestMapGenerator` is a public sealed MonoBehaviour implementing the existing `DeliveryGame.Shared.IMapGenerator`. Assign `RainforestMapSettings`, then call `Generate(hostSeed)`. It returns and stores `CurrentLayout`, stores `LayoutData` and `LayoutHash`, and raises `MapReady` once after construction and dressing. `Clear()` removes generated objects and owned terrain, meshes, textures, and materials. The generator currently requires an identity world transform.
+Use seed 1. Generator version 2 changes the layout hash. The 400 x 400 m terrain uses a 513 by 513 height grid, a 25 m boundary ridge, an 18 m start clearing, five houses and twelve monster candidates. The 480 to 720 m trail target includes two branches. Trails and approaches are 2.5 m wide. Crossing lanes retain their 6 m geometry and the previous 4 m bridge modules. The legacy VehicleSpawn and VanRoutes names remain for compatibility. Route checks now measure walking access.
 
-## Scene and tools
+## Runtime
 
-Open `Scenes/RainforestGeneratorTest.unity` and enter Play. `TestSeed` defaults to 1; gameplay must supply the host's seed explicitly. The camera starts at PlayerSpawn. Use WASD to move, Q/E vertically, right mouse to look, and left Shift to move faster. This is a free-fly inspection camera, not a gameplay controller or a collision test.
+Assign Settings/RainforestMapSettings.asset to DeliveryGame.World.RainforestMapGenerator at the world origin with identity rotation and scale. Gameplay calls Generate(1). The generator builds the layout, passes its RainforestLayoutData snapshot to ForestDressing, runs optional IMapDressingStage extensions, fills MapLayout and raises MapReady. Clear removes generated children and owned assets and restores lighting and fog. GameWorld uses the same settings and requires no dressing references on the scene instance. Only the standalone test scene needs RainforestFlyCamera.
 
-Use **Delivery Game > World > Rainforest Generator**, or select the generator, to generate by seed, advance to a different reproducible seed, clear, inspect the hash/counts, and validate. Select the generator to see track widths, routes, approaches, house pads, door arrows, diagnostic labels, rivers, crossings, and spawns in Scene view. `ShowMasks` adds mask-bit annotations. Labels are editor diagnostics only; no house labels or directions are drawn in the game.
+LayoutRandom streams 101 through 106 drive canopy regions and scatter independently of layout. The stage paints the generated terrain alphamaps without changing heights. It transforms local renderer and box bounds using each placed house's current transforms, includes its drop-off, and reserves another 2 m. The full crown footprint also stays outside the start clearing. Trunks, large stones and plants avoid the trail and approach surfaces. Random trunk candidates use an 8.2 m minimum in ordinary forest, blending toward 6.3 m across roughly 18 m of warped canopy transition. Boundary bands use 6.5 m. Sightline blockers can approach within 5.5 m. Trail edges receive no extra rows of trees. Canopies can overhang paths above walking height.
 
-`DeliveryGame.World.EditorTools.RainforestSetup.Generate` creates missing settings, placeholder materials/prefabs, and the test scene. It preserves existing settings and placeholder assets; it rebuilds the dedicated test scene. Interactive setup asks Unity to save modified scenes first. Do not run setup with unrelated unsaved scenes in batch mode.
+## Replacement slots
 
-## Reviewer validation
+GenerateDressing fills empty slots with reusable assets under Placeholders and preserves assigned replacements. At runtime empty slots get transient equivalents. Use ground-center pivots, unit root scale, static MeshFilter and MeshRenderer children, and instancing-compatible materials. Supply an upright capsule for each trunk. Separate upper crowns from lower geometry for tighter footprint tests. A single mesh spanning trunk and canopy reserves its full width near paths. Root LODGroup transitions use approximate distance at a 60 degree field of view. Plants and small stones contribute no colliders.
 
-Run these public static entry points in separate Unity invocations, with this project closed in other editors:
+| Group | RainforestMapSettings fields |
+|---|---|
+| Trees | PF_Env_CanopyTree_A, PF_Env_CanopyTree_B, PF_Env_Palm_A |
+| Understory | PF_Env_Broadleaf_A, PF_Env_Bush_A |
+| Ground cover | PF_Env_Fern_A, PF_Env_Undergrowth_A |
+| Rocks | PF_Env_Rock_L_A, PF_Env_Rock_L_B, PF_Env_Rock_S_A |
+| Ground | TL_RainforestLeafLitter, TL_RainforestDirtPath, TL_RainforestMud, TL_RiverbankMud, TL_Riverbed |
+| River | Water accepts M_Env_RiverWater. The opaque fallback is #14282C. |
+| Buildings | Houses accepts PF_House_Stilt_A. Empty keeps the original hut with DeliveryPoint and HouseSign. |
 
-1. `-batchmode -quit -projectPath <project> -executeMethod DeliveryGame.World.EditorTools.RainforestSetup.Generate`
-2. `-batchmode -projectPath <project> -executeMethod DeliveryGame.World.EditorTools.RainforestSetup.Validate`
+BridgeDeck, BridgeRamp, Ford and StartDepot retain the 01a contracts. The five TerrainLayer fields supersede the original ground and track materials. Track paint excludes approaches and pads.
 
-Validate owns its batch exit: 0 on success and 1 on any failed check, generation/export exception, or cleanup failure. It creates an isolated preview scene, so an unsaved untitled active scene is not replaced and does not prevent validation. It closes its scene and clears generated resources on exit. Play-mode validation is rejected; use the separate inspector baseline check instead.
+## Night and performance
 
-Outputs under `Docs/Terrain/`:
+The stage reuses an enabled scene directional light, preferring WorldSun. Defaults are flat ambient #0B1014, moon #B0CDE8 at 0.72 with soft shadows, and shadowless #D09A45 door lights on unlit houses. Exponential squared fog uses #5E6C72 at density 0.034. The main camera inside SafeZone_Warehouse blends to 20 percent density over one second. Warehouse lights are left alone. The trigger must exist when Generate runs.
 
-- `validation.txt`: seeds 1–20, hashes, pass/fail checks, labels, counts, lengths, grades, widths, colliders, timing, and determinism pairs for 1, 42, 12345, -7.
-- `seed-1.png`, `seed-2.png`, `seed-3.png`: top-down diagrams made from CPU layout data, independent of camera rendering. Ground/track/water colors, yellow van routes, white houses, red door directions, green start, and bridge/ford overlays are shown.
-- `seed-1-start.png`: ground-level camera capture when a graphics device is available. `-nographics` skips this image explicitly in the report; it does not skip the top-down diagrams or fail validation solely because rendering is unavailable.
-- `determinism-baseline.txt`: created only after a completely successful first run; subsequent runs compare against it without overwriting it. After intentional layout/settings changes, remove this baseline deliberately before establishing a replacement. Do not remove it to conceal an unexplained mismatch.
+ForestRenderer submits GPU instances in 24 m chunks to Camera.main. Default chunk-center ranges are 50 m for cover, 70 m for plants and 150 m for trees and large stones. Aerial captures draw all chunks without fog. Graphics hardware must support instancing. A null graphics device still allows CPU validation.
 
-Old preview images are removed before each validation run so they cannot be mistaken for new results. A failed seed is reported and the remaining seeds are attempted. Restart Unity and rerun Validate for a persisted comparison. Enter Play with each determinism seed and use **Check play-mode hash against persisted baseline** for the separate play-mode comparison. A single editor run cannot establish either restart or play-mode stability.
+## Reviewer workflow
 
-No Unity checks were run during this fix pass; see `Docs/Terrain/world-01a-fix-round-1-report.md` for status and remaining brief differences. Conditional EditMode test source exists, but the manifest does not directly list Unity Test Framework and this project has no asmdefs. The editor validation entry point is the available test runner; no test package or asmdef was added.
+Run separate Unity sessions with the project closed elsewhere. Use the prefix DeliveryGame.World.EditorTools.RainforestSetup. for each -executeMethod below. Use -batchmode -projectPath <project> and add -quit for setup commands only. Validation exits with 0 on success and 1 on failure.
 
-## Settings and replacement slots
+1. Generate rebuilds the standalone Scenes/RainforestGeneratorTest.unity and supplies missing 01a assets. Skip this step if the test scene already exists.
+2. GenerateDressing creates missing placeholder assets and wires the shared settings into the test scene. Enter Play for WASD, Q/E, right mouse look and Shift acceleration.
+3. Validate runs seed 1 layout checks and writes Docs/Terrain/validation.txt, seed-1.png, seed-1-start.png and a versioned determinism-baseline-v2.txt after success. Rerun in a fresh process for a persisted comparison.
+4. ValidateDressing generates twice and writes Docs/Terrain/dressing-validation.txt with hashes, generation times, counts and clearance checks. Use a graphics device for the seven 1920 x 1080 renders. With -nographics the report records the skip. The editor menu is Delivery Game > World > Validate rainforest dressing.
 
-Defaults include a 500 m square terrain, height 60 m/resolution 513, outer 25 m ridge, 18 m clearing, five houses, twelve monster candidates, one 12–16 m main river, zero to two 4–8 m tributaries, 7 m tracks, and 6 m van routes. House labels must be distinct, nonempty, and at least as numerous as the houses. Invalid labels stop generation. Route and house searches are bounded and report seed-specific fallback warnings; infeasible settings throw rather than returning an unreachable layout.
+Images in Docs/Terrain use dressing-topdown-seed1.png, dressing-aerial-seed1.png and dressing-eye-{clearing,trail,darkzone,house,river}-seed1.png. Eye height is 1.02 m.
 
-- `Houses`: seeded selection; empty or null entries use the runtime hut. Expected door +Z, child `DeliveryPoint` and `HouseSign`, colliders on navigable geometry. Artist marker positions are preserved; the returned drop-off faces the door. A missing delivery marker is added to the instance and logged. Missing signs/colliders are logged; assets are never edited.
-- `BridgeDeck`, `BridgeRamp`: 4 m modules, 6 m clear deck, rails outside the lane. Deck `JoinEnd` is (0,0,4); ramp `JoinEnd` is (0,-0.8,4). Both ramps run outward from deck height. Empty slots use collidable runtime placeholders.
-- `Ford`: optional fixed 8 m by 10 m dressing with a 6 m clear lane. The terrain supplies the shallow collidable bed. Empty means no ford dressing, not no crossing.
-- `StartDepot`: optional rear-clearing slot with `StartDepotPoint`. Empty places no depot. Oversized colliders that encroach on spawn reservations cause an error.
-- `Water`: URP Lit material. Empty uses an opaque, matte dark-water placeholder. `GroundMaterial` and `TrackMaterial` supply flat terrain-layer colors; `StructureMaterial` and `DoorMaterial` color fallbacks. All slots can be empty.
+Validation checks tree presence in every 50 m square and all four boundary bands, plus mean horizontal nearest-neighbor spacing across the map and in dark zones. The collider audit scans the active ForestDressing subtree for trunk capsules and large stone boxes. Layout objects are siblings and inactive fallback templates are excluded.
 
-Rivers are level and carved into terrain. The final 4 m of each bed blend closed against the perimeter ridge. Invisible perimeter colliders block escape. Track color comes only from the track corridor mask, including shoulders; off-road approaches contribute no paint. Routes use analytic grid clearance and terrain slopes, without physics queries or NavMesh. Bridge decks/ramps have their own colliders, while terrain supplies ground and ford collision.
+## Limits
 
-## Determinism and dressing
-
-`LayoutRandom` is an integer xorshift stream derived from seed plus fixed stage ID. Generation uses ordered operations and no Unity/System random source or clock for layout decisions. Stopwatch is timing telemetry only; Time.deltaTime appears only in the test camera. The versioned FNV-1a layout hash includes millimetre terrain/positions, hundredth-degree rotations, thousandth-unit scales, placed-object records, all MapLayout values/labels, polylines, and masks.
-
-Implement `IMapDressingStage.Dress(RainforestLayoutData data)` on a component attached to the generator or on the assigned settings ScriptableObject. With none assigned generation still completes. Layout output is copied before dressing. Data exposes seed, terrain handle, river polylines/widths/levels/depths, crossings/types, tracks/approaches/van routes and widths, house pads/yaws/drop-offs, start/spawn poses, boundary band, monster poses, placed-object type/slot/transform records, height snapshots, and Start/Boundary/Water/Riverbank/HousePad/Track/VanRoute/Approach masks. Collections and height/mask storage are snapshots. Treat the Unity Terrain handle as read-only; Unity object references cannot enforce immutability. Parent dressing objects under the generated terrain's parent so Clear removes them.
-
-## Known limits and scope
-
-- This pass retains drivable tracks, VehicleSpawn, 1.5 m diagnostic camera height, and identity placement from the 01a brief. Foot trails, RainforestAnchor placement, warehouse, fixed road, entrance, and dressing are deferred as requested.
-- The current network is a rotated, seeded curved template with one short branch, not the brief's grid-grown track network. House sampling uses constrained bands. Routes/approaches use grid search; no optional track loops are generated. These are implementation differences, not proven acceptance.
-- Map size is explicitly restricted to 500 x 500. Some exposed settings describe contracts rather than controlling all construction: the start sampling bands, track guide coordinates, crossing modules, and placeholder hut dimensions are constrained in code. Changing these requires retuning, not merely editing the asset.
-- Terrain occlusion is not currently used to prefer hidden house sites. No vegetation or artificial blockers are added. Gentle terrain is selected for approaches without a later corrective terrain-shaping pass.
-- Navigation validation is analytic. Local house access supports upright box colliders; arbitrary mesh/stilt-house geometry needs a compatible validator. Collider presence checks do not prove all runtime vehicle clearances or player collision behavior. Visual review, actual gameplay traversal, and cross-process measurements remain reviewer work.
-
-These limitations mean full sections 3–15 compliance is not claimed solely from this source review.
+Only seed 1 is tuned. The trail uses seeded spline guides and houses use constrained sampling bands. Terrain and route checks are analytic. The local house test supports upright box colliders. Visibility samples doors and roof centers from ten clearing positions against terrain and trunks. Dark-zone validation estimates overhead cover from crown bounds. Review the renders for actual brightness, sightlines and material quality, and check walking and warehouse fog in play mode. The standalone preview cannot test the warehouse.

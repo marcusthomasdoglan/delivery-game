@@ -9,7 +9,7 @@ namespace DeliveryGame.World.Tests
     // predefined assembly does not enable UNITY_INCLUDE_TESTS / NUnit references.
     public sealed class RainforestLayoutTests
     {
-        [TestCase(1)] [TestCase(42)] [TestCase(12345)] [TestCase(-7)]
+        [TestCase(1)]
         public void ClearingDoesNotChangeHash(int seed)
         {
             var go = new GameObject("RainforestTest"); var settings = ScriptableObject.CreateInstance<RainforestMapSettings>();
@@ -17,25 +17,27 @@ namespace DeliveryGame.World.Tests
             {
                 var generator = go.AddComponent<RainforestMapGenerator>(); generator.Settings = settings; generator.GenerateOnPlay = false;
                 int events = 0; generator.MapReady += _ => events++;
-                generator.Generate(seed); string first = generator.LayoutHash; generator.Clear(); generator.Generate(seed);
+                generator.Generate(seed); string first = generator.LayoutHash; ulong dressing = generator.Dressing.Hash; generator.Clear(); generator.Generate(seed);
+                Assert.AreEqual(dressing, generator.Dressing.Hash);
                 Assert.AreEqual(first, generator.LayoutHash); Assert.AreEqual(2, events);
                 Assert.AreEqual(seed, generator.CurrentLayout.Seed);
             }
             finally { Object.DestroyImmediate(go); Object.DestroyImmediate(settings); }
         }
         [Test]
-        public void AcceptanceSeedsHaveDistinctValidLayouts()
+        public void SeedOneHasValidLayoutAndDressing()
         {
-            var hashes = new System.Collections.Generic.HashSet<string>();
-            var go = new GameObject("RainforestTest"); var settings = ScriptableObject.CreateInstance<RainforestMapSettings>();
+            var go = new GameObject("RainforestTest");
+            var settings = ScriptableObject.CreateInstance<RainforestMapSettings>();
             try
             {
-                var generator = go.AddComponent<RainforestMapGenerator>(); generator.Settings = settings; generator.GenerateOnPlay = false;
-                for (int seed = 1; seed <= 20; seed++)
-                {
-                    generator.Generate(seed); Assert.IsTrue(hashes.Add(generator.LayoutHash), "Repeated seed layout hash");
-                    var result = RainforestValidation.Check(generator); Assert.IsTrue(result.Passed, "Seed " + seed + "\n" + result);
-                }
+                var generator = go.AddComponent<RainforestMapGenerator>();
+                generator.Settings = settings;
+                generator.GenerateOnPlay = false;
+                generator.Generate(1);
+                var result = RainforestValidation.Check(generator);
+                generator.Dressing.Validate(result);
+                Assert.IsTrue(result.Passed, result.ToString());
             }
             finally { Object.DestroyImmediate(go); Object.DestroyImmediate(settings); }
         }

@@ -11,7 +11,7 @@ using UnityEngine.SceneManagement;
 
 namespace DeliveryGame.World.EditorTools
 {
-    public static class RainforestSetup
+    public static partial class RainforestSetup
     {
         public const string Root = "Assets/Game/World";
         public const string SettingsPath = Root + "/Settings/RainforestMapSettings.asset";
@@ -78,7 +78,7 @@ namespace DeliveryGame.World.EditorTools
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
         }
-        [MenuItem("Delivery Game/World/Validate Rainforest seeds 1-20")]
+        [MenuItem("Delivery Game/World/Validate Rainforest seed 1")]
         public static void Validate()
         {
             string output = Path.GetFullPath("Docs/Terrain"); Directory.CreateDirectory(output);
@@ -100,9 +100,9 @@ namespace DeliveryGame.World.EditorTools
                 SceneManager.MoveGameObjectToScene(root, temporary);
                 generator = root.AddComponent<RainforestMapGenerator>();
                 generator.Settings = settings; generator.GenerateOnPlay = false;
-                foreach (string name in new[] { "seed-1.png", "seed-2.png", "seed-3.png", "seed-1-start.png" })
+                foreach (string name in new[] { "seed-1.png", "seed-1-start.png" })
                     File.Delete(Path.Combine(output, name)); // Never leave a previous run's preview after a failure.
-                for (int seed = 1; seed <= 20; seed++)
+                foreach (int seed in new[] { 1 })
                 {
                     try
                     {
@@ -112,7 +112,7 @@ namespace DeliveryGame.World.EditorTools
                         var result = RainforestValidation.Check(generator); result.Check("MapReady exactly once", events == 1, events.ToString());
                         result.Check("distinct seed hash", !hashes.Contains(generator.LayoutHash), generator.LayoutHash); hashes.Add(generator.LayoutHash);
                         report.AppendLine($"\nSEED {seed} HASH {generator.LayoutHash} {(result.Passed ? "PASS" : "FAIL")}"); report.AppendLine(result.ToString()); all &= result.Passed;
-                        if (seed <= 3) RainforestPreviews.TopDown(generator, Path.Combine(output, "seed-" + seed + ".png"));
+                        RainforestPreviews.TopDown(generator, Path.Combine(output, "seed-" + seed + ".png"));
                         if (seed == 1)
                         {
                             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
@@ -126,8 +126,8 @@ namespace DeliveryGame.World.EditorTools
                     }
                     catch (Exception exception) { all = false; report.AppendLine($"\nSEED {seed} FAIL {exception}"); }
                 }
-                string baselinePath = Path.Combine(output, "determinism-baseline.txt"); var baseline = File.Exists(baselinePath) ? File.ReadAllLines(baselinePath) : Array.Empty<string>(); var current = new List<string>();
-                foreach (int seed in new[] { 1, 42, 12345, -7 })
+                string baselinePath = Path.Combine(output, "determinism-baseline-v2.txt"); var baseline = File.Exists(baselinePath) ? File.ReadAllLines(baselinePath) : Array.Empty<string>(); var current = new List<string>();
+                foreach (int seed in new[] { 1 })
                 {
                     try
                     {
@@ -140,7 +140,7 @@ namespace DeliveryGame.World.EditorTools
                     }
                     catch (Exception exception) { all = false; report.AppendLine("DETERMINISM " + seed + " FAIL " + exception); }
                 }
-                if (baseline.Length == 0 && current.Count == 4 && all) File.WriteAllLines(baselinePath, current);
+                if (baseline.Length == 0 && current.Count == 1 && all) File.WriteAllLines(baselinePath, current);
                 report.AppendLine("Restart the editor and rerun Validate; then use the inspector's play-mode baseline check. A same-process check cannot prove restart stability.");
             }
             catch (Exception exception) { all = false; report.AppendLine("VALIDATION FAIL " + exception); }

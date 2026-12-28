@@ -44,20 +44,19 @@ namespace DeliveryGame.World.EditorTools
             var go = new GameObject("RainforestPreviewCamera"); var camera = go.AddComponent<Camera>();
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, generator.gameObject.scene);
             camera.scene = generator.gameObject.scene;
-            var light = new GameObject("RainforestPreviewLight").AddComponent<Light>(); light.type = LightType.Directional; light.intensity = 1.5f; light.transform.rotation = Quaternion.Euler(45, -30, 0);
-            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(light.gameObject, generator.gameObject.scene);
             var target = new RenderTexture(1280, 720, 24); var previous = RenderTexture.active;
             var image = new Texture2D(1280, 720, TextureFormat.RGB24, false);
             try
             {
                 var pose = generator.CurrentLayout.PlayerSpawn; camera.transform.SetPositionAndRotation(pose.position + Vector3.up * generator.Settings.CameraHeight, pose.rotation);
                 camera.nearClipPlane = .1f; camera.farClipPlane = 700; camera.backgroundColor = new Color(.3f, .35f, .4f); camera.clearFlags = CameraClearFlags.SolidColor;
+                generator.Dressing.Renderer.Draw(camera,false);
                 target.Create(); camera.targetTexture = target;
                 if (GraphicsSettings.currentRenderPipeline != null) RenderPipeline.SubmitRenderRequest(camera, new RenderPipeline.StandardRequest { destination = target });
                 else camera.Render();
                 RenderTexture.active = target; image.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); image.Apply(); File.WriteAllBytes(path, image.EncodeToPNG());
             }
-            finally { RenderTexture.active = previous; camera.targetTexture = null; target.Release(); Object.DestroyImmediate(target); Object.DestroyImmediate(image); Object.DestroyImmediate(go); Object.DestroyImmediate(light.gameObject); }
+            finally { RenderTexture.active = previous; camera.targetTexture = null; target.Release(); Object.DestroyImmediate(target); Object.DestroyImmediate(image); Object.DestroyImmediate(go); }
         }
     }
 }

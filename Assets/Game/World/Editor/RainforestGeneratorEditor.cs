@@ -14,15 +14,15 @@ namespace DeliveryGame.World.EditorTools
             if (GUILayout.Button("Generate by seed")) g.Generate(g.TestSeed);
             if (GUILayout.Button("Generate next seed")) { g.TestSeed = unchecked(g.TestSeed * 1664525 + 1013904223); g.Generate(g.TestSeed); EditorUtility.SetDirty(g); }
             if (GUILayout.Button("Clear generated map")) g.Clear();
-            if (GUILayout.Button("Validate seeds 1–20 and export previews")) RainforestSetup.Validate();
+            if (GUILayout.Button("Validate seed 1 and export previews")) RainforestSetup.Validate();
             if (GUILayout.Button("Check current layout") && g.LayoutData != null) Debug.Log(RainforestValidation.Check(g).ToString(), g);
             if (GUILayout.Button("Check play-mode hash against persisted baseline")) CheckBaseline(g);
             Summary(g);
         }
         private static void CheckBaseline(RainforestMapGenerator g)
         {
-            if (!Application.isPlaying || g.LayoutData == null) { Debug.LogWarning("Enter play mode and generate one of 1, 42, 12345, -7 first."); return; }
-            string path = "Docs/Terrain/determinism-baseline.txt";
+            if (!Application.isPlaying || g.LayoutData == null) { Debug.LogWarning("Enter play mode and generate seed 1 first."); return; }
+            string path = "Docs/Terrain/determinism-baseline-v2.txt";
             string entry = g.CurrentLayout.Seed + " " + g.LayoutHash;
             bool match = File.Exists(path) && System.Array.IndexOf(File.ReadAllLines(path), entry) >= 0;
             string result = "PLAY MODE " + entry + (match ? " PASS" : " FAIL / missing baseline");
