@@ -99,9 +99,13 @@ namespace DeliveryGame.World
             Seed = p.Seed; Terrain = terrain; MapSize = p.Settings.MapSize; StartCenter = p.Start;
             StartRadius = p.Settings.StartRadius; BoundaryBand = p.Settings.BoundaryBand;
             PlayerSpawn = p.Player; VehicleSpawn = p.Vehicle;
-            Rivers = p.Rivers.AsReadOnly(); Crossings = p.Crossings.AsReadOnly(); Tracks = p.Tracks.AsReadOnly();
-            Approaches = p.Approaches.AsReadOnly(); VanRoutes = p.Routes.AsReadOnly(); HousePads = p.Houses.AsReadOnly();
-            MonsterSpawns = p.Monsters.AsReadOnly(); PlacedObjects = new List<PlacedLayoutObject>(objects).AsReadOnly();
+            Rivers = new List<RiverLayout>(p.Rivers).AsReadOnly(); Crossings = new List<CrossingLayout>(p.Crossings).AsReadOnly(); Tracks = new List<LayoutPolyline>(p.Tracks).AsReadOnly();
+            Approaches = new List<LayoutPolyline>(p.Approaches).AsReadOnly(); VanRoutes = new List<LayoutPolyline>(p.Routes).AsReadOnly();
+            var houses = new List<HousePad>();
+            foreach (var house in p.Houses)
+                houses.Add(new HousePad(house.Center, house.Yaw, house.Size, house.SlotIndex, house.Label) { DropOff = house.DropOff });
+            HousePads = houses.AsReadOnly();
+            MonsterSpawns = new List<Pose>(p.Monsters).AsReadOnly(); PlacedObjects = new List<PlacedLayoutObject>(objects).AsReadOnly();
             masks = (LayoutMask[])grid.Clone(); MaskResolution = resolution; heights = (float[,])p.Heights.Clone();
         }
     }

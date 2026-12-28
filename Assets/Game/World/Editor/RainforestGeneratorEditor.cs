@@ -87,7 +87,7 @@ namespace DeliveryGame.World.EditorTools
         private void OnGUI()
         {
             generator = (RainforestMapGenerator)EditorGUILayout.ObjectField("Generator", generator, typeof(RainforestMapGenerator), true);
-            if (generator == null) generator = FindFirstObjectByType<RainforestMapGenerator>();
+            if (generator == null) generator = FindAnyObjectByType<RainforestMapGenerator>();
             if (GUILayout.Button("Build / reset test scene and placeholders")) RainforestSetup.Generate();
             if (generator == null) return;
             generator.TestSeed = EditorGUILayout.IntField("Seed", generator.TestSeed);

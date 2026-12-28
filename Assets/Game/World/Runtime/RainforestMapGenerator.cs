@@ -107,7 +107,8 @@ namespace DeliveryGame.World
         {
             var texture = Own(new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = name });
             texture.SetPixels(new[] { color, color, color, color }); texture.Apply();
-            return Own(new TerrainLayer { name = name, diffuseTexture = texture, tileSize = new Vector2(10, 10), smoothness = .1f });
+            // Use constant smoothness so opaque diffuse alpha cannot make either ground layer glossy.
+            return Own(new TerrainLayer { name = name, diffuseTexture = texture, tileSize = new Vector2(10, 10), smoothnessSource = TerrainLayerSmoothnessSource.ConstantOnly, smoothness = .1f });
         }
         private void BuildWalls()
         {

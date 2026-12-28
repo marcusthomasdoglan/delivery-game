@@ -42,7 +42,10 @@ namespace DeliveryGame.World.EditorTools
         public static void Ground(RainforestMapGenerator generator, string path)
         {
             var go = new GameObject("RainforestPreviewCamera"); var camera = go.AddComponent<Camera>();
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, generator.gameObject.scene);
+            camera.scene = generator.gameObject.scene;
             var light = new GameObject("RainforestPreviewLight").AddComponent<Light>(); light.type = LightType.Directional; light.intensity = 1.5f; light.transform.rotation = Quaternion.Euler(45, -30, 0);
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(light.gameObject, generator.gameObject.scene);
             var target = new RenderTexture(1280, 720, 24); var previous = RenderTexture.active;
             var image = new Texture2D(1280, 720, TextureFormat.RGB24, false);
             try

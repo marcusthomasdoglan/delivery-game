@@ -81,18 +81,27 @@ namespace DeliveryGame.World.EditorTools
         [MenuItem("Delivery Game/World/Validate Rainforest seeds 1-20")]
         public static void Validate()
         {
-            var settings = AssetDatabase.LoadAssetAtPath<RainforestMapSettings>(SettingsPath);
-            if (settings == null) throw new InvalidOperationException("Run DeliveryGame.World.EditorTools.RainforestSetup.Generate first.");
             string output = Path.GetFullPath("Docs/Terrain"); Directory.CreateDirectory(output);
             var report = new StringBuilder(); report.AppendLine("Rainforest generator version " + RainforestMapGenerator.GeneratorVersion);
             report.AppendLine("Unity " + Application.unityVersion + "; all measurements below were generated in this editor process.");
             report.AppendLine("Restart/play-mode comparison uses the saved hash baseline on subsequent Validate invocations.");
-            Scene active = SceneManager.GetActiveScene(); var temporary = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            SceneManager.SetActiveScene(temporary);
-            var generator = new GameObject("RainforestValidation").AddComponent<RainforestMapGenerator>(); generator.Settings = settings; generator.GenerateOnPlay = false;
+            Scene temporary = default;
+            RainforestMapGenerator generator = null;
             var hashes = new List<string>(); bool all = true;
             try
             {
+                if (EditorApplication.isPlaying) throw new InvalidOperationException("Run validation outside play mode.");
+                var settings = AssetDatabase.LoadAssetAtPath<RainforestMapSettings>(SettingsPath);
+                if (settings == null) throw new InvalidOperationException("Run DeliveryGame.World.EditorTools.RainforestSetup.Generate first.");
+                // Preview scenes do not require saving or replacing an untitled user scene.
+                // They also work in a fresh -executeMethod batch session.
+                temporary = EditorSceneManager.NewPreviewScene();
+                var root = new GameObject("RainforestValidation");
+                SceneManager.MoveGameObjectToScene(root, temporary);
+                generator = root.AddComponent<RainforestMapGenerator>();
+                generator.Settings = settings; generator.GenerateOnPlay = false;
+                foreach (string name in new[] { "seed-1.png", "seed-2.png", "seed-3.png", "seed-1-start.png" })
+                    File.Delete(Path.Combine(output, name)); // Never leave a previous run's preview after a failure.
                 for (int seed = 1; seed <= 20; seed++)
                 {
                     try
@@ -104,7 +113,16 @@ namespace DeliveryGame.World.EditorTools
                         result.Check("distinct seed hash", !hashes.Contains(generator.LayoutHash), generator.LayoutHash); hashes.Add(generator.LayoutHash);
                         report.AppendLine($"\nSEED {seed} HASH {generator.LayoutHash} {(result.Passed ? "PASS" : "FAIL")}"); report.AppendLine(result.ToString()); all &= result.Passed;
                         if (seed <= 3) RainforestPreviews.TopDown(generator, Path.Combine(output, "seed-" + seed + ".png"));
-                        if (seed == 1) RainforestPreviews.Ground(generator, Path.Combine(output, "seed-1-start.png"));
+                        if (seed == 1)
+                        {
+                            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                                report.AppendLine("GROUND PREVIEW SKIPPED: no graphics device (-nographics); top-down PNGs are generated from layout data.");
+                            else
+                            {
+                                RainforestPreviews.Ground(generator, Path.Combine(output, "seed-1-start.png"));
+                                report.AppendLine("GROUND PREVIEW saved: seed-1-start.png");
+                            }
+                        }
                     }
                     catch (Exception exception) { all = false; report.AppendLine($"\nSEED {seed} FAIL {exception}"); }
                 }
@@ -122,15 +140,23 @@ namespace DeliveryGame.World.EditorTools
                     }
                     catch (Exception exception) { all = false; report.AppendLine("DETERMINISM " + seed + " FAIL " + exception); }
                 }
-                if (baseline.Length == 0) File.WriteAllLines(baselinePath, current);
-                report.AppendLine("\nOVERALL " + (all ? "PASS" : "FAIL"));
+                if (baseline.Length == 0 && current.Count == 4 && all) File.WriteAllLines(baselinePath, current);
                 report.AppendLine("Restart the editor and rerun Validate; then use the inspector's play-mode baseline check. A same-process check cannot prove restart stability.");
             }
+            catch (Exception exception) { all = false; report.AppendLine("VALIDATION FAIL " + exception); }
             finally
             {
-                generator.Clear(); EditorSceneManager.CloseScene(temporary, true); if (active.IsValid() && active.isLoaded) SceneManager.SetActiveScene(active);
-                File.WriteAllText(Path.Combine(output, "validation.txt"), report.ToString());
+                try
+                {
+                    if (generator != null) generator.Clear();
+                    if (temporary.IsValid()) EditorSceneManager.ClosePreviewScene(temporary);
+                }
+                catch (Exception exception) { all = false; report.AppendLine("CLEANUP FAIL " + exception); }
+                report.AppendLine("\nOVERALL " + (all ? "PASS" : "FAIL"));
+                try { File.WriteAllText(Path.Combine(output, "validation.txt"), report.ToString()); }
+                catch (Exception exception) { all = false; Debug.LogError("Cannot write rainforest validation report: " + exception); }
             }
+            if (Application.isBatchMode) { EditorApplication.Exit(all ? 0 : 1); return; }
             if (!all) throw new InvalidOperationException("Rainforest validation failed. See Docs/Terrain/validation.txt.");
             Debug.Log("Rainforest validation passed. Report and previews: " + output);
         }

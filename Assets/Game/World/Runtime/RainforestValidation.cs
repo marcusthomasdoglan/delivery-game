@@ -33,7 +33,9 @@ namespace DeliveryGame.World
             result.Check("track width", width >= 6, F(width) + " m");
             result.Check("track grade / cross-slope / sample bump", grade <= s.MaxGrade + .1f && cross <= s.TrackCrossSlope + .1f && step <= s.SurfaceStepLimit, $"{F(grade)} / {F(cross)} degrees, {F(step)} m second difference (2 m samples)");
             int near = 0, quadrants = 0; var labels = new HashSet<string>(StringComparer.Ordinal); float spacing = float.MaxValue;
-            bool houseRules = true, noTrackInPad = true, doorsIndependent = true; var doorAngles = new List<string>();
+            bool houseRules = true, noTrackInPad = true; var doorAngles = new List<string>();
+            var orderedLabels = new List<string>();
+            var expectedYaw = new LayoutRandom(d.Seed, 62); bool doorsIndependent = true;
             foreach (var h in d.HousePads)
             {
                 float dist = float.MaxValue; Vector3 closest = h.Center;
@@ -46,17 +48,21 @@ namespace DeliveryGame.World
                 foreach (var river in d.Rivers) houseRules &= LayoutGeometry.Distance(h.Center, river.Centerline, out _) >= river.Centerline.Width / 2 + s.HouseWaterClearance;
                 int quadrant = (h.Center.x >= s.MapSize.x / 2 ? 1 : 0) + (h.Center.z >= s.MapSize.y / 2 ? 2 : 0); quadrants |= 1 << quadrant;
                 labels.Add(h.Label);
+                orderedLabels.Add(h.Label);
+                doorsIndependent &= Mathf.Abs(Mathf.DeltaAngle(h.Yaw, expectedYaw.Range(0f, 360f))) < .001f;
                 float angle = Vector3.Angle(h.Forward, (closest - h.Center).normalized);
-                doorAngles.Add(F(angle));
+                Vector3 nearestApproach;
+                LayoutGeometry.Distance(h.Center, d.Approaches, out nearestApproach);
+                doorAngles.Add(F(angle) + " / " + F(Vector3.Angle(h.Forward, (nearestApproach - h.Center).normalized)));
             }
             for (int i = 0; i < d.HousePads.Count; i++) for (int j = i + 1; j < d.HousePads.Count; j++) spacing = Mathf.Min(spacing, LayoutGeometry.Distance(d.HousePads[i].Center, d.HousePads[j].Center));
             int quadrantCount = 0; for (int i = 0; i < 4; i++) if ((quadrants & (1 << i)) != 0) quadrantCount++;
             result.Check("house distances / quadrants", houseRules && spacing >= s.HouseSpacing && (s.HouseCount < 5 || quadrantCount >= 3), $"min spacing {F(spacing)} m; quadrants {quadrantCount}");
-            result.Check("labels", labels.Count == d.HousePads.Count && !labels.Contains("") && !labels.Contains(null), string.Join(", ", labels));
+            result.Check("labels", labels.Count == d.HousePads.Count && !labels.Contains("") && !labels.Contains(null), string.Join(", ", orderedLabels));
             result.Check("houses near track / no pad intrusion", near >= 1 && near <= s.HouseCount / 2 && noTrackInPad, $"near={near}; pads clear={noTrackInPad}");
             // Independence is guaranteed by a separate yaw stream. Report angles as diagnostics,
             // without rejecting an individual chance alignment and biasing the distribution.
-            result.Check("door yaw independent stream", doorsIndependent, "degrees to nearest track: " + string.Join(", ", doorAngles));
+            result.Check("door yaw independent stream", doorsIndependent, "degrees to nearest track / approach: " + string.Join(", ", doorAngles));
             int deadEnds = 0, remote = 0; bool endsClear = true;
             for (int i = 0; i < d.Tracks.Count; i++)
             {
@@ -71,7 +77,7 @@ namespace DeliveryGame.World
             {
                 var line = d.VanRoutes[i]; Measure(p, line, out var g, out var c, out _); routeGrade = Mathf.Max(routeGrade, g); routeCross = Mathf.Max(routeCross, c);
                 reachable &= line.Width >= 6 && LayoutGeometry.Distance(line.Points[0], d.StartCenter) < 1 && LayoutGeometry.Distance(line.Points[line.Points.Count - 1], d.HousePads[i].Parking) < 1;
-                foreach (var q in line.Points) reachable &= grid.Clear(q, i, line.Width / 2);
+                foreach (var q in LayoutGeometry.Resample(line.Points, s.SampleSpacing)) reachable &= grid.Clear(q, i, line.Width / 2);
             }
             result.Check("van reachability", reachable && routeGrade <= s.MaxGrade + .1f && routeCross <= s.RouteCrossSlope + .1f, $"{d.VanRoutes.Count}/{d.HousePads.Count} routes; grade {F(routeGrade)}, cross-slope {F(routeCross)} degrees");
             bool riverWidths = true; int main = 0; var riverText = new List<string>();
@@ -104,6 +110,9 @@ namespace DeliveryGame.World
                 var q = d.MonsterSpawns[i].position;
                 monsterValid &= LayoutGeometry.Distance(q, d.StartCenter) >= s.MonsterStartDistance && grid.Clear(q, -1, s.MonsterClearRadius);
                 monsterValid &= LayoutGeometry.Distance(q, p.Tracks, out _) >= s.TrackWidth / 2 + s.MonsterClearRadius;
+                float routeDistance = Mathf.Min(LayoutGeometry.Distance(q, d.Tracks, out _), LayoutGeometry.Distance(q, d.VanRoutes, out _));
+                monsterValid &= routeDistance >= s.MonsterRouteDistance.x && routeDistance <= s.MonsterRouteDistance.y;
+                foreach (var housePad in d.HousePads) monsterValid &= LayoutGeometry.PadDistance(q, housePad) >= s.MonsterClearRadius;
                 for (int j = i + 1; j < d.MonsterSpawns.Count; j++) minMonsterSpacing = Mathf.Min(minMonsterSpacing, LayoutGeometry.Distance(q, d.MonsterSpawns[j].position));
             }
             result.Check("monster sites", monsterValid && minMonsterSpacing >= s.MonsterSpacing, $"count={d.MonsterSpawns.Count}/{s.MonsterCount}, spacing={F(minMonsterSpacing)} m");
@@ -118,13 +127,20 @@ namespace DeliveryGame.World
                 var house = root.Find("House_" + i);
                 bool markers = house != null && RainforestMapGenerator.FindMarker(house, "DeliveryPoint") != null && RainforestMapGenerator.FindMarker(house, "HouseSign") != null;
                 bool colliders = house != null && house.GetComponentsInChildren<Collider>().Length > 0;
-                bool walk = colliders && FootReachability.Check(p, d.HousePads[i], house);
+                bool walk = reachable && colliders && FootReachability.Check(p, d.HousePads[i], house);
                 houseColliders &= colliders; foot &= walk;
                 result.Check("house " + i + " markers / foot access", markers && walk, $"DeliveryPoint+HouseSign={markers}, foot-grid={walk}, collider count={(house == null ? 0 : house.GetComponentsInChildren<Collider>().Length)}");
             }
             foreach (Transform child in root)
                 if (child.name.Contains("Bridge")) bridgeColliders &= child.GetComponentsInChildren<Collider>().Length > 0;
             result.Check("navigation colliders", ground && bridgeColliders && houseColliders && foot, $"terrain/ford={ground}, bridge={bridgeColliders}, houses={houseColliders}, foot={foot}");
+            bool boundary = true;
+            for (int i = 0; i < 4; i++)
+            {
+                var wall = root.Find("MapBoundaryWall_" + i);
+                boundary &= wall != null && wall.GetComponent<BoxCollider>() != null && wall.GetComponent<BoxCollider>().enabled;
+            }
+            result.Check("boundary walls", boundary, "four enabled perimeter box colliders");
             result.Check("generation budget", generator.LastGenerationMilliseconds <= 5000, generator.LastGenerationMilliseconds.ToString("F1", CultureInfo.InvariantCulture) + " ms (includes runtime object construction)");
             return result;
         }
