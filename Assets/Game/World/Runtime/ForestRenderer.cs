@@ -13,7 +13,8 @@ namespace DeliveryGame.World
             public Mesh Mesh;
             public Material Material;
             public int Submesh;
-            public float Near, Far;
+            public float Near, Far, Shadow;
+            public bool Low;
         }
         private sealed class Batch
         {
@@ -51,8 +52,11 @@ namespace DeliveryGame.World
                 var p = batch.Part;
                 float distance = aerial ? 0 : Vector3.Distance(eye, batch.Bounds.center);
                 if (distance < p.Near || distance >= p.Far) continue;
+                // Ground cover is under the canopy and a pixel wide from the air.
+                if (aerial && p.Low) continue;
                 var parameters = new RenderParams(p.Material) {
-                    camera = camera, receiveShadows = true, shadowCastingMode = ShadowCastingMode.On,
+                    camera = camera, receiveShadows = true,
+                    shadowCastingMode = !aerial && distance < p.Shadow ? ShadowCastingMode.On : ShadowCastingMode.Off,
                     lightProbeUsage = LightProbeUsage.Off
                 };
                 for (int i = 0; i < batch.Instances.Count; i += 500)

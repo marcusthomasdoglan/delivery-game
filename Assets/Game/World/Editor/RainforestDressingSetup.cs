@@ -11,6 +11,19 @@ namespace DeliveryGame.World.EditorTools
 {
     public static partial class RainforestSetup
     {
+        private const string ArtPrefabs = "Assets/Game/Art/Environment/Prefabs/";
+
+        private static void ValidateArt(RainforestMapSettings settings, RainforestValidationResult result)
+        {
+            var serialized = new SerializedObject(settings);
+            var missing = new StringBuilder();
+            foreach (string slot in ForestKit.Slots)
+                if (AssetDatabase.GetAssetPath(serialized.FindProperty(slot).objectReferenceValue) != ArtPrefabs + slot + ".prefab")
+                    missing.Append(' ').Append(slot);
+            result.Check("environment art slots", missing.Length == 0,
+                missing.Length == 0 ? $"{ForestKit.Slots.Length} art prefabs" : "not using art:" + missing);
+        }
+
         [MenuItem("Delivery Game/World/Set up rainforest dressing")]
         public static void GenerateDressing()
         {
@@ -50,6 +63,13 @@ namespace DeliveryGame.World.EditorTools
             for (int i = 0; i < ForestKit.Slots.Length; i++)
             {
                 var field = serialized.FindProperty(ForestKit.Slots[i]);
+                // Final art always wins. Placeholders only fill a slot that has none.
+                var art = AssetDatabase.LoadAssetAtPath<GameObject>(ArtPrefabs + ForestKit.Slots[i] + ".prefab");
+                if (art)
+                {
+                    field.objectReferenceValue = art;
+                    continue;
+                }
                 if (field.objectReferenceValue && !ForestKit.Legacy((GameObject)field.objectReferenceValue)) continue;
                 string name = ForestKit.Slots[i] + "RichPlaceholder";
                 Prefab(name,() => ForestKit.Make(i,SaveMesh,Swatch));
@@ -229,6 +249,7 @@ namespace DeliveryGame.World.EditorTools
                 result.Check("repeat layout and dressing",hash == generator.Dressing.Hash && layout == generator.LayoutHash,
                     $"{layout}/{hash:X16} and {generator.LayoutHash}/{generator.Dressing.Hash:X16}");
                 generator.Dressing.Validate(result);
+                ValidateArt(generator.Settings, result);
                 ValidateHouses(generator, result);
                 report.AppendLine(result.ToString());
                 if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
@@ -363,7 +384,7 @@ namespace DeliveryGame.World.EditorTools
                 Front("eye-trail",nearby,20,0);
                 View("eye-darkzone",forest.DarkView,forest.DarkDirection);
                 var h = d.HousePads[0];
-                View("eye-house",h.Center+h.Forward*10,-h.Forward+Vector3.up*.13f);
+                Front("eye-house",h,10,.13f);
                 HousePad burrow = null, tree = null;
                 foreach (var pad in d.HousePads)
                 {

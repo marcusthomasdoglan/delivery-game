@@ -108,22 +108,34 @@ MonoBehaviour:
   TrackColor: {r: 0.43, g: 0.36, b: 0.28, a: 1}
   WaterColor: {r: 0.07843137, g: 0.15686275, b: 0.17254902, a: 1}
   DressingStage: {fileID: 0}
-  PF_Env_CanopyTree_A: {fileID: 6008096212566887713, guid: 2a6232f7153db2042817db06d026d548, type: 3}
-  PF_Env_CanopyTree_B: {fileID: 5932806434823695531, guid: dab89a64ac519ef458b1bf9de7c23c93, type: 3}
-  PF_Env_Palm_A: {fileID: 8880428266450886775, guid: d93f3d4a3122b374796c08abbdfde693, type: 3}
-  PF_Env_Broadleaf_A: {fileID: 569002898422007713, guid: 3fd13d272d1f9834a985b238d40171fb, type: 3}
-  PF_Env_Bush_A: {fileID: 3174119309599550985, guid: f342ea76458513e438e5f29b2a53b29e, type: 3}
-  PF_Env_Fern_A: {fileID: 2715534395284987093, guid: 44c7f660e5de60246b93dddc3a0eb78a, type: 3}
-  PF_Env_Undergrowth_A: {fileID: 1080608303177610082, guid: 151c27a8ce3045f47999bbc24710d851, type: 3}
-  PF_Env_Rock_L_A: {fileID: 1767176487702398522, guid: 61026555cf8aada4ba3159c59ba46d01, type: 3}
-  PF_Env_Rock_L_B: {fileID: 6293934055152694367, guid: e9a091462f2ff22408e76e0ed6f63435, type: 3}
-  PF_Env_Rock_S_A: {fileID: 3597732223181799506, guid: 129aa235e4c3a98468b713dce0d4fe1a, type: 3}
-  PF_Env_WaterPlant_A: {fileID: 8037553834920502341, guid: 413bce7f8ff0d13428dffe0c2eedf226, type: 3}
-  PF_Env_FallenLog_A: {fileID: 4404873211989884422, guid: 1abf4372a3a460d40960140aaa2068a4, type: 3}
-  PF_Env_Vine_A: {fileID: 7558102232538032222, guid: 74e300cbcde50c048a984177c4b1a16b, type: 3}
-  BankPlantSpacing: 1.15
+  PF_Env_CanopyTree_A: {fileID: 3686375858545960391, guid: d66602573bd290a4abf76a2c97f013dc, type: 3}
+  PF_Env_CanopyTree_B: {fileID: 7238312549013149247, guid: 0ffd2d146bc345a46b9040fad4ff5022, type: 3}
+  PF_Env_Palm_A: {fileID: 4191171769900767771, guid: ed841e9f9d9bb494f9b810755ff48a13, type: 3}
+  PF_Env_Broadleaf_A: {fileID: 4551306834138319272, guid: 3ed9865c1fe14d640a8a42985c3c27bf, type: 3}
+  PF_Env_Bush_A: {fileID: 1702994472026267924, guid: 4e6faf15a86dda347a9730eb00da67fa, type: 3}
+  PF_Env_Fern_A: {fileID: 7648928095469699014, guid: ce13132d9f1049e418805d4b95351654, type: 3}
+  PF_Env_Undergrowth_A: {fileID: 5656522645681396193, guid: 1f326265f01f534448748f10cec75430, type: 3}
+  PF_Env_Rock_L_A: {fileID: 1534227755587933871, guid: 08a5a39633c429246913e715f51cd0b0, type: 3}
+  PF_Env_Rock_L_B: {fileID: 3528003494308965767, guid: f86060802e17d284280f1062b6ebb817, type: 3}
+  PF_Env_Rock_S_A: {fileID: 4070846089065979436, guid: 8d2ae9031495082419dbf32c9bcede06, type: 3}
+  PF_Env_WaterPlant_A: {fileID: 8665150683341939495, guid: 85d56829f5f6edc4b830674c5694047e, type: 3}
+  PF_Env_FallenLog_A: {fileID: 7710699155315096408, guid: af82bb7351c6d574cb0a926fff12766d, type: 3}
+  PF_Env_Vine_A: {fileID: 1374537104913850538, guid: 00f417ee5ee70644e9165a6d18275b75, type: 3}
+  PF_Env_Tree_Fig_A: {fileID: 5056433134894375125, guid: 7892ec03abcb1fb48a7b334cd8524c4f, type: 3}
+  PF_Env_Tree_Understory_A: {fileID: 7718375992697206129, guid: 69eb8a5f66a2ac148980cbe763d7b964, type: 3}
+  PF_Env_Bush_B: {fileID: 3414875036396638597, guid: 0a996d180735214429f5f06321e0bfc1, type: 3}
+  PF_Env_Bush_C: {fileID: 8511422554087433749, guid: 754fe8a2558a61f4faef4cc4e5bb68dc, type: 3}
+  PF_Env_Bush_D: {fileID: 8138215048706836594, guid: 1b2aa2577dd19bc44bd9ac65390340b2, type: 3}
+  PF_Env_Plant_Heliconia_A: {fileID: 2170234126164042669, guid: 91da8e202634a304d865656c75024687, type: 3}
+  PF_Env_Rock_M_A: {fileID: 7828187452449958466, guid: e0c0bd0cd6382694588fb2061526fc27, type: 3}
+  PF_Env_FallenLog_B: {fileID: 4304519126999184293, guid: a9fdea2742bb3704d94d875ab3777976, type: 3}
+  PF_Env_Vine_B: {fileID: 5140768084589544843, guid: 701ce03e6b0a8ff4ca6568a9a7c57144, type: 3}
+  PF_Env_Stump_A: {fileID: 8744614407695642010, guid: 0facc9df4c8839a4a9a5bd85227ce433, type: 3}
+  PF_Env_RootCluster_A: {fileID: 3538496877008919591, guid: 47e03290d15efc540a156e61cd474240, type: 3}
+  BankPlantSpacing: 1.6
   ForestLogAttempts: 210
-  ExtraTuftAttempts: 65000
+  ThicketPlants: 8600
+  NightTint: {r: 0.86, g: 0.82, b: 1, a: 1}
   TL_RainforestLeafLitter: {fileID: 8574412962073106934, guid: 19213acc7d028cd4383ddd9bba1aecd8, type: 2}
   TL_RainforestDirtPath: {fileID: 8574412962073106934, guid: 824dd3598f18bcd43baf2303d2ae1af0, type: 2}
   TL_RainforestMud: {fileID: 8574412962073106934, guid: c9ae87a792bec1b4e891ae222fbe8d2d, type: 2}

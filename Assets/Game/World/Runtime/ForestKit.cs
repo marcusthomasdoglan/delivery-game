@@ -4,14 +4,61 @@ using UnityEngine;
 
 namespace DeliveryGame.World
 {
+    // Indices into ForestKit.Slots.
+    internal static class Env
+    {
+        public const int CanopyA = 0, CanopyB = 1, Palm = 2, Broadleaf = 3, BushA = 4, Fern = 5, Undergrowth = 6,
+            RockLA = 7, RockLB = 8, RockS = 9, WaterPlant = 10, LogA = 11, VineA = 12, Fig = 13, Understory = 14,
+            BushB = 15, BushC = 16, BushD = 17, Heliconia = 18, RockM = 19, LogB = 20, VineB = 21, Stump = 22, Roots = 23;
+    }
+    internal enum ForestKind { Tree, Plant, Cover, Boulder, Pebble, Deadwood, Vine, Root }
+
     // One source for the editor assets and the empty-slot runtime fallback.
     public static class ForestKit
     {
+        internal static ForestKind Kind(int id)
+        {
+            switch (id)
+            {
+                case Env.CanopyA: case Env.CanopyB: case Env.Palm: case Env.Fig: case Env.Understory: return ForestKind.Tree;
+                case Env.Fern: case Env.Undergrowth: return ForestKind.Cover;
+                case Env.RockLA: case Env.RockLB: case Env.RockM: return ForestKind.Boulder;
+                case Env.RockS: return ForestKind.Pebble;
+                case Env.LogA: case Env.LogB: case Env.Stump: return ForestKind.Deadwood;
+                case Env.VineA: case Env.VineB: return ForestKind.Vine;
+                case Env.Roots: return ForestKind.Root;
+                default: return ForestKind.Plant;
+            }
+        }
+        // Non-tree props with a blocking collider.
+        internal static bool Solid(int id) => Kind(id) == ForestKind.Boulder || Kind(id) == ForestKind.Deadwood;
+        internal static bool Emergent(int id) => id == Env.CanopyA || id == Env.CanopyB || id == Env.Fig;
+
+        // Closest original placeholder shape for each later slot.
+        private static int Shape(int id)
+        {
+            switch (id)
+            {
+                case Env.Fig: return Env.CanopyB;
+                case Env.Understory: return Env.CanopyA;
+                case Env.BushB: case Env.BushC: case Env.BushD: return Env.BushA;
+                case Env.Heliconia: return Env.Broadleaf;
+                case Env.RockM: case Env.Stump: return Env.RockLB;
+                case Env.LogB: return Env.LogA;
+                case Env.VineB: return Env.VineA;
+                case Env.Roots: return Env.Undergrowth;
+                default: return id;
+            }
+        }
+
         public static readonly string[] Slots = {
             "PF_Env_CanopyTree_A", "PF_Env_CanopyTree_B", "PF_Env_Palm_A",
             "PF_Env_Broadleaf_A", "PF_Env_Bush_A", "PF_Env_Fern_A", "PF_Env_Undergrowth_A",
             "PF_Env_Rock_L_A", "PF_Env_Rock_L_B", "PF_Env_Rock_S_A",
-            "PF_Env_WaterPlant_A", "PF_Env_FallenLog_A", "PF_Env_Vine_A"
+            "PF_Env_WaterPlant_A", "PF_Env_FallenLog_A", "PF_Env_Vine_A",
+            "PF_Env_Tree_Fig_A", "PF_Env_Tree_Understory_A", "PF_Env_Bush_B", "PF_Env_Bush_C", "PF_Env_Bush_D",
+            "PF_Env_Plant_Heliconia_A", "PF_Env_Rock_M_A", "PF_Env_FallenLog_B", "PF_Env_Vine_B",
+            "PF_Env_Stump_A", "PF_Env_RootCluster_A"
         };
         public static readonly string[] Layers = {
             "TL_RainforestLeafLitter", "TL_RainforestDirtPath", "TL_RainforestMud", "TL_RiverbankMud", "TL_Riverbed"
@@ -127,6 +174,7 @@ namespace DeliveryGame.World
             Vector3 Fan(int i) => Quaternion.Euler(0,i*137.508f,0)*Vector3.forward;
             Surface Green(int i) => ColorPart(i%2==0 ? "2A4636" : "38573B");
             var rng = new LayoutRandom(1,(uint)(200+id));
+            id = Shape(id);
             if (id<3)
             {
                 bool palm = id==2;

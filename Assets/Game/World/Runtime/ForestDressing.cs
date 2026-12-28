@@ -4,21 +4,35 @@ using UnityEngine;
 
 namespace DeliveryGame.World
 {
-    public sealed class ForestDressing : IMapDressingStage
+    public sealed partial class ForestDressing : IMapDressingStage
     {
         private sealed class Prototype
         {
             public readonly List<ForestRenderer.Part> Parts = new List<ForestRenderer.Part>();
-            public float Radius, Height, Foot, Downward, CrownBase = float.MaxValue;
+            public float Radius, Height, Foot, Downward, Span, CrownBase = float.MaxValue;
             public Bounds Trunk, Solid;
+            public bool LongX;
+            public long Triangles;
+            public float Drop => Height+Downward;
         }
         private struct Placement
         {
             public int Id;
+            // Ground contact, or the top attachment when Hang is set.
             public Vector3 Point;
-            public float Scale, Yaw, Pitch;
-            public bool Shore;
+            public float Scale, Yaw, Pitch, Roll;
+            public bool Shore, Hang;
+            // Trees only: trunk center on the ground and trunk radius.
+            public Vector3 Axis;
+            public float Girth;
         }
+        private struct Disc
+        {
+            public Vector3 Root, Center;
+            public float Radius;
+        }
+        private readonly List<Disc> axes = new List<Disc>();
+        private readonly List<Disc> solids = new List<Disc>();
         private readonly List<Placement> placements = new List<Placement>();
         private readonly List<Placement> trees = new List<Placement>();
         private readonly List<Bounds> houses = new List<Bounds>();
@@ -27,7 +41,7 @@ namespace DeliveryGame.World
         private readonly RainforestMapSettings s;
         private RainforestLayoutData data;
         private readonly Vector3[] zones = new Vector3[9];
-        private float[,] trail, water;
+        private float[,] trail, water, route;
         private float cell;
         private int n;
         public ForestRenderer Renderer { get; private set; }
@@ -85,39 +99,19 @@ namespace DeliveryGame.World
                     (i/3+.5f)*data.MapSize.y/3 + rng.Range(-14f,14f));
             BuildFields();
             Paint();
-            Scatter(0, 4800, 102);
-            // Retry sparse edges at normal spacing, without carving a viewing lane.
-            var edgeRng = new LayoutRandom(data.Seed,111);
-            for (int i = 0; i < houses.Count; i++)
-            {
-                int count = 0;
-                foreach (var tree in trees)
-                    if (WallDistance(i,tree.Point,out _) <= 8) count++;
-                for (int k = 0; count < 2 && k < 120; k++)
-                {
-                    var p = data.HousePads[i].Center + new Vector3(edgeRng.Range(-14f,14f),0,edgeRng.Range(-14f,14f));
-                    if (WallDistance(i,p,out _) > 8) continue;
-                    if (TryPlace(new Placement { Id=edgeRng.Range(0,3), Point=p, Scale=edgeRng.Range(.91f,1.13f),
-                        Yaw=edgeRng.Unit()*360 }, Mathf.Lerp(8.2f,6.3f,Zone(p)))) count++;
-                }
-            }
-            ScreenHouses(true);
-            Scatter(1, 38500, 103);
-            Scatter(2, 83000, 104);
-            Scatter(3, 640, 105);
-            Scatter(4, 3900, 106);
-            Scatter(5, s.ExtraTuftAttempts, 107);
-            Scatter(6, s.ForestLogAttempts, 108);
-            DressBanks();
-            Accents();
+            Compose();
         }
 
         private void ReadKit()
         {
+            // Same order as ForestKit.Slots and Env.
             var slots = new[] { s.PF_Env_CanopyTree_A,s.PF_Env_CanopyTree_B,s.PF_Env_Palm_A,
                 s.PF_Env_Broadleaf_A,s.PF_Env_Bush_A,s.PF_Env_Fern_A,s.PF_Env_Undergrowth_A,
                 s.PF_Env_Rock_L_A,s.PF_Env_Rock_L_B,s.PF_Env_Rock_S_A,
-                s.PF_Env_WaterPlant_A,s.PF_Env_FallenLog_A,s.PF_Env_Vine_A };
+                s.PF_Env_WaterPlant_A,s.PF_Env_FallenLog_A,s.PF_Env_Vine_A,
+                s.PF_Env_Tree_Fig_A,s.PF_Env_Tree_Understory_A,s.PF_Env_Bush_B,s.PF_Env_Bush_C,s.PF_Env_Bush_D,
+                s.PF_Env_Plant_Heliconia_A,s.PF_Env_Rock_M_A,s.PF_Env_FallenLog_B,s.PF_Env_Vine_B,
+                s.PF_Env_Stump_A,s.PF_Env_RootCluster_A };
             var colors = new Dictionary<string,Material>();
             var instanced = new Dictionary<Material,Material>();
             Material ColorMaterial(string hex)
@@ -136,25 +130,31 @@ namespace DeliveryGame.World
             for (int i = 0; i < slots.Length; i++)
             {
                 var prefab = slots[i];
-                if (!prefab || ForestKit.Legacy(prefab))
+                var kind = ForestKit.Kind(i);
+                bool tree = kind == ForestKind.Tree, art = prefab && !ForestKit.Legacy(prefab);
+                if (!art)
                 {
                     prefab = ForestKit.Make(i,mesh => owner.Own(mesh),ColorMaterial);
                     prefab.SetActive(false);
                     prefab.transform.SetParent(Renderer.transform,false);
                 }
                 var model = kit[i] = new Prototype();
-                float limit = i < 3 || i == 7 || i == 8 ? s.TreeDistance :
-                    i == 5 || i == 6 || i == 9 ? s.CoverDistance : s.PlantDistance;
+                bool low = kind == ForestKind.Cover || kind == ForestKind.Pebble;
+                float limit = tree || i == Env.RockLA || i == Env.RockLB ? s.TreeDistance :
+                    low ? s.CoverDistance : s.PlantDistance;
+                float shadow = tree ? 80 : low ? 26 : 42;
                 var box = prefab.GetComponent<BoxCollider>();
                 if (box) model.Solid = new Bounds(box.center,box.size);
                 var group = prefab.GetComponent<LODGroup>();
                 var lods = group ? group.GetLODs() : Array.Empty<LOD>();
                 var capsule = prefab.GetComponentInChildren<CapsuleCollider>(true);
-                if (capsule && i<3)
+                if (capsule && (tree || kind == ForestKind.Deadwood))
                 {
                     var matrix = prefab.transform.worldToLocalMatrix * capsule.transform.localToWorldMatrix;
-                    model.Trunk = GeometryUtility.CalculateBounds(BoxCorners(new Bounds(capsule.center,
-                        new Vector3(2*capsule.radius,capsule.height,2*capsule.radius))),matrix);
+                    var size = Vector3.one*(2*capsule.radius);
+                    size[capsule.direction] = Mathf.Max(size.x,capsule.height);
+                    var shape = GeometryUtility.CalculateBounds(BoxCorners(new Bounds(capsule.center,size)),matrix);
+                    if (tree) model.Trunk = shape; else model.Solid = shape;
                 }
                 foreach (var filter in prefab.GetComponentsInChildren<MeshFilter>(true))
                 {
@@ -163,8 +163,11 @@ namespace DeliveryGame.World
                     if (!mesh || !renderer) continue;
                     var local = prefab.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
                     var b = GeometryUtility.CalculateBounds(BoxCorners(mesh.bounds),local);
-                    var far = new Vector2(Mathf.Abs(b.center.x)+b.extents.x,Mathf.Abs(b.center.z)+b.extents.z).magnitude;
+                    var side = new Vector2(Mathf.Abs(b.center.x)+b.extents.x,Mathf.Abs(b.center.z)+b.extents.z);
+                    // Crowns are round, so the corners of their bounds are empty.
+                    float far = tree && art ? Mathf.Max(side.x,side.y) : side.magnitude;
                     model.Radius = Mathf.Max(model.Radius,far);
+                    model.Span = Mathf.Max(model.Span,side.y);
                     model.Height = Mathf.Max(model.Height,b.max.y);
                     model.Downward = Mathf.Max(model.Downward,-b.min.y);
                     if (b.min.y < 3.5f) model.Foot = Mathf.Max(model.Foot,far);
@@ -182,23 +185,46 @@ namespace DeliveryGame.World
                     {
                         Material m = mats[j];
                         if (!m) continue;
-                        if (!m.enableInstancing)
+                        if (art)
                         {
+                            // One night-graded copy per source material, shared by every instance.
                             if (!instanced.TryGetValue(m,out var copy))
                             {
                                 copy = owner.Own(new Material(m) { enableInstancing = true });
+                                if (copy.HasProperty("_BaseColor"))
+                                    copy.SetColor("_BaseColor",copy.GetColor("_BaseColor")*s.NightTint);
                                 instanced.Add(m,copy);
                             }
                             m = copy;
                         }
                         model.Parts.Add(new ForestRenderer.Part { Local = local, Material = m,
-                            Mesh = mesh, Submesh = j, Near = near, Far = end });
+                            Mesh = mesh, Submesh = j, Near = near, Far = end, Shadow = shadow, Low = low });
+                        model.Triangles += mesh.GetIndexCount(j)/3;
                     }
                 }
                 if (model.Parts.Count == 0) throw new InvalidOperationException(prefab.name + " needs static mesh renderers.");
-                if (i < 3 && model.Trunk.size == Vector3.zero)
-                    model.Trunk = new Bounds(Vector3.up*model.Height*.32f,new Vector3(1.3f,model.Height*.64f,1.3f));
-                model.Foot = Mathf.Max(model.Foot,model.Trunk.extents.x);
+                if (tree)
+                {
+                    if (model.Trunk.size == Vector3.zero)
+                        model.Trunk = new Bounds(Vector3.up*model.Height*.32f,new Vector3(1.3f,model.Height*.64f,1.3f));
+                    float trunkReach = Mathf.Max(Mathf.Abs(model.Trunk.center.x)+model.Trunk.extents.x,
+                        Mathf.Abs(model.Trunk.center.z)+model.Trunk.extents.z);
+                    // A one-mesh tree has no separate crown to measure. The artist's trunk
+                    // capsule ends where the crown begins and gives its size at foot level.
+                    if (model.CrownBase == float.MaxValue)
+                    {
+                        model.CrownBase = model.Trunk.max.y;
+                        model.Foot = trunkReach;
+                    }
+                    else model.Foot = Mathf.Max(model.Foot,trunkReach);
+                }
+                if (ForestKit.Solid(i) && model.Solid.size == Vector3.zero)
+                {
+                    var size = kind == ForestKind.Deadwood ? new Vector3(.66f,.66f,model.Radius*1.8f) :
+                        new Vector3(model.Foot,model.Height*.8f,model.Foot);
+                    model.Solid = new Bounds(Vector3.up*size.y*.46f,size);
+                }
+                model.LongX = model.Solid.size.x > model.Solid.size.z;
             }
         }
         private static Vector3[] BoxCorners(Bounds b)
@@ -216,7 +242,8 @@ namespace DeliveryGame.World
             cell = data.MapSize.x/(n-1);
             trail = new float[n,n];
             water = new float[n,n];
-            for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) trail[z,x] = water[z,x] = 100;
+            route = new float[n,n];
+            for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) trail[z,x] = water[z,x] = route[z,x] = 100;
             void Stroke(LayoutPolyline line, float[,] field)
             {
                 float radius = line.Width*.5f+12;
@@ -236,6 +263,7 @@ namespace DeliveryGame.World
             }
             foreach (var t in data.Tracks) Stroke(t,trail);
             foreach (var r in data.Rivers) Stroke(r.Centerline,water);
+            foreach (var r in data.VanRoutes) Stroke(r,route);
         }
         private float Zone(Vector3 p)
         {
@@ -283,107 +311,16 @@ namespace DeliveryGame.World
             terrain.SetAlphamaps(0,0,paint);
         }
         public float Ground(Vector3 p) => data.Terrain.terrainData.GetInterpolatedHeight(p.x/data.MapSize.x,p.z/data.MapSize.y);
-        private void Scatter(int group, int attempts, uint stream)
-        {
-            var rng = new LayoutRandom(data.Seed,stream);
-            for (int i = 0; i < attempts; i++)
-            {
-                Vector3 p = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y);
-                float shade = Zone(p);
-                bool edge = (data.MaskAt(p)&LayoutMask.Boundary) != 0;
-                if (!edge && rng.Unit() > .66f+.34f*shade) continue;
-                int id = group == 0 ? (rng.Unit() < .17f ? 2 : rng.Range(0,2)) :
-                    group == 1 ? rng.Range(3,5) : group == 2 ? rng.Range(5,7) : group == 3 ? rng.Range(7,9) :
-                    group == 4 ? 9 : group == 5 ? 6 : 11;
-                float scale = rng.Range(.8f,1.25f);
-                if (group == 0) scale = Mathf.Clamp(Mathf.Lerp(scale,1.25f,shade*.73f),.91f,1.13f);
-                if (id==3) scale = Mathf.Clamp(scale,.85f,1.19f);
-                TryPlace(new Placement { Id=id, Point=p, Scale=scale, Yaw=rng.Unit()*360 },
-                    edge ? 6.5f : Mathf.Lerp(8.2f,6.3f,shade));
-            }
-        }
-        private void DressBanks()
-        {
-            var rng = new LayoutRandom(data.Seed,109);
-            foreach (var river in data.Rivers)
-            {
-                var line = river.Centerline;
-                float stride = Mathf.Max(.5f,s.BankPlantSpacing);
-                float distance = stride*.5f;
-                for (int j=1; j<line.Points.Count; j++)
-                {
-                    var a = line.Points[j-1];
-                    var delta = line.Points[j]-a;
-                    delta.y = 0;
-                    float length = delta.magnitude;
-                    var along = delta.normalized;
-                    float yaw = Mathf.Atan2(along.x,along.z)*Mathf.Rad2Deg;
-                    for (; distance<length; distance+=stride)
-                    for (int sign=-1; sign<=1; sign+=2)
-                    {
-                        var normal = Vector3.Cross(Vector3.up,along)*sign;
-                        var lip = a+along*distance+normal*(line.Width*.5f);
-                        bool At(int id,float offset,float scale,float angle)
-                        {
-                            return TryPlace(new Placement { Id=id,Point=lip+normal*offset,
-                                Scale=scale,Yaw=angle,Shore=true },0);
-                        }
-                        At(10,rng.Range(-.35f,.48f),rng.Range(.78f,1.18f),rng.Range(0f,360f));
-                        At(9,rng.Range(.13f,1.45f),rng.Range(.5f,1.3f),yaw);
-                        At(6,rng.Range(.78f,2.4f),1,rng.Range(0f,360f));
-                        if (rng.Unit()<.58f) At(5,rng.Range(1.4f,3.6f),1,yaw);
-                        if (rng.Unit()<.42f) At(3,rng.Range(2f,5f),rng.Range(.82f,1.2f),yaw);
-                        if (rng.Unit()<.075f) At(11,-.15f,rng.Range(.78f,1.18f),yaw+rng.Range(-21f,21f));
-                        // Follow the steepest part of the bank from its upper lip
-                        // toward the water, keeping the attachment just above soil.
-                        var crest = lip+normal*((s.BankWidth+5)*.55f);
-                        if (rng.Unit()<.18f && crest.x>2 && crest.z>2 &&
-                            crest.x<data.MapSize.x-2 && crest.z<data.MapSize.y-2)
-                        {
-                            crest.y = Ground(crest);
-                            float rise = crest.y-Ground(crest-normal);
-                            if (rise>.65f)
-                                TryPlace(new Placement { Id=12,Point=crest+Vector3.up*.08f,
-                                    Scale=Mathf.Min(1,rise*.41f),Shore=true,
-                                    Yaw=yaw-90*sign,Pitch=-Mathf.Atan(1.2f/rise)*Mathf.Rad2Deg },0);
-                        }
-                        if (rng.Unit()<.085f)
-                        {
-                            At(7,2.18f,1.1f,yaw);
-                            At(8,3.8f,1.26f,yaw+57);
-                        }
-                    }
-                    distance -= length;
-                }
-            }
-        }
+        private float Sample(float[,] field, Vector3 p) =>
+            field[Mathf.Clamp(Mathf.RoundToInt(p.z/cell),0,n-1),Mathf.Clamp(Mathf.RoundToInt(p.x/cell),0,n-1)];
 
-        private void Accents()
-        {
-            var rng = new LayoutRandom(data.Seed,110);
-            int count = placements.Count;
-            for (int i=0; i<count; i++)
-            {
-                var item = placements[i];
-                bool tree = item.Id<2;
-                if (!tree && item.Id!=7 && item.Id!=8) continue;
-                if (tree && rng.Unit()>.48f) continue;
-                float scale = item.Scale;
-                var turn = Quaternion.Euler(0,item.Yaw,0);
-                var anchor = item.Point+turn*Vector3.forward*(tree ? .58f : .69f)*scale;
-                anchor.y += (tree ? 5.8f : kit[item.Id].Height*.91f)*scale;
-                TryPlace(new Placement { Id=12,Point=anchor,Yaw=item.Yaw,
-                    Scale=scale*(tree ? 1.54f : .56f) },0);
-                if (tree) continue;
-                for (int j=0; j<5; j++)
-                {
-                    float angle = rng.Unit()*360;
-                    var p = item.Point+Quaternion.Euler(0,angle,0)*Vector3.forward*scale*1.43f;
-                    TryPlace(new Placement { Id=j==0 ? 3 : j==1 ? 5 : 6,Point=p,
-                        Scale=rng.Range(.84f,1.16f),Yaw=angle },0);
-                }
-            }
-        }
+        // Horizontal room taken up when a model leans.
+        private float Lean(Placement item) => kit[item.Id].Drop*item.Scale*
+            Mathf.Abs(Mathf.Sin((Mathf.Abs(item.Pitch)+Mathf.Abs(item.Roll))*Mathf.Deg2Rad));
+        private static bool Aquatic(Placement item) => item.Shore &&
+            (item.Id == Env.WaterPlant || ForestKit.Kind(item.Id) == ForestKind.Deadwood);
+        // High crowns may overhang the edge of the clearing. Trunks and low plants may not.
+        private static float StartReach(int id, float radius) => ForestKit.Emergent(id) ? radius*.5f : radius;
 
         private const float WallMargin = 1.65f;
         private float WallDistance(int i, Vector3 p, out Vector3 local)
@@ -396,9 +333,11 @@ namespace DeliveryGame.World
 
         private bool HouseClear(Vector3 p, int id, float scale, float radius)
         {
-            bool solid = id < 3 || id == 7 || id == 8 || id == 11;
-            // Crowns can overhang the margin. Reserve the trunk itself at ground level.
-            float reach = id < 3 ? kit[id].Trunk.extents.x * scale : radius;
+            bool tree = ForestKit.Kind(id) == ForestKind.Tree, solid = tree || ForestKit.Solid(id);
+            // Tall crowns can overhang the margin, so reserve only the trunk. The low
+            // understory crown would cut through walls and needs its full width.
+            float reach = !tree ? radius : ForestKit.Emergent(id) ? kit[id].Foot * scale :
+                Mathf.Max(kit[id].Foot * scale, radius * (id == Env.Palm ? .6f : 1));
             for (int i = 0; i < houses.Count; i++)
             {
                 var h = data.HousePads[i];
@@ -410,88 +349,6 @@ namespace DeliveryGame.World
             }
             return true;
         }
-        private bool TryPlace(Placement item, float spacing)
-        {
-            int id = item.Id;
-            var model = kit[id];
-            Vector3 p = item.Point;
-            float foot = model.Foot*item.Scale, radius = model.Radius*item.Scale;
-            if (item.Pitch!=0)
-            {
-                float reach = model.Downward*item.Scale*Mathf.Abs(Mathf.Sin(item.Pitch*Mathf.Deg2Rad));
-                foot += reach;
-                radius += reach;
-            }
-            int x = Mathf.RoundToInt(p.x/cell), z = Mathf.RoundToInt(p.z/cell);
-            if (p.x<0 || p.z<0 || p.x>data.MapSize.x || p.z>data.MapSize.y) return false;
-            bool aquatic = item.Shore && (id==10 || id==11);
-            float margin = foot + cell*.71f;
-            if ((data.MaskAt(x,z) & LayoutMask.Start) != 0 ||
-                trail[z,x] < margin || (!aquatic && (data.MaskAt(x,z)&LayoutMask.Water)!=0) ||
-                (!item.Shore && water[z,x] < margin) ||
-                LayoutGeometry.Distance(p,data.StartCenter) < data.StartRadius+radius ||
-                !HouseClear(p,id,item.Scale,radius)) return false;
-            foreach (var c in data.Crossings)
-            {
-                var q = Quaternion.Inverse(c.Rotation)*(p-c.Center);
-                if (Mathf.Abs(q.x) < c.Width/2+foot && Mathf.Abs(q.z) < c.Length/2+foot) return false;
-            }
-            if (id < 3 || id == 7 || id == 8 || id == 11)
-                foreach (var spawn in data.MonsterSpawns)
-                    if (LayoutGeometry.Distance(p,spawn.position) < foot+s.MonsterClearRadius) return false;
-            if (id < 3)
-            {
-                foreach (var tree in trees)
-                    if (LayoutGeometry.Distance(tree.Point,p) < spacing) return false;
-                if (trail[z,x] < radius+cell && model.CrownBase*item.Scale < 2.5f+radius*.45f) return false;
-            }
-            if ((id == 5 || id == 6) && trail[z,x] < 4 && model.Height*item.Scale > .7f)
-                item.Scale = .7f/model.Height;
-            if (id!=12) p.y = Ground(p);
-            if (aquatic)
-            {
-                if (p.y>s.WaterLevel+.55f || water[z,x]<-1.2f) return false;
-                p.y = Mathf.Max(p.y,s.WaterLevel-(id==11 ? .32f : .16f)*item.Scale);
-            }
-            item.Point = p;
-            placements.Add(item);
-            var rotation = Quaternion.Euler(item.Pitch,item.Yaw,0);
-            var matrix = Matrix4x4.TRS(p,rotation,Vector3.one*item.Scale);
-            foreach (var part in model.Parts) Renderer.Add(p,matrix,part);
-            Mix(id);
-            Mix(Mathf.RoundToInt(p.x*1000));
-            Mix(Mathf.RoundToInt(p.y*1000));
-            Mix(Mathf.RoundToInt(p.z*1000));
-            Mix(Mathf.RoundToInt(item.Yaw*100));
-            if (item.Pitch!=0) Mix(Mathf.RoundToInt(item.Pitch*100));
-            Mix(Mathf.RoundToInt(item.Scale*1000));
-            if (id < 3)
-            {
-                trees.Add(item);
-                var trunk = Renderer.gameObject.AddComponent<CapsuleCollider>();
-                trunk.center = matrix.MultiplyPoint3x4(model.Trunk.center);
-                trunk.radius = model.Trunk.extents.x*item.Scale;
-                trunk.height = model.Trunk.size.y*item.Scale;
-            }
-            if (id == 7 || id == 8 || id == 11)
-            {
-                var rock = new GameObject(id==11 ? "Log" : "Stone");
-                rock.transform.SetParent(Renderer.transform,false);
-                rock.transform.SetPositionAndRotation(p,rotation);
-                var box = rock.AddComponent<BoxCollider>();
-                var solid = model.Solid;
-                if (solid.size==Vector3.zero)
-                {
-                    var size = id==11 ? new Vector3(.66f,.66f,model.Radius*1.8f) :
-                        new Vector3(model.Foot,model.Height*.8f,model.Foot);
-                    solid = new Bounds(Vector3.up*size.y*.46f,size);
-                }
-                box.size = solid.size*item.Scale;
-                box.center = solid.center*item.Scale;
-            }
-            return true;
-        }
-
         // Check sightlines to the door and roof from spawn, center and clearing perimeter.
         private int ScreenHouses(bool insert)
         {
@@ -510,10 +367,9 @@ namespace DeliveryGame.World
                     bool hidden = false;
                     foreach (var t in trees)
                     {
-                        var trunk = kit[t.Id].Trunk;
-                        float d = LayoutGeometry.SegmentDistance(t.Point,eye,target,out float fraction);
+                        float d = LayoutGeometry.SegmentDistance(t.Axis,eye,target,out float fraction);
                         float h = Mathf.Lerp(eye.y,target.y,fraction)-t.Point.y;
-                        if (d < trunk.extents.x*t.Scale*.72f && h >= 0 && h < trunk.size.y*t.Scale)
+                        if (d < t.Girth*.72f && h >= 0 && h < kit[t.Id].Trunk.max.y*t.Scale)
                         { hidden = true; break; }
                     }
                     if (hidden) continue;
@@ -535,7 +391,7 @@ namespace DeliveryGame.World
                             {
                                 var p = Vector3.Lerp(eye,target,step/distance);
                                 float height = p.y-Ground(p);
-                                if (height < 0 || height >= kit[0].Trunk.size.y*1.1f) continue;
+                                if (height < 0 || height >= kit[0].Trunk.max.y*1.1f-.7f) continue; // Roots may settle by .6 m.
                                 if (!TryPlace(new Placement { Id=0,Point=p,Scale=1.1f,Yaw=step*13%360 },spacing)) continue;
                                 hidden = true;
                                 break;
@@ -563,10 +419,18 @@ namespace DeliveryGame.World
                     if (LayoutGeometry.Distance(item.Point,eye) > distance+3) continue;
                     var model = kit[item.Id];
                     var door = pad.DropOff.position + Vector3.up;
-                    float gap = LayoutGeometry.SegmentDistance(item.Point,eye,door,out float t);
-                    float radius = item.Id < 3 ? model.Trunk.extents.x : model.Foot;
-                    if (gap < radius*item.Scale+.3f && item.Point.y+model.Height*item.Scale > Mathf.Lerp(eye.y,door.y,t)-.25f)
+                    bool tree = ForestKit.Kind(item.Id) == ForestKind.Tree;
+                    var center = tree ? item.Axis : item.Point;
+                    float gap = LayoutGeometry.SegmentDistance(center,eye,door,out float t);
+                    float radius = tree ? item.Girth : model.Foot*item.Scale;
+                    float top = item.Point.y+(item.Hang ? 0 : model.Height*item.Scale);
+                    float bottom = item.Point.y-(item.Hang ? model.Drop*item.Scale : 0);
+                    float ray = Mathf.Lerp(eye.y,door.y,t);
+                    if (gap < radius+.3f && top > ray-.25f && bottom < ray+.25f)
+                    {
                         score += 1 + (1-t)*2;
+                        if (LayoutGeometry.Distance(center,eye) < radius+.4f) score += 12;
+                    }
                 }
                 if (score >= lowest) continue;
                 lowest = score;
@@ -581,7 +445,7 @@ namespace DeliveryGame.World
         {
             var subjects = new List<Placement>();
             foreach (var p in placements)
-                if (p.Id!=6 && p.Id!=9) subjects.Add(p);
+                if (p.Id!=Env.Undergrowth && p.Id!=Env.RockS) subjects.Add(p);
             float best = float.NegativeInfinity;
             Vector3 selectedPoint = eye, selectedDirection = direction;
             void Score(Vector3 point,Vector3 forward)
@@ -597,19 +461,23 @@ namespace DeliveryGame.World
                     var d = item.Point-point;
                     float sq = d.x*d.x+d.z*d.z;
                     if (sq>36*36) continue;
-                    if (sq<2.25f && item.Id!=5 && item.Id!=12) return;
+                    bool soft = item.Id==Env.Fern || item.Hang;
+                    float room = item.Girth>0 ? item.Girth+1.2f : 1.5f;
+                    if (sq<room*room && !soft) return;
                     float depth = Vector3.Dot(d,forward);
                     if (depth<1 || depth*depth<sq*.41f) continue;
-                    if (depth<3 && item.Id!=5 && item.Id!=12) score-=4;
-                    if (item.Id==2 ? depth<17 : depth>13) continue;
+                    if (depth<3 && !soft) score-=4;
+                    if (item.Id==Env.Palm ? depth<14 : depth>13) continue;
                     if (Mathf.Abs(d.y)>depth*.52f+1) continue;
                     int bit = 1<<item.Id;
                     if ((seen&bit)!=0) continue;
                     seen |= bit;
                     switch (item.Id)
                     {
-                        case 2: case 3: case 11: case 12: score+=4; break;
-                        case 5: case 7: case 8: case 10: score+=2; break;
+                        case Env.Palm: case Env.Broadleaf: case Env.LogA: case Env.LogB:
+                        case Env.VineA: case Env.VineB: case Env.Heliconia: score+=4; break;
+                        case Env.Fern: case Env.RockLA: case Env.RockLB: case Env.RockM:
+                        case Env.WaterPlant: score+=2; break;
                     }
                 }
                 if (score<=best) return;
@@ -621,8 +489,8 @@ namespace DeliveryGame.World
             {
                 foreach (var log in subjects)
                 {
-                    if (log.Id!=11 || !log.Shore) continue;
-                    var along = Quaternion.Euler(0,log.Yaw,0)*Vector3.forward;
+                    if (!log.Shore || ForestKit.Kind(log.Id)!=ForestKind.Deadwood) continue;
+                    var along = Quaternion.Euler(0,log.Yaw,0)*(kit[log.Id].LongX ? Vector3.right : Vector3.forward);
                     var side = Vector3.Cross(Vector3.up,along);
                     for (int i=-1; i<=1; i+=2)
                     for (int j=-1; j<=1; j+=2)
@@ -663,9 +531,7 @@ namespace DeliveryGame.World
                 if (p.z < data.BoundaryBand) regions[edge+2]++;
                 if (p.z > data.MapSize.y-data.BoundaryBand) regions[edge+3]++;
 
-                float nearest = float.PositiveInfinity;
-                for (int j = 0; j < trees.Count; j++)
-                    if (j != i) nearest = Mathf.Min(nearest,LayoutGeometry.Distance(p,trees[j].Point));
+                float nearest = NearestTrunk(i);
                 nearestSum += nearest;
                 if (Zone(p) >= .5f) { darkSum += nearest; darkCount++; }
             }
@@ -744,7 +610,9 @@ namespace DeliveryGame.World
             var trunks = new int[houses.Count];
             var foliage = new int[houses.Count];
             int dark = 0, samples = 0, plants = 0, rocks = 0, collisions = 0, incursions = 0, blocked = 0;
-            int reeds=0, logs=0, wetLogs=0, vines=0;
+            int reeds=0, logs=0, wetLogs=0, vines=0, boulders=0, routeBlocks=0;
+            var placed = new int[ForestKit.Slots.Length];
+            long triangles = 0;
             float dense = 0, normal = 0, minHead = float.MaxValue;
             // Compare the proportion of ground samples underneath a crown. Use a
             // conservative disc inside the measured crown, with overlaps counted once.
@@ -776,27 +644,32 @@ namespace DeliveryGame.World
                 int id = item.Id;
                 var p = item.Point;
                 var model = kit[id];
-                float reach = model.Downward*item.Scale*Mathf.Abs(Mathf.Sin(item.Pitch*Mathf.Deg2Rad));
+                var kind = ForestKit.Kind(id);
+                bool tree = kind == ForestKind.Tree;
+                float reach = Lean(item);
                 float foot = model.Foot*item.Scale+reach;
                 float radius = model.Radius*item.Scale+reach;
-                if (id==10) reeds++;
-                if (id==11) { logs++; if (item.Shore) wetLogs++; }
-                if (id==12) vines++;
-                if (id >= 7 && id<=9) rocks++;
-                else if (id >= 3 && id!=11) plants++;
+                placed[id]++;
+                triangles += model.Triangles;
+                if (id==Env.WaterPlant) reeds++;
+                if (kind==ForestKind.Deadwood) { logs++; if (item.Shore) wetLogs++; }
+                if (kind==ForestKind.Vine) vines++;
+                if (kind==ForestKind.Boulder) boulders++;
+                if (kind==ForestKind.Boulder || kind==ForestKind.Pebble) rocks++;
+                else if (!tree && kind!=ForestKind.Deadwood) plants++;
+                if (ForestKit.Solid(id) && Sample(route,p) < foot) routeBlocks++;
                 if (!HouseClear(p,id,item.Scale,radius)) collisions++;
                 for (int i = 0; i < houses.Count; i++)
                 {
                     if (LayoutGeometry.Distance(p,data.HousePads[i].Center) > 20) continue;
                     float gap = WallDistance(i,p,out _);
                     if (gap < WallMargin || gap > 8) continue;
-                    if (id < 3) trunks[i]++;
-                    else if (id <= 6) foliage[i]++;
+                    if (tree) trunks[i]++;
+                    else if (kind==ForestKind.Plant || kind==ForestKind.Cover) foliage[i]++;
                 }
-                bool aquatic = item.Shore && (id==10 || id==11);
-                if ((!aquatic && (data.MaskAt(p)&LayoutMask.Water)!=0) ||
+                if ((!Aquatic(item) && (data.MaskAt(p)&LayoutMask.Water)!=0) ||
                     (data.MaskAt(p)&LayoutMask.Start) != 0 ||
-                    LayoutGeometry.Distance(p,data.StartCenter) < data.StartRadius+radius) incursions++;
+                    LayoutGeometry.Distance(p,data.StartCenter) < data.StartRadius+StartReach(id,radius)) incursions++;
                 int x = Mathf.RoundToInt(p.x/cell), z = Mathf.RoundToInt(p.z/cell);
                 if (trail[z,x] > radius+cell) continue;
                 foreach (var line in data.Tracks)
@@ -826,8 +699,13 @@ namespace DeliveryGame.World
             ValidateWalk(result);
             result.Check("river and forest accents",reeds>0 && vines>0 && wetLogs>0 && logs>wetLogs,
                 $"water plants={reeds}, logs={logs}, bank logs={wetLogs}, vines={vines}");
-            result.Check("vegetation and rocks",trees.Count >= 850 && plants >= 55000 && rocks >= 2000,
-                $"trees={trees.Count} plants={plants} rocks={rocks}");
+            // Upper limits protect the budget: every real plant is about 20k triangles.
+            result.Check("vegetation and rocks",trees.Count >= 850 && trees.Count <= 1700 &&
+                plants >= 8000 && plants <= 24000 && rocks >= 500 && rocks <= 3000,
+                $"trees={trees.Count} plants={plants} rocks={rocks}, {triangles/1000000f:F0}M triangles before culling");
+            for (int i = 0; i < placed.Length; i++)
+                result.Check("placed "+ForestKit.Slots[i],placed[i] > 0,placed[i].ToString());
+            result.Check("solids clear of foot routes",routeBlocks == 0,$"intrusions={routeBlocks}");
             for (int i = 0; i < houses.Count; i++)
             {
                 int cleared = 0;
@@ -849,8 +727,6 @@ namespace DeliveryGame.World
             int visible = ScreenHouses(false);
             result.Check("clearing sightlines at 1.02 m",visible == 0,$"visible={visible}/{houses.Count*20}");
             int unexpected = 0;
-            int expectedRocks = 0;
-            foreach (var item in placements) if (item.Id == 7 || item.Id == 8) expectedRocks++;
             int stoneBoxes = 0, logBoxes = 0;
             // Only live dressing belongs here. Layout colliders are siblings and templates are inactive.
             foreach (var collider in Renderer.GetComponentsInChildren<Collider>())
@@ -860,7 +736,7 @@ namespace DeliveryGame.World
                 else if (collider.name=="Log" && collider is BoxCollider) logBoxes++;
                 else unexpected++;
             }
-            unexpected += Mathf.Abs(stoneBoxes-expectedRocks)+Mathf.Abs(logBoxes-logs);
+            unexpected += Mathf.Abs(stoneBoxes-boulders)+Mathf.Abs(logBoxes-logs);
             result.Check("no plant colliders",unexpected == 0,$"unexpected dressing colliders={unexpected}");
             result.Check("five ground layers",data.Terrain.terrainData.alphamapLayers == 5,data.Terrain.terrainData.alphamapLayers.ToString());
             int capsules = Renderer.GetComponents<CapsuleCollider>().Length;
