@@ -1,3 +1,38 @@
+# CHR_01 courier v8 SimpleBlob
+
+SimpleBlob is the default unrigged T-pose. The broad egg-shaped polo, stubby legs and smaller head follow the supplied Tripo v2 proportions. The cap, pointed collar, mitten hands and left satchel use plain matte color blocks. The face has half-lidded eyes and a tiny oval mouth. Hero alone relaxes the arms, refits the strap and tilts the head.
+
+## Saved SimpleBlob measurements
+
+Measured in Blender 5.3.1 from SK_Char_Courier_SimpleBlob.blend in meters. All origins are at the soles, Z up, facing -Y. The three height bands divide at the hem and chin so the concealed collar tuck counts only once.
+
+| Measurement | Value |
+|---|---:|
+| Soles to cap | 1.350 |
+| Chin to cap | 0.460 (34.07%) |
+| Head width without cap | 0.440 |
+| Torso from hem to chin (Z 0.310 to 0.890) | 0.580 (42.96%) |
+| Full polo from hem to hidden neckline | 0.597 |
+| Belly width x depth excluding sleeves | 0.812 x 0.766 |
+| Soles to shirt hem | 0.310 (22.96%) |
+| Eye height above soles (midpoint of white Z bounds) | 1.0708 |
+| Mouth width x height (X x Z) | 0.0500 x 0.0133 |
+| T-pose bounds (X x Y x Z) | 1.508 x 0.84361 x 1.350 |
+
+| Object suffix | Triangles |
+|---|---:|
+| Body | 3,536 |
+| Eyes | 1,136 |
+| Brows | 568 |
+| Cap | 1,032 |
+| Shirt | 2,236 |
+| Shorts | 948 |
+| Shoes | 760 |
+| Bag | 1,996 |
+| **Total** | **12,212** |
+
+Blender Select Overlap across all eight meshes in the shared UV atlas selected zero faces.
+
 # CHR_01 courier v7
 
 Both couriers use the same round belly, taller polo, deeper shorts and chunky calves. The shoulders and sleeves sit higher, with the v6 five-finger hands. The stitched strap follows the shoulder and wraps around the side to the satchel. Each head, face and cap scales as a unit. ShortHead keeps the wide v5 face and rounded crown. LongHead keeps the taller v6 face, weary brows, jaw tint and flatter cap.
@@ -41,8 +76,9 @@ Each variant has one shared UV atlas. Blender selected zero overlapping faces on
 Run from this directory in PowerShell.
 
 ~~~powershell
+& 'C:\Program Files (x86)\Steam\steamapps\common\Blender\blender.exe' -b -t 6 -P .\build_courier.py -- --variant SimpleBlob
 & 'C:\Program Files (x86)\Steam\steamapps\common\Blender\blender.exe' -b -t 6 -P .\build_courier.py -- --variant LongHead
 & 'C:\Program Files (x86)\Steam\steamapps\common\Blender\blender.exe' -b -t 6 -P .\build_courier.py -- --variant ShortHead
 ~~~
 
-LongHead is the default. Each build saves SK_Char_Courier_<variant>.blend and renders five 1120 x 1120 views in Previews/Refined_<variant>/ using Cycles at 16 samples, Standard, -1.08 EV. Hero lowers the arms and tilts the head after saving. LongHead also refreshes SK_Char_Courier.blend, Previews/ and Previews/Refined/. Append --draft after the variant for three quick views in Previews/Draft_<variant>/ without saving the model or changing Previews/Draft/.
+Omitting --variant builds SimpleBlob. Each build saves SK_Char_Courier_<variant>.blend and renders five 1120 x 1120 views in Previews/Refined_V8/ for SimpleBlob or Previews/Refined_<variant>/ for v7 using Cycles at 16 samples, Standard, -1.08 EV. Hero lowers the arms and tilts the head after saving. SimpleBlob also refreshes SK_Char_Courier.blend, Previews/ and Previews/Refined/. Append --draft after the variant for three quick views in Previews/Draft_V8/ or Previews/Draft_<variant>/ without saving the model or changing Previews/Draft/.
