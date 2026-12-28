@@ -80,6 +80,21 @@ namespace DeliveryGame.World
                 foreach (var q in LayoutGeometry.Resample(line.Points, s.SampleSpacing)) reachable &= grid.Clear(q, i, line.Width / 2);
             }
             result.Check("foot routes", reachable && routeGrade <= s.MaxGrade + .1f && routeCross <= s.RouteCrossSlope + .1f, $"{d.VanRoutes.Count}/{d.HousePads.Count} routes; grade {F(routeGrade)}, cross-slope {F(routeCross)} degrees");
+            float maxStep = 0;
+            void MeasureSteps(LayoutPolyline line)
+            {
+                var points = LayoutGeometry.Resample(line.Points, .25f);
+                float previous = p.Surface(points[0]);
+                for (int i = 1; i < points.Count; i++)
+                {
+                    float current = p.Surface(points[i]);
+                    maxStep = Mathf.Max(maxStep, Mathf.Abs(current - previous));
+                    previous = current;
+                }
+            }
+            foreach (var line in d.Tracks) MeasureSteps(line);
+            foreach (var line in d.VanRoutes) MeasureSteps(line);
+            result.Check("trail and route steps", maxStep <= s.SurfaceStepLimit, $"max {F(maxStep)} m per 0.25 m");
             bool riverWidths = true; int main = 0; var riverText = new List<string>();
             foreach (var river in d.Rivers)
             {

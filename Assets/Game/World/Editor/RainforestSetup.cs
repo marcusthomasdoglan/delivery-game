@@ -126,7 +126,7 @@ namespace DeliveryGame.World.EditorTools
                     }
                     catch (Exception exception) { all = false; report.AppendLine($"\nSEED {seed} FAIL {exception}"); }
                 }
-                string baselinePath = Path.Combine(output, "determinism-baseline-v2.txt"); var baseline = File.Exists(baselinePath) ? File.ReadAllLines(baselinePath) : Array.Empty<string>(); var current = new List<string>();
+                string baselinePath = Path.Combine(output, $"determinism-baseline-v{RainforestMapGenerator.GeneratorVersion}.txt"); var baseline = File.Exists(baselinePath) ? File.ReadAllLines(baselinePath) : Array.Empty<string>(); var current = new List<string>();
                 foreach (int seed in new[] { 1 })
                 {
                     try

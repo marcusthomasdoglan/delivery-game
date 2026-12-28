@@ -1,6 +1,14 @@
-# World 01c rainforest
+# World 01d rainforest
 
-Use seed 1. Generator version 2 changes the layout hash. The 400 x 400 m terrain uses a 513 by 513 height grid, a 25 m boundary ridge, an 18 m start clearing, five houses and twelve monster candidates. The 480 to 720 m trail target includes two branches. Trails and approaches are 2.5 m wide. Crossing lanes retain their 6 m geometry and the previous 4 m bridge modules. The legacy VehicleSpawn and VanRoutes names remain for compatibility. Route checks now measure walking access.
+Use seed 1. Generator version 3 changes the layout hash. The 400 x 400 m terrain uses a 513 by 513 height grid, a 25 m boundary ridge, an 18 m start clearing, six houses and twelve monster candidates. The 480 to 720 m trail target includes two branches. Trails and approaches are 2.5 m wide. Crossing lanes retain their 6 m geometry and the previous 4 m bridge modules. The legacy VehicleSpawn and VanRoutes names remain for compatibility. Route checks now measure walking access.
+
+## House setup and terrain
+
+Run RainforestSetup.GenerateDressing before validation. It rebuilds PF_House_Hobbit_A, PF_House_Hobbit_B, PF_House_Treehouse_A and PF_House_Treehouse_B in Placeholders/Houses, assigns both arrays in A/B order and sets HouseCount to 6. The source FBXs stay in Tripo. The wrappers use embedded base color or extract the original JPEG beside the model. Each has a ground-level DeliveryPoint, HouseSign, solid boxes and a shadowless DoorGlow.
+
+Stream 63 shuffles three of each type independently of site selection. Each type cycles A/B/A. Sites use HouseSpacing 60 m and occupy at least three quadrants. Burrows sink 0.39/0.36 m into a rear berm up to 1.35 m high. Treehouses sink 0.22/0.58 m to seat the trunk and stairs. ValidateDressing reports variant and mesh contact alongside the existing foot access and 2 m clearance checks.
+
+Off-route knolls use 27 m noise cells with up to 4.5 m peak-to-trough variation. Swells and roots add 0.55 and 0.13 m amplitudes at 10 and 4 m. Relief fades over 14 m around reserved areas. Riverbeds rise into a shallow shelf over the last 2 m, then blend over BankWidth plus 5 m to the forest floor. The bank uses the existing riverbed, bank mud and moss layers.
 
 ## Runtime
 
@@ -23,7 +31,7 @@ GenerateDressing fills empty slots with reusable assets under Placeholders and p
 | Creepers | PF_Env_Vine_A (upper attachment pivot, strands extend down) |
 | Ground | TL_RainforestLeafLitter, TL_RainforestDirtPath, TL_RainforestMud, TL_RiverbankMud, TL_Riverbed |
 | River | Water accepts M_Env_RiverWater. The opaque fallback is #14282C. |
-| Buildings | Houses accepts PF_House_Stilt_A. Empty keeps the original hut with DeliveryPoint and HouseSign. |
+| Buildings | HobbitHousePrefabs and TreehousePrefabs accept ground-centered buildings facing +Z. When both arrays are empty, Houses supplies legacy prefabs or an empty Houses array uses PF_House_Placeholder behavior. |
 
 The original RainforestRoundedPlaceholder meshes automatically use the rich runtime kit until GenerateDressing replaces their references. The default TL_RainforestMudPlaceholder gets a moss tint at runtime. Assign a differently named layer for a custom mud color. Generated leaf surfaces use two-sided matte materials. Large rocks and logs use the root box if supplied. Water plants and bank logs may enter the river mask, with crossings and approaches still reserved.
 
@@ -43,13 +51,13 @@ Run separate Unity sessions with the project closed elsewhere. Use the prefix De
 
 1. Generate rebuilds the standalone Scenes/RainforestGeneratorTest.unity and supplies missing 01a assets. Skip this step if the test scene already exists.
 2. GenerateDressing creates missing placeholder assets and wires the shared settings into the test scene. Enter Play for WASD, Q/E, right mouse look and Shift acceleration.
-3. Validate runs seed 1 layout checks and writes Docs/Terrain/validation.txt, seed-1.png, seed-1-start.png and a versioned determinism-baseline-v2.txt after success. Rerun in a fresh process for a persisted comparison.
-4. ValidateDressing generates twice and writes Docs/Terrain/dressing-validation.txt with hashes, generation times, counts and clearance checks. Use a graphics device for the seven 1920 x 1080 renders. With -nographics the report records the skip. The editor menu is Delivery Game > World > Validate rainforest dressing.
+3. Validate runs seed 1 layout checks and writes Docs/Terrain/validation.txt, seed-1.png, seed-1-start.png and a versioned determinism-baseline-v3.txt after success. Rerun in a fresh process for a persisted comparison.
+4. ValidateDressing generates twice and writes Docs/Terrain/dressing-validation.txt with hashes, generation times, counts and clearance checks. Use a graphics device for the nine 1920 x 1080 renders. With -nographics the report records the skip. The editor menu is Delivery Game > World > Validate rainforest dressing.
 
-Images in Docs/Terrain use dressing-topdown-seed1.png, dressing-aerial-seed1.png and dressing-eye-{clearing,trail,darkzone,house,river}-seed1.png. Eye height is 1.02 m.
+Images in Docs/Terrain use dressing-topdown-seed1.png, dressing-aerial-seed1.png and dressing-eye-{clearing,trail,darkzone,house,hobbit,treehouse,river}-seed1.png. Eye height is 1.02 m.
 
 Validation checks tree presence in every 50 m square and all four boundary bands, plus mean horizontal nearest-neighbor spacing across the map and in dark zones. The collider audit scans the active ForestDressing subtree for trunk capsules and large stone and log boxes. Layout objects are siblings and inactive fallback templates are excluded.
 
 ## Limits
 
-Only seed 1 is tuned. The trail uses seeded spline guides and houses use constrained sampling bands. Terrain and route checks are analytic. The local house test supports upright box colliders. Visibility samples doors and roof centers from ten clearing positions against terrain and trunks. Dark-zone validation estimates overhead cover from crown bounds. Review the renders for actual brightness, sightlines and material quality, and check walking and warehouse fog in play mode. The standalone preview cannot test the warehouse.
+Only seed 1 is tuned. The trail uses seeded spline guides and houses use seeded rejection sampling across the interior. Terrain and route checks are analytic. The local house test supports upright box colliders. Visibility samples doors and roof centers from ten clearing positions against terrain and trunks. Dark-zone validation estimates overhead cover from crown bounds. Review the renders for actual brightness, sightlines and material quality, and check walking and warehouse fog in play mode. The standalone preview cannot test the warehouse.

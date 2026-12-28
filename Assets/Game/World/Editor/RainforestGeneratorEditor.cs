@@ -22,7 +22,7 @@ namespace DeliveryGame.World.EditorTools
         private static void CheckBaseline(RainforestMapGenerator g)
         {
             if (!Application.isPlaying || g.LayoutData == null) { Debug.LogWarning("Enter play mode and generate seed 1 first."); return; }
-            string path = "Docs/Terrain/determinism-baseline-v2.txt";
+            string path = $"Docs/Terrain/determinism-baseline-v{RainforestMapGenerator.GeneratorVersion}.txt";
             string entry = g.CurrentLayout.Seed + " " + g.LayoutHash;
             bool match = File.Exists(path) && System.Array.IndexOf(File.ReadAllLines(path), entry) >= 0;
             string result = "PLAY MODE " + entry + (match ? " PASS" : " FAIL / missing baseline");

@@ -25,6 +25,7 @@ namespace DeliveryGame.World
             h.Int(data.PlacedObjects.Count);
             foreach (var o in data.PlacedObjects) { h.Int((int)o.Type); h.Int(o.SlotIndex); h.Vector(o.Position, 1000); h.Rotation(o.Rotation); h.Vector(o.Scale, 1000); }
             h.Int(layout.Seed); h.Pose(layout.PlayerSpawn); h.Pose(layout.VehicleSpawn); h.Int(layout.DeliveryPoints.Count);
+            foreach (var pad in data.HousePads) h.Int((int)pad.Kind);
             foreach (var d in layout.DeliveryPoints) { h.Int(d.Id); h.Pose(d.DropOff); h.Text(d.HouseLabel); }
             h.Int(layout.MonsterSpawns.Count); foreach (var p in layout.MonsterSpawns) h.Pose(p);
             // Include masks and polylines as well: changes to reserved corridors matter to dressing.

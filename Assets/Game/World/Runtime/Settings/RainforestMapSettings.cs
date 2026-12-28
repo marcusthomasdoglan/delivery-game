@@ -18,7 +18,7 @@ namespace DeliveryGame.World
         public float PlayerClearRadius = 4, SpawnSeparation = 10;
         public Vector2 VanFootprint = new Vector2(2, 4.5f);
         public float VanHeight = 2.3f, VanClearance = 3, ItemAreaSize = 4;
-        [Range(4, 6)] public int HouseCount = 5;
+        [Range(4, 6)] public int HouseCount = 6;
         public Vector2 HouseFootprint = new Vector2(8, 8);
         public float HouseHeight = 4, HousePadSize = 14, PadBlend = 4;
         public float HouseStartDistance = 70, HouseSpacing = 60, HouseBoundaryMargin = 20;
@@ -40,6 +40,8 @@ namespace DeliveryGame.World
         public float CameraHeight = 1.02f, GridCellSize = 4, SampleSpacing = 2;
         public int AttemptLimit = 50;
         public string[] HouseLabels = { "Casa Roja", "Casa Verde", "Casa Azul", "Casa Amarilla", "Casa Blanca", "Casa Negra", "Casa Naranja", "Casa Morada" };
+        public GameObject[] HobbitHousePrefabs = new GameObject[0];
+        public GameObject[] TreehousePrefabs = new GameObject[0];
         public GameObject[] Houses = new GameObject[0];
         public GameObject BridgeDeck, BridgeRamp, Ford, StartDepot;
         public Material Water, GroundMaterial, TrackMaterial, StructureMaterial, DoorMaterial;

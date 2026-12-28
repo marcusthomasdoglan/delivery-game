@@ -72,6 +72,15 @@ namespace DeliveryGame.World.EditorTools
                 field.objectReferenceValue = layer;
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            settings.HouseCount = 6;
+            settings.HobbitHousePrefabs = new[] {
+                HousePrefab(settings, "Hobbit_A", "hobbit_a", 8.4f, .39f, 2.34f, false),
+                HousePrefab(settings, "Hobbit_B", "hobbit_b", 8.4f, .36f, 2.01f, false)
+            };
+            settings.TreehousePrefabs = new[] {
+                HousePrefab(settings, "Treehouse_A", "treehouse_elaborate_a", 8.6f, .22f, 3.32f, true),
+                HousePrefab(settings, "Treehouse_B", "treehouse_b", 8.9f, .58f, 4.45f, true)
+            };
             if (!settings.Water) settings.Water = Material("M_Env_RiverWaterPlaceholder",settings.WaterColor);
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
@@ -88,6 +97,110 @@ namespace DeliveryGame.World.EditorTools
                 return;
             }
             throw new InvalidOperationException("Test generator missing.");
+        }
+
+        private static Texture2D HouseTexture(string path)
+        {
+            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(path))
+                if (asset is Texture2D texture) return texture;
+
+            // These four binary FBXs each store a single length-prefixed raw JPEG.
+            // Use unique names even when the original embedded filenames coincide.
+            string jpg = Path.ChangeExtension(path, ".jpg");
+            if (!File.Exists(jpg))
+            {
+                byte[] bytes = File.ReadAllBytes(path);
+                for (int i = 5; i < bytes.Length - 2; i++)
+                {
+                    if (bytes[i] != 255 || bytes[i+1] != 216 || bytes[i+2] != 255 || bytes[i-5] != 'R') continue;
+                    int length = BitConverter.ToInt32(bytes, i-4);
+                    if (length < 4 || length > bytes.Length-i || bytes[i+length-2] != 255 || bytes[i+length-1] != 217) continue;
+                    using (var stream = File.Create(jpg)) stream.Write(bytes, i, length);
+                    AssetDatabase.ImportAsset(jpg, ImportAssetOptions.ForceSynchronousImport);
+                    break;
+                }
+            }
+            var result = AssetDatabase.LoadAssetAtPath<Texture2D>(jpg);
+            if (!result) throw new IOException("Missing base color in " + path);
+            return result;
+        }
+
+        private static GameObject HousePrefab(RainforestMapSettings settings, string variant, string source,
+            float span, float sink, float entrance, bool elevated)
+        {
+            const string dir = Root + "/Placeholders/Houses/";
+            string path = dir + "Tripo/" + source + ".fbx";
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (!model) throw new IOException(path);
+            var tint = ForestKit.Tint("B5BEB5");
+            var mat = Material("Houses/M_House_" + variant, tint);
+            mat.SetColor("_BaseColor", tint);
+            mat.SetTexture("_BaseMap", HouseTexture(path));
+            mat.SetFloat("_Smoothness", .08f);
+            EditorUtility.SetDirty(mat);
+
+            var root = new GameObject("PF_House_" + variant);
+            try
+            {
+                var pivot = RainforestPlaceholders.Marker("Model", root.transform, Vector3.zero);
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, pivot);
+                // Blender +X entrances import on Unity -X. Keep the FBX's own axis conversion.
+                pivot.localRotation = Quaternion.Euler(0, 90, 0);
+                var meshes = instance.GetComponentsInChildren<MeshRenderer>();
+                if (meshes.Length == 0) throw new InvalidDataException(path);
+                var bounds = meshes[0].bounds;
+                foreach (var mesh in meshes)
+                {
+                    bounds.Encapsulate(mesh.bounds);
+                    mesh.sharedMaterial = mat;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(mesh);
+                }
+                // The two chimney peaks are left of the door, both canopy peaks behind
+                // the trunk. Check the actual import in case the axis conversion flips.
+                var peak = new Vector3(0, float.NegativeInfinity, 0);
+                foreach (var filter in instance.GetComponentsInChildren<MeshFilter>())
+                foreach (var vertex in filter.sharedMesh.vertices)
+                {
+                    var point = filter.transform.TransformPoint(vertex);
+                    if (point.y > peak.y) peak = point;
+                }
+                if (elevated ? peak.z > bounds.center.z : peak.x > bounds.center.x)
+                {
+                    pivot.localRotation = Quaternion.Euler(0, -90, 0);
+                    bounds = meshes[0].bounds;
+                    foreach (var mesh in meshes) bounds.Encapsulate(mesh.bounds);
+                }
+                float factor = span / Mathf.Max(bounds.size.x, bounds.size.z);
+                pivot.localScale = Vector3.one * factor;
+                pivot.localPosition = -new Vector3(bounds.center.x, bounds.min.y, bounds.center.z) * factor - Vector3.up * sink;
+
+                void Solid(float width, float rear, float front, float height)
+                {
+                    var box = root.AddComponent<BoxCollider>();
+                    box.center = new Vector3(0, height/2, (front+rear)/2);
+                    box.size = new Vector3(width, height, front-rear);
+                }
+                if (elevated)
+                {
+                    Solid(4.6f, -3.3f, 1.2f, 5.8f);
+                    Solid(1.45f, 1, entrance, 2.2f);
+                }
+                else Solid(7.4f, -3, entrance, 3.6f);
+                RainforestPlaceholders.Marker("DeliveryPoint", root.transform, Vector3.forward * (entrance + 1.5f));
+                RainforestPlaceholders.Marker("HouseSign", root.transform, new Vector3(1.15f, 1.55f, entrance+.25f));
+                var lamp = RainforestPlaceholders.Marker("DoorGlow", root.transform,
+                    new Vector3(0, 1.9f, entrance+1)).gameObject.AddComponent<Light>();
+                lamp.type = LightType.Point;
+                lamp.color = settings.DoorGlow;
+                lamp.intensity = 3;
+                lamp.range = 9;
+                lamp.shadows = LightShadows.None;
+                string output = dir + root.name + ".prefab";
+                var prefab = PrefabUtility.SaveAsPrefabAsset(root, output);
+                if (!prefab) throw new IOException(output);
+                return prefab;
+            }
+            finally { Object.DestroyImmediate(root); }
         }
 
         [MenuItem("Delivery Game/World/Validate rainforest dressing")]
@@ -115,6 +228,7 @@ namespace DeliveryGame.World.EditorTools
                 result.Check("repeat layout and dressing",hash == generator.Dressing.Hash && layout == generator.LayoutHash,
                     $"{layout}/{hash:X16} and {generator.LayoutHash}/{generator.Dressing.Hash:X16}");
                 generator.Dressing.Validate(result);
+                ValidateHouses(generator, result);
                 report.AppendLine(result.ToString());
                 if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
                     report.AppendLine("Previews skipped (-nographics). Run ValidateDressing in the editor with graphics.");
@@ -143,6 +257,45 @@ namespace DeliveryGame.World.EditorTools
             if (!passed && !Application.isBatchMode) throw new InvalidOperationException(report.ToString());
             Debug.Log(report.ToString());
         }
+        private static void ValidateHouses(RainforestMapGenerator generator, RainforestValidationResult result)
+        {
+            var data = generator.LayoutData;
+            int hobbits = 0, trees = 0;
+            for (int i = 0; i < data.HousePads.Count; i++)
+            {
+                var pad = data.HousePads[i];
+                bool tree = pad.Kind == HouseKind.Treehouse;
+                if (tree) trees++;
+                if (pad.Kind == HouseKind.Hobbit) hobbits++;
+                var house = data.Terrain.transform.parent.Find("House_" + i);
+                var slots = tree ? generator.Settings.TreehousePrefabs : generator.Settings.HobbitHousePrefabs;
+                var prefab = pad.SlotIndex >= 0 && pad.SlotIndex < slots.Length ? slots[pad.SlotIndex] : null;
+                bool complete = prefab && prefab.transform.Find("DeliveryPoint") && prefab.transform.Find("HouseSign")
+                    && prefab.GetComponent<BoxCollider>() && house;
+                float baseGap = float.PositiveInfinity, stairGap = float.PositiveInfinity;
+                if (complete)
+                {
+                    float landing = house.InverseTransformPoint(pad.DropOff.position).z - 1.5f;
+                    foreach (var filter in house.GetComponentsInChildren<MeshFilter>())
+                    foreach (var v in filter.sharedMesh.vertices)
+                    {
+                        Vector3 world = filter.transform.TransformPoint(v);
+                        var q = house.InverseTransformPoint(world);
+                        if (q.y > 1) continue;
+                        float gap = world.y - generator.Dressing.Ground(world);
+                        if (Mathf.Abs(q.x) < 1.6f && Mathf.Abs(q.z) < 2) baseGap = Mathf.Min(baseGap, gap);
+                        if (Mathf.Abs(q.x) < .75f && Mathf.Abs(q.z - landing) < .45f) stairGap = Mathf.Min(stairGap, gap);
+                    }
+                }
+                bool grounded = baseGap <= .08f && (!tree || stairGap <= .08f);
+                result.Check($"house {i} {pad.Kind} / grounding", complete && grounded,
+                    $"{(prefab ? prefab.name : "missing")} base gap {baseGap:F2} m" +
+                    (tree ? $", stair gap {stairGap:F2} m" : ""));
+            }
+            result.Check("six houses / balanced mix", data.HousePads.Count == 6 && hobbits == 3 && trees == 3,
+                $"hobbit={hobbits}, treehouse={trees}");
+        }
+
         private static string Shot(string name) => "Docs/Terrain/dressing-" + name + "-seed1.png";
         private static void Capture(RainforestMapGenerator generator, StringBuilder report)
         {
@@ -194,6 +347,20 @@ namespace DeliveryGame.World.EditorTools
                 View("eye-darkzone",forest.DarkView,forest.DarkDirection);
                 var h = d.HousePads[0];
                 View("eye-house",h.Center+h.Forward*10,-h.Forward+Vector3.up*.13f);
+                HousePad burrow = null, tree = null;
+                foreach (var pad in d.HousePads)
+                {
+                    if (pad.Kind == HouseKind.Hobbit && burrow == null) burrow = pad;
+                    if (pad.Kind == HouseKind.Treehouse && (tree == null || pad.SlotIndex == 0)) tree = pad;
+                }
+                if (burrow != null)
+                    View("eye-hobbit",burrow.Center+burrow.Forward*7,-burrow.Forward+Vector3.up*.18f);
+                if (tree != null)
+                {
+                    camera.fieldOfView = 87;
+                    View("eye-treehouse",tree.Center+tree.Forward*7,-tree.Forward+Vector3.up*.38f);
+                    camera.fieldOfView = 67;
+                }
                 var river = d.Rivers[0].Centerline;
                 int j = river.Points.Count/3;
                 Vector3 along = (river.Points[j+1]-river.Points[j-1]).normalized;

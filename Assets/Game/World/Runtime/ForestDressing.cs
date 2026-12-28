@@ -249,7 +249,7 @@ namespace DeliveryGame.World
             {
                 int u = Mathf.RoundToInt(x*(n-1f)/(size-1)), v = Mathf.RoundToInt(z*(n-1f)/(size-1));
                 var mask = data.MaskAt(u,v);
-                float bank = 1-LayoutGeometry.Smooth((water[v,u]-.3f)/3);
+                float bank = 1-LayoutGeometry.Smooth((water[v,u]-.6f)/5);
                 float bed = (mask & LayoutMask.Water) != 0 ? 1 : 0;
                 float patch = Mathf.Sin(u*.049f+data.Seed)+Mathf.Cos(v*.073f-u*.023f);
                 float mud = LayoutGeometry.Smooth(.38f+.28f*patch+(s.LowlandHeight-data.HeightAtIndex(u,v))*.12f);
@@ -257,9 +257,11 @@ namespace DeliveryGame.World
                 float path = (mask & (LayoutMask.Track|LayoutMask.HousePad|LayoutMask.Approach)) == LayoutMask.Track ?
                     wear*LayoutGeometry.Smooth((.48f-trail[v,u]+.25f*patch)/1.55f) : 0;
                 float dry = (1-bed)*(1-bank);
-                paint[z,x,4] = bed;
-                float moss = (1-bed)*bank*mud*.57f*LayoutGeometry.Smooth(water[v,u]+.1f);
-                paint[z,x,3] = (1-bed)*bank-moss;
+                float gravel = (1-bed)*bank*(.5f+.19f*patch)*(1-LayoutGeometry.Smooth(water[v,u]/2.8f));
+                paint[z,x,4] = bed+gravel;
+                float soil = (1-bed)*bank-gravel;
+                float moss = soil*(.24f+.58f*mud)*LayoutGeometry.Smooth(water[v,u]/2);
+                paint[z,x,3] = soil-moss;
                 paint[z,x,2] = dry*(1-path)*mud+moss;
                 paint[z,x,1] = dry*path;
                 paint[z,x,0] = dry*(1-path)*(1-mud);
@@ -318,16 +320,16 @@ namespace DeliveryGame.World
                         At(6,rng.Range(.78f,2.4f),1,rng.Range(0f,360f));
                         if (rng.Unit()<.58f) At(5,rng.Range(1.4f,3.6f),1,yaw);
                         if (rng.Unit()<.42f) At(3,rng.Range(2f,5f),rng.Range(.82f,1.2f),yaw);
-                        if (rng.Unit()<.045f) At(11,-.15f,rng.Range(.78f,1.18f),yaw+rng.Range(-21f,21f));
+                        if (rng.Unit()<.075f) At(11,-.15f,rng.Range(.78f,1.18f),yaw+rng.Range(-21f,21f));
                         // Follow the steepest part of the bank from its upper lip
                         // toward the water, keeping the attachment just above soil.
-                        var crest = lip+normal*s.BankWidth;
+                        var crest = lip+normal*((s.BankWidth+5)*.55f);
                         if (rng.Unit()<.18f && crest.x>2 && crest.z>2 &&
                             crest.x<data.MapSize.x-2 && crest.z<data.MapSize.y-2)
                         {
                             crest.y = Ground(crest);
                             float rise = crest.y-Ground(crest-normal);
-                            if (rise>1.15f)
+                            if (rise>.65f)
                                 TryPlace(new Placement { Id=12,Point=crest+Vector3.up*.08f,
                                     Scale=Mathf.Min(1,rise*.41f),Shore=true,
                                     Yaw=yaw-90*sign,Pitch=-Mathf.Atan(1.2f/rise)*Mathf.Rad2Deg },0);

@@ -46,7 +46,7 @@ namespace DeliveryGame.World
             }
             return Settings.LowlandHeight + Settings.HillAmplitude * sum / total;
         }
-        private static float Noise(float x, float z, uint salt)
+        internal static float Noise(float x, float z, uint salt)
         {
             int ix = Mathf.FloorToInt(x), iz = Mathf.FloorToInt(z);
             float tx = LayoutGeometry.Smooth(x - ix), tz = LayoutGeometry.Smooth(z - iz);
@@ -68,7 +68,9 @@ namespace DeliveryGame.World
                     if (Rivers.Count > 1) Rivers.RemoveRange(1, Rivers.Count - 1);
                     if (Crossings.Count > 1) Crossings.RemoveRange(1, Crossings.Count - 1);
                 }
-                Houses.Clear(); Routes.Clear(); Approaches.Clear(); PlanHouses(); ShapeTerrain(); grid = new RouteGrid(this); connected = true;
+                Houses.Clear(); Routes.Clear(); Approaches.Clear();
+                if (!PlanHouses()) continue;
+                ShapeTerrain(); grid = new RouteGrid(this); connected = true;
                 for (int i = 0; i < Houses.Count; i++)
                 {
                     Vector3 end = Houses[i].Parking;
@@ -83,6 +85,7 @@ namespace DeliveryGame.World
                 Warnings.Add($"Seed {Seed}: route trial {attempt + 1} rejected; retrying house sites with the house stage stream.");
             }
             if (!connected) throw new InvalidOperationException($"Seed {Seed}: no valid connected layout for these settings, including simplified fallback.");
+            TerrainShaper.AddRelief(this);
             BuildMasks(); PlanMonsters(grid);
         }
         private List<Vector3> TrackPrefix(Vector3 destination)
@@ -196,38 +199,44 @@ namespace DeliveryGame.World
         {
             switch (turn) { case 1: return new Vector3(p.z, 0, 400 - p.x); case 2: return new Vector3(400 - p.x, 0, 400 - p.z); case 3: return new Vector3(400 - p.z, 0, p.x); default: return p; }
         }
-        private void PlanHouses()
+        private bool PlanHouses()
         {
             var r = houseStream; var labelRng = new LayoutRandom(Seed, 61); var yawRng = new LayoutRandom(Seed, 62);
             var labels = (string[])Settings.HouseLabels.Clone();
             for (int i = labels.Length - 1; i > 0; i--) { int j = labelRng.Range(0, i + 1); string tmp = labels[i]; labels[i] = labels[j]; labels[j] = tmp; }
-            int nearCount = Settings.HouseCount / 2;
-            for (int i = 0; i < Settings.HouseCount; i++)
+            var mix = new LayoutRandom(Seed, 63);
+            var kinds = new HouseKind[Settings.HouseCount];
+            bool hobbits = Settings.HobbitHousePrefabs.Length > 0, trees = Settings.TreehousePrefabs.Length > 0;
+            for (int i = 0; i < kinds.Length; i++)
             {
-                float yaw = yawRng.Range(0f, 360f); int slot = Settings.Houses.Length == 0 ? -1 : r.Range(0, Settings.Houses.Length);
-                HousePad chosen = null;
-                // Two left-hand bands guarantee quadrant coverage; the remaining sites are across the main river.
-                for (int attempt = 0; attempt < Settings.AttemptLimit; attempt++)
-                {
-                    float x = i < nearCount ? r.Range(55f, 64f) : r.Range(278f, 345f);
-                    float z = i == 0 ? r.Range(166f, 194f) : i == 1 ? r.Range(254f, 306f) : r.Range(55f, 345f);
-                    var h = new HousePad(Ground(Orient(x, z)), yaw, Settings.HousePadSize, slot, labels[i]);
-                    if (ValidHouse(h, i < nearCount)) { chosen = h; break; }
-                }
-                if (chosen == null)
-                {
-                    Warnings.Add($"Seed {Seed}: house {i} exhausted {Settings.AttemptLimit} samples; using deterministic coarse-site fallback.");
-                    for (int z = 60; z <= 345 && chosen == null; z += 8)
-                        for (int x = i < nearCount ? 55 : 278; x <= (i < nearCount ? 65 : 345); x += 4)
-                        {
-                            if (i == 0 && (z < 164 || z > 196) || i == 1 && (z < 248 || z > 312)) continue;
-                            var h = new HousePad(Ground(Orient(x, z)), yaw, Settings.HousePadSize, slot, labels[i]);
-                            if (ValidHouse(h, i < nearCount)) { chosen = h; break; }
-                        }
-                }
-                if (chosen == null) throw new InvalidOperationException($"Seed {Seed}: house site constraints are infeasible with these settings.");
-                Houses.Add(chosen);
+                int j = mix.Range(0, i + 1);
+                kinds[i] = kinds[j];
+                kinds[j] = hobbits && (!trees || i % 2 == 0) ? HouseKind.Hobbit :
+                    trees ? HouseKind.Treehouse : HouseKind.Legacy;
             }
+            int burrow = 0, tree = 0, quadrants = 0;
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                float yaw = yawRng.Range(0f, 360f);
+                int slot = kinds[i] == HouseKind.Hobbit ? burrow++ % Settings.HobbitHousePrefabs.Length :
+                    kinds[i] == HouseKind.Treehouse ? tree++ % Settings.TreehousePrefabs.Length :
+                    Settings.Houses.Length == 0 ? -1 : mix.Range(0, Settings.Houses.Length);
+                // Rejection sample the entire interior. Reserve three distinct quadrants first.
+                for (int attempt = 0; attempt < Settings.AttemptLimit * 20; attempt++)
+                {
+                    var point = Orient(r.Range(55f, 345f), r.Range(55f, 345f));
+                    int quadrant = 1 << ((point.x >= 200 ? 1 : 0) + (point.z >= 200 ? 2 : 0));
+                    if (i < 3 && (quadrants & quadrant) != 0) continue;
+                    var h = new HousePad(Ground(point), yaw, Settings.HousePadSize, slot, labels[i]) { Kind = kinds[i] };
+                    bool near = i % 2 == 0 && i + 1 < kinds.Length;
+                    if (!ValidHouse(h, near)) continue;
+                    Houses.Add(h);
+                    quadrants |= quadrant;
+                    break;
+                }
+                if (Houses.Count <= i) return false;
+            }
+            return true;
         }
         private bool ValidHouse(HousePad h, bool near)
         {

@@ -7,7 +7,7 @@ namespace DeliveryGame.World
 {
     public sealed class RainforestMapGenerator : MonoBehaviour, IMapGenerator
     {
-        public const int GeneratorVersion = 2;
+        public const int GeneratorVersion = 3;
         public RainforestMapSettings Settings;
         [Tooltip("Test scene seed only. Gameplay must call Generate with the host's seed.")]
         public int TestSeed = 1;
@@ -121,7 +121,10 @@ namespace DeliveryGame.World
         {
             for (int i = 0; i < Plan.Houses.Count; i++)
             {
-                var h = Plan.Houses[i]; var prefab = h.SlotIndex < 0 ? null : Settings.Houses[h.SlotIndex];
+                var h = Plan.Houses[i];
+                var slots = h.Kind == HouseKind.Hobbit ? Settings.HobbitHousePrefabs :
+                    h.Kind == HouseKind.Treehouse ? Settings.TreehousePrefabs : Settings.Houses;
+                var prefab = h.SlotIndex < 0 ? null : slots[h.SlotIndex];
                 var go = Place(prefab, () => RainforestPlaceholders.House(body, door), h.Center, Quaternion.Euler(0, h.Yaw, 0), LayoutObjectType.House, h.SlotIndex, records);
                 go.name = "House_" + i;
                 var marker = FindMarker(go.transform, "DeliveryPoint");

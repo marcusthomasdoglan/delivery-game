@@ -28,12 +28,15 @@ namespace DeliveryGame.World
         internal RiverLayout(LayoutPolyline line, bool main, float level, float depth)
         { Centerline = line; Main = main; WaterLevel = level; Depth = depth; }
     }
+    public enum HouseKind { Legacy, Hobbit, Treehouse }
+
     public sealed class HousePad
     {
         public Vector3 Center { get; }
         public float Yaw { get; }
         public float Size { get; }
         public int SlotIndex { get; }
+        public HouseKind Kind { get; internal set; }
         public string Label { get; }
         public Pose DropOff { get; internal set; }
         internal HousePad(Vector3 center, float yaw, float size, int slot, string label)
@@ -103,7 +106,7 @@ namespace DeliveryGame.World
             Approaches = new List<LayoutPolyline>(p.Approaches).AsReadOnly(); VanRoutes = new List<LayoutPolyline>(p.Routes).AsReadOnly();
             var houses = new List<HousePad>();
             foreach (var house in p.Houses)
-                houses.Add(new HousePad(house.Center, house.Yaw, house.Size, house.SlotIndex, house.Label) { DropOff = house.DropOff });
+                houses.Add(new HousePad(house.Center, house.Yaw, house.Size, house.SlotIndex, house.Label) { DropOff = house.DropOff, Kind = house.Kind });
             HousePads = houses.AsReadOnly();
             MonsterSpawns = new List<Pose>(p.Monsters).AsReadOnly(); PlacedObjects = new List<PlacedLayoutObject>(objects).AsReadOnly();
             masks = (LayoutMask[])grid.Clone(); MaskResolution = resolution; heights = (float[,])p.Heights.Clone();
