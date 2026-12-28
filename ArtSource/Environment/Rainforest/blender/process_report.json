@@ -1,0 +1,944 @@
+{
+ "note": "final_size_m is Unity X, Y, Z in meters",
+ "failures": [],
+ "models": [
+  {
+   "name": "PF_Env_CanopyTree_A",
+   "source": "PF_Env_CanopyTree_A.fbx",
+   "source_size_z_up": [
+    0.7704,
+    0.8731,
+    1.0
+   ],
+   "triangles_before": 18776,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "tall",
+   "target_vertical": true,
+   "target_m": 21.0,
+   "manifest_line": "| `PF_Env_CanopyTree_A` | 18\u201324 m tall | Trunk capsule | Approved v2 anchor |",
+   "scale_factor": 21.0,
+   "final_size_m": [
+    16.1781,
+    21.0,
+    18.3353
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 18776,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_CanopyTree_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_CanopyTree_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_CanopyTree_B",
+   "source": "PF_Env_CanopyTree_B.fbx",
+   "source_size_z_up": [
+    0.6589,
+    0.9122,
+    1.0
+   ],
+   "triangles_before": 19302,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "tall",
+   "target_vertical": true,
+   "target_m": 21.0,
+   "manifest_line": "| `PF_Env_CanopyTree_B` | 18\u201324 m tall | Trunk capsule | Pack v1 |",
+   "scale_factor": 21.0,
+   "final_size_m": [
+    13.8364,
+    21.0,
+    19.1569
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19302,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_CanopyTree_B_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_CanopyTree_B.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Palm_A",
+   "source": "PF_Env_Palm_A.fbx",
+   "source_size_z_up": [
+    0.9536,
+    0.998,
+    1.0
+   ],
+   "triangles_before": 19970,
+   "geometry_edits": [
+    {
+     "edit": "removed floating leaf bits",
+     "removed_faces": 76,
+     "removed_islands": 2,
+     "total_islands": 7,
+     "large_detached_islands_kept": 0
+    }
+   ],
+   "warnings": [],
+   "target_axis": "tall",
+   "target_vertical": true,
+   "target_m": 12.0,
+   "manifest_line": "| `PF_Env_Palm_A` | 10\u201314 m tall | Trunk capsule | Clean stray leaf bits |",
+   "scale_factor": 12.0,
+   "final_size_m": [
+    11.4426,
+    12.0,
+    11.9766
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19894,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Palm_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Palm_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Broadleaf_A",
+   "source": "PF_Env_Broadleaf_A.fbx",
+   "source_size_z_up": [
+    0.5269,
+    0.9954,
+    1.0
+   ],
+   "triangles_before": 19532,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "tall",
+   "target_vertical": true,
+   "target_m": 1.6,
+   "manifest_line": "| `PF_Env_Broadleaf_A` | 1.2\u20132.0 m tall | None | Pack v1 |",
+   "scale_factor": 1.6,
+   "final_size_m": [
+    0.843,
+    1.6,
+    1.5926
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19532,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Broadleaf_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Broadleaf_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Bush_A",
+   "source": "PF_Env_Bush_A.fbx",
+   "source_size_z_up": [
+    0.8817,
+    1.0,
+    0.7145
+   ],
+   "triangles_before": 19858,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "wide",
+   "target_vertical": false,
+   "target_m": 1.6,
+   "manifest_line": "| `PF_Env_Bush_A` | 1.2\u20132.0 m wide | None | Approved v2 anchor |",
+   "scale_factor": 1.6,
+   "final_size_m": [
+    1.4106,
+    1.1432,
+    1.6
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19858,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Bush_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Bush_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Fern_A",
+   "source": "PF_Env_Fern_A.fbx",
+   "source_size_z_up": [
+    0.9269,
+    1.0,
+    0.8023
+   ],
+   "triangles_before": 19958,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "tall",
+   "target_vertical": true,
+   "target_m": 0.65,
+   "manifest_line": "| `PF_Env_Fern_A` | 0.5\u20130.8 m tall | None | Pack v1 |",
+   "scale_factor": 0.81016,
+   "final_size_m": [
+    0.7509,
+    0.65,
+    0.8102
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19958,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Fern_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Fern_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Undergrowth_A",
+   "source": "PF_Env_Undergrowth_A.fbx",
+   "source_size_z_up": [
+    1.0,
+    0.7449,
+    0.312
+   ],
+   "triangles_before": 19680,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "tall",
+   "target_vertical": true,
+   "target_m": 0.6,
+   "manifest_line": "| `PF_Env_Undergrowth_A` | 0.4\u20130.8 m tall | None | Pack v1 |",
+   "scale_factor": 1.923,
+   "final_size_m": [
+    1.923,
+    0.6,
+    1.4325
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19680,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Undergrowth_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Undergrowth_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Rock_L_A",
+   "source": "PF_Env_Rock_L_A.fbx",
+   "source_size_z_up": [
+    1.0,
+    0.9875,
+    0.9716
+   ],
+   "triangles_before": 19750,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "wide",
+   "target_vertical": false,
+   "target_m": 2.3,
+   "manifest_line": "| `PF_Env_Rock_L_A` | 1.8\u20132.8 m wide | Mesh/capsule | Approved v3 anchor |",
+   "scale_factor": 2.3,
+   "final_size_m": [
+    2.3,
+    2.2346,
+    2.2714
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19750,
+   "texture_edits": [
+    {
+     "edit": "darken and desaturate lime moss / sandy tan by up to 18%",
+     "affected_fraction": 0.05,
+     "mean_brightness": [
+      0.1865,
+      0.1863
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Rock_L_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Rock_L_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Rock_L_B",
+   "source": "PF_Env_Rock_L_B.fbx",
+   "source_size_z_up": [
+    0.9454,
+    1.0,
+    0.8727
+   ],
+   "triangles_before": 19454,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "wide",
+   "target_vertical": false,
+   "target_m": 2.3,
+   "manifest_line": "| `PF_Env_Rock_L_B` | 1.8\u20132.8 m wide | Mesh/capsule | User's favorite rock style |",
+   "scale_factor": 2.3,
+   "final_size_m": [
+    2.1745,
+    2.0073,
+    2.3
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19454,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Rock_L_B_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Rock_L_B.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Rock_S_A",
+   "source": "PF_Env_Rock_S_A.fbx",
+   "source_size_z_up": [
+    0.8971,
+    1.0,
+    0.5677
+   ],
+   "triangles_before": 19692,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "wide",
+   "target_vertical": false,
+   "target_m": 0.75,
+   "manifest_line": "| `PF_Env_Rock_S_A` | 0.6\u20130.9 m wide | None/simple | Approved redo-v2 |",
+   "scale_factor": 0.75,
+   "final_size_m": [
+    0.6728,
+    0.4258,
+    0.75
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19692,
+   "texture_edits": [
+    {
+     "edit": "darken and desaturate lime moss / sandy tan by up to 18%",
+     "affected_fraction": 0.1792,
+     "mean_brightness": [
+      0.293,
+      0.2896
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Rock_S_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Rock_S_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_WaterPlant_A",
+   "source": "PF_Env_WaterPlant_A.fbx",
+   "source_size_z_up": [
+    0.5439,
+    0.6282,
+    1.0
+   ],
+   "triangles_before": 19878,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "tall",
+   "target_vertical": true,
+   "target_m": 1.3,
+   "manifest_line": "| `PF_Env_WaterPlant_A` | 1.0\u20131.6 m tall | None | Pack v1 |",
+   "scale_factor": 1.3,
+   "final_size_m": [
+    0.7071,
+    1.3,
+    0.8167
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19878,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_WaterPlant_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_WaterPlant_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_FallenLog_A",
+   "source": "PF_Env_FallenLog_A.fbx",
+   "source_size_z_up": [
+    0.9211,
+    1.0,
+    0.5233
+   ],
+   "triangles_before": 19908,
+   "geometry_edits": [],
+   "warnings": [],
+   "yaw_degrees_to_align_with_x": -53.73,
+   "target_axis": "long",
+   "target_vertical": false,
+   "target_m": 4.25,
+   "manifest_line": "| `PF_Env_FallenLog_A` | 3.5\u20135.0 m long | Capsule | Pack v1 |",
+   "scale_factor": 4.27561,
+   "final_size_m": [
+    4.107,
+    2.2375,
+    4.25
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19908,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_FallenLog_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_FallenLog_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Vine_A",
+   "source": "PF_Env_Vine_A.fbx",
+   "source_size_z_up": [
+    0.2919,
+    1.0,
+    0.9181
+   ],
+   "triangles_before": 19884,
+   "geometry_edits": [
+    {
+     "edit": "removed the bottom connecting bar",
+     "removed_faces": 3269,
+     "removed_islands": 0,
+     "removed_share": 0.1644,
+     "manual_box": null
+    }
+   ],
+   "warnings": [],
+   "target_axis": "span",
+   "target_vertical": false,
+   "target_m": 5.0,
+   "manifest_line": "| `PF_Env_Vine_A` | 4.0\u20136.0 m span | None | Approved v3; snip bottom bar |",
+   "scale_factor": 5.0,
+   "final_size_m": [
+    1.4594,
+    4.5905,
+    5.0
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 16615,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Vine_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Vine_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Tree_Fig_A",
+   "source": "PF_Env_Tree_Fig_A.fbx",
+   "source_size_z_up": [
+    0.6616,
+    0.8924,
+    1.0
+   ],
+   "triangles_before": 19490,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "tall",
+   "target_vertical": true,
+   "target_m": 17.0,
+   "manifest_line": "| `PF_Env_Tree_Fig_A` | 14\u201320 m tall | Trunk capsule | Strangler fig |",
+   "scale_factor": 17.0,
+   "final_size_m": [
+    11.2476,
+    17.0,
+    15.1707
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19490,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Tree_Fig_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Tree_Fig_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Tree_Understory_A",
+   "source": "PF_Env_Tree_Understory_A.fbx",
+   "source_size_z_up": [
+    0.4921,
+    0.6218,
+    1.0
+   ],
+   "triangles_before": 19780,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "tall",
+   "target_vertical": true,
+   "target_m": 8.5,
+   "manifest_line": "| `PF_Env_Tree_Understory_A` | 7\u201310 m tall | Trunk capsule | Tint bark/leaves warmer green/brown |",
+   "scale_factor": 8.5,
+   "final_size_m": [
+    4.1826,
+    8.5,
+    5.2855
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19780,
+   "texture_edits": [
+    {
+     "edit": "bark to dark wood brown, foliage to deep forest green",
+     "foliage_fraction": 0.8319
+    }
+   ],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Tree_Understory_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Tree_Understory_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Bush_B",
+   "source": "PF_Env_Bush_B.fbx",
+   "source_size_z_up": [
+    0.8734,
+    1.0,
+    0.8759
+   ],
+   "triangles_before": 19930,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "wide",
+   "target_vertical": false,
+   "target_m": 1.5,
+   "manifest_line": "| `PF_Env_Bush_B` | 1.2\u20131.8 m wide | None | Slightly darken foliage |",
+   "scale_factor": 1.5,
+   "final_size_m": [
+    1.31,
+    1.3139,
+    1.5
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19930,
+   "texture_edits": [
+    {
+     "edit": "darken and desaturate lime moss / sandy tan by up to 18%",
+     "affected_fraction": 0.0157,
+     "mean_brightness": [
+      0.1444,
+      0.1442
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Bush_B_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Bush_B.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Bush_C",
+   "source": "PF_Env_Bush_C.fbx",
+   "source_size_z_up": [
+    0.7781,
+    1.0,
+    0.8849
+   ],
+   "triangles_before": 19758,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "wide",
+   "target_vertical": false,
+   "target_m": 1.5,
+   "manifest_line": "| `PF_Env_Bush_C` | 1.2\u20131.8 m wide | None | Flowering tropical shrub |",
+   "scale_factor": 1.5,
+   "final_size_m": [
+    1.1672,
+    1.3274,
+    1.5
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19758,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Bush_C_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Bush_C.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Bush_D",
+   "source": "PF_Env_Bush_D.fbx",
+   "source_size_z_up": [
+    0.9708,
+    1.0,
+    0.7687
+   ],
+   "triangles_before": 19280,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "wide",
+   "target_vertical": false,
+   "target_m": 1.5,
+   "manifest_line": "| `PF_Env_Bush_D` | 1.2\u20131.8 m wide | None | Spiky-frond bush |",
+   "scale_factor": 1.5,
+   "final_size_m": [
+    1.4561,
+    1.1531,
+    1.5
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19280,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Bush_D_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Bush_D.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Plant_Heliconia_A",
+   "source": "PF_Env_Plant_Heliconia_A.fbx",
+   "source_size_z_up": [
+    0.8541,
+    0.988,
+    1.0
+   ],
+   "triangles_before": 19874,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "tall",
+   "target_vertical": true,
+   "target_m": 1.85,
+   "manifest_line": "| `PF_Env_Plant_Heliconia_A` | 1.5\u20132.2 m tall | None | Wild banana / heliconia |",
+   "scale_factor": 1.85,
+   "final_size_m": [
+    1.58,
+    1.85,
+    1.8279
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19874,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Plant_Heliconia_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Plant_Heliconia_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Rock_M_A",
+   "source": "PF_Env_Rock_M_A.fbx",
+   "source_size_z_up": [
+    0.9196,
+    0.9434,
+    1.0
+   ],
+   "triangles_before": 19452,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "tall",
+   "target_vertical": true,
+   "target_m": 1.3,
+   "manifest_line": "| `PF_Env_Rock_M_A` | 1.0\u20131.6 m tall | Box/convex | Stepped jungle rock |",
+   "scale_factor": 1.3,
+   "final_size_m": [
+    1.1955,
+    1.3,
+    1.2264
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19452,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Rock_M_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Rock_M_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_FallenLog_B",
+   "source": "PF_Env_FallenLog_B.fbx",
+   "source_size_z_up": [
+    0.3424,
+    1.0,
+    0.3342
+   ],
+   "triangles_before": 19510,
+   "geometry_edits": [],
+   "warnings": [],
+   "yaw_degrees_to_align_with_x": 89.35,
+   "target_axis": "long",
+   "target_vertical": false,
+   "target_m": 4.25,
+   "manifest_line": "| `PF_Env_FallenLog_B` | 3.5\u20135.0 m long | Capsule | Hollow rotting log |",
+   "scale_factor": 4.24642,
+   "final_size_m": [
+    4.25,
+    1.419,
+    1.4538
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19510,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_FallenLog_B_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_FallenLog_B.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Vine_B",
+   "source": "PF_Env_Vine_B.fbx",
+   "source_size_z_up": [
+    0.206,
+    0.9771,
+    1.0
+   ],
+   "triangles_before": 19540,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "drop",
+   "target_vertical": true,
+   "target_m": 4.5,
+   "manifest_line": "| `PF_Env_Vine_B` | 3.5\u20135.5 m drop | None | Approved redo-v2 hanging curtain |",
+   "scale_factor": 4.5,
+   "final_size_m": [
+    0.927,
+    4.5,
+    4.397
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19540,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Vine_B_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Vine_B.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_Stump_A",
+   "source": "PF_Env_Stump_A.fbx",
+   "source_size_z_up": [
+    0.997,
+    1.0,
+    0.6564
+   ],
+   "triangles_before": 19940,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "tall",
+   "target_vertical": true,
+   "target_m": 1.4,
+   "manifest_line": "| `PF_Env_Stump_A` | 1.2\u20131.6 m tall | Capsule | Mossy stump w/ shelf mushrooms |",
+   "scale_factor": 2.13294,
+   "final_size_m": [
+    2.1266,
+    1.4,
+    2.1329
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19940,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_Stump_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_Stump_A.fbx"
+    }
+   ]
+  },
+  {
+   "name": "PF_Env_RootCluster_A",
+   "source": "PF_Env_RootCluster_A.fbx",
+   "source_size_z_up": [
+    0.8577,
+    1.0,
+    0.626
+   ],
+   "triangles_before": 19832,
+   "geometry_edits": [],
+   "warnings": [],
+   "target_axis": "wide",
+   "target_vertical": false,
+   "target_m": 1.85,
+   "manifest_line": "| `PF_Env_RootCluster_A` | 1.5\u20132.2 m wide | Simple/none | Exposed tangled roots |",
+   "scale_factor": 1.85,
+   "final_size_m": [
+    1.5867,
+    1.1581,
+    1.85
+   ],
+   "base_height_m": 0.0,
+   "triangles_after": 19832,
+   "texture_edits": [],
+   "outputs": [
+    {
+     "file": "Assets/Game/Art/Environment/Textures/T_Env_RootCluster_A_BaseColor.png",
+     "resolution": [
+      2048,
+      2048
+     ]
+    },
+    {
+     "file": "Assets/Game/Art/Environment/Models/PF_Env_RootCluster_A.fbx"
+    }
+   ]
+  }
+ ]
+}
