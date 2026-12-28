@@ -11,7 +11,7 @@ prefix='SK_Char_Courier'
 col=b.data.collections.new(prefix)
 sc.collection.children.link(col)
 mats={}
-for name,h in zip('Skin White Eye Ink Tan Trim Mustard Shoe Sole Pearl Thread Glint'.split(),'EAC58F EDE9DF FFFFFF 181526 A78450 87633B B99A52 73664D 635A48 CFC6B4 EFC687 FFFFFF'.split()):
+for name,h in zip('Skin White Eye Ink Tan Trim Mustard Shoe Sole Pearl Thread Glint Brow'.split(),'EAC58F EDE9DF FFFFFF 181526 A78450 87633B B99A52 73664D 635A48 CFC6B4 EFC687 FFFFFF 49342B'.split()):
     m=b.data.materials.new(name)
     m.diffuse_color=[((int(h[i:i+2],16)/255+.055)/1.055)**2.4 for i in (0,2,4)]+[1]
     m.roughness=.94
@@ -48,7 +48,13 @@ for name,h in zip('Skin White Eye Ink Tan Trim Mustard Shoe Sole Pearl Thread Gl
         shade.inputs[1].default_value=m.diffuse_color
         shade.inputs[2].default_value=(.24,.143,.076,1)
         link(attr.outputs['Fac'],shade.inputs[0])
-        link(shade.outputs[0],bs.inputs['Base Color'])
+        jaw=node('Attribute',-710,580)
+        jaw.attribute_name='Shadow'
+        blend=node('MixRGB',-180,520)
+        blend.inputs[2].default_value=(.16,.14,.13,1)
+        link(jaw.outputs['Fac'],blend.inputs[0])
+        link(shade.outputs[0],blend.inputs[1])
+        link(blend.outputs[0],bs.inputs['Base Color'])
     if cloth or hide or name=='Skin':
         coord=node('TexCoord',-1230,-150)
         bump=node('Bump',-410,-180)
@@ -121,11 +127,11 @@ def oval(g,m,x,y,z,w,d,h,n=20,r=12,turn=0):
 B='Body';S='Shirt';C='Cap';A='Bag'
 def rings(g,m,profile,n=24,p=1,sub=0):
     return loft(g,m,[(z,0,y,w,d) for z,w,d,y in profile],n,p,sub=sub)
-rings(B,'Skin',[(591,34,38,-13),(598,78,74,-11),(614,122,108,-9),(636,156,135,-5),(665,173,151,0),(703,178,157,0),(770,177,155,0),(816,158,142,0),(856,115,104,0),(874,53,50,0)],16,.88,1)
+rings(B,'Skin',[(591,52,60,-33),(599,99,109,-23),(616,138,135,-13),(643,159,148,-7),(678,168,154,-3),(723,174,157,0),(775,178,157,0),(801,176,155,0),(822,164,146,0),(847,135,119,0),(867,82,73,0),(874,32,29,0)],16,.83,1)
 
 for s in (-1,1):
     z=693-2*s
-    oval('Eyes','Eye',s*65,-147,z,56,29,45,24,12,s*.19)
+    oval('Eyes','Eye',s*65,-147,z,56,29,45,22,12,s*.19)
     # Rolled upper lid follows the sclera with a gently sloped margin.
     def lid(u,v,h):
         return s*65+u*cos(.19)-s*v*sin(.19),-147+v*cos(.19)+s*u*sin(.19),z+h-s*u*.055
@@ -133,7 +139,7 @@ for s in (-1,1):
         [(13,.87),(14,.95),(17,.95),(24,.87),(33,.72),(41,.49),(46,.21)]],24,trans=lid)
     x=s*65-21
     y=-173-s*4
-    oval('Eyes','Ink',x,y,z-5,17,7,16,16,10,s*.19-.21)
+    oval('Eyes','Ink',x,y,z-5,17,7,16,12,9,s*.19-.21)
     oval('Eyes','Glint',x-5,y-6,z+1,2.5,1.65,2.5,8,5)
 from mathutils.bvhtree import BVHTree
 def tree(o):
@@ -154,17 +160,30 @@ def piping(group,material,path,n=6):
 # A shallow, rolled oval following the original chin surface.
 face_tree=tree(parts[B][0])
 def mouth(x,y,z):
-    z+=626
+    z+=649
     pt=face_tree.ray_cast(Vector((x,-300,z)),Vector((0,1,0)))[0]
     return x,pt.y+y,z
-loft(B,'Ink',[(z,0,0,11.25*r,6.3*r) for z,r in
+loft(B,'Ink',[(z,0,0,13.4*r,5*r) for z,r in
               [(1,.99),(-1.4,1),(-2,.92),(-1.4,.76),(-1.2,.4)]],32,trans=lambda x,y,z:mouth(x,z,y))
 head=parts[B][:]
 for o in head[:1]:
+    shadow=o.data.attributes.new('Shadow','FLOAT','POINT')
+    for p,val in zip(o.data.vertices,shadow.data):
+        x,y,z=p.co
+        val.value=.55/(1+math.exp((z-660+16*math.exp(-((abs(x)-52)/34)**2))/6))/(1+math.exp((y+33)/15))
     fatigue=o.data.attributes.new('Fatigue','FLOAT','POINT')
     for p,val in zip(o.data.vertices,fatigue.data):
         x,y,z=p.co
-        val.value=.52*math.exp(-((abs(x)-64)/47)**2-((z-651)/16)**2-((y+138)/42)**2)
+        val.value=.68*math.exp(-((abs(x)-67)/49)**2-((z-709)/13)**2-((y+138)/42)**2)
+for s in (-1,1):
+    path=[]
+    for i,r in enumerate([1,8,11,12,12,11,10,8,1]):
+        t=i/8
+        x=s*(18+96*t)
+        z=766+4*t+2*sin(pi*t)+s*1.4
+        pt=face_tree.ray_cast(Vector((x,-300,z)),Vector((0,1,0)))[0]
+        path.append((Vector((x*1.96,pt.y*1.8-3,490+2.54*(z-591))),r))
+    piping('Brows','Brow',path,8)
 crown=rings(C,'White',[(767,163,151,0),(768,180,165,0),(779,184,169,0),(818,182,167,0),(851,174,159,2),(885,149,134,4),(910,99,90,4),(921,43,39,1),(922,15,14,0)],18,.96,1)
 shell=tree(crown)
 for i in range(6):
@@ -182,23 +201,29 @@ rings(C,'White',[(763,167,152,0),(764,180,165,0),(767,183,168,0),(778,184,169,0)
 def bill(x,y,z):
     t=(-y-112)/173
     return x,y,783+z-32*(x/153)**2-11*t-26*t*t
-loft(C,'White',[(z,0,-169,155*r,119*r) for z,r in [(-7,.12),(-7,.42),(-7,.72),(-7,.94),(-6,.985),(-3,1),(3,1),(6,.985),(7,.94),(7,.72),(7,.42),(7,.12)]],36,.85,bill)
+loft(C,'White',[(z,0,-169,155*r,119*r) for z,r in [(-7,.12),(-7,.42),(-7,.72),(-7,.94),(-6,.985),(-3,1),(3,1),(6,.985),(7,.94),(7,.72),(7,.42),(7,.12)]],24,.85,bill)
 def patch(g,m,grid,sub=1):
     n=len(grid[0]);v=sum(grid,[])
     f=[(k,k+1,k+n+1,k+n) for k in range(len(v)-n) if k%n!=n-1]
     mesh(g,m,v,f,sub)
-# Align the top button with the v2 crown apex before normalization.
-cap_lift=1244.4490966796875-(565+2*(max(v.co.z for o in parts[C] for v in o.data.vertices)-591))
+# Fit the band around the temples with a lower crown.
+apex=max(v.co.z for o in parts[C] for v in o.data.vertices)
 for o in head+parts['Eyes']+parts[C]:
     for vert in o.data.vertices:
         x,y,z=vert.co
-        vert.co=(2.34*x,1.85*y,565+2*(z-591)+(cap_lift-18*min(1,max(0,(920-z)/115)) if o in parts[C] else 0))
+        if o in parts[C]:
+            vert.co=(1.97*x,1.81*y,1244.4491+1.34*(z-apex))
+        elif o in parts['Eyes']:
+            s=1 if x>0 else -1
+            vert.co=(s*135+1.8*(x-65*s),-263+1.43*(y+147),852+1.55*(z-693))
+        else:
+            vert.co=(1.96*x,1.8*y,490+2.54*(z-591))
 arms=[]
 profile=[(265,185,151,-13),(265,213,174,-13),(269,224,183,-13),(281,234,192,-14),(307,249,202,-15),(341,258,210,-16),(376,259,211,-16),(421,246,202,-13),(472,223,184,-8),(510,211,166,-4),(548,202,149,0),(575,192,130,0),(596,169,105,0),(610,136,77,0),(615,108,46,0),(616,85,12,0)]
 def fold(x,y,z):
     a=math.atan2(y,x)
-    f=3.6*sin((z+12*sin(3*a)+x*.04)/10)*math.exp(-((z-309)/36)**2)
-    f+=3*sin(z/9+4*a)*math.exp(-((z-489)/32)**2)*abs(cos(a))**5
+    f=5.8*sin((z+12*sin(3*a)+x*.04)/10)*math.exp(-((z-309)/36)**2)
+    f+=4.2*sin(z/9+4*a)*math.exp(-((z-489)/32)**2)*abs(cos(a))**5
     return x+f*cos(a),y+f*sin(a),z
 rows=[]
 for l,r in zip(profile,profile[1:]):
@@ -233,7 +258,7 @@ for s in (-1,1):
     panel([(s*x,z) for x,z in [(4,532),(46,566),(88,572),(98,553),(44,485),(39,486)]],17)
     start=len(parts[B])
     def arm(x,y,z):return (s*z,y,x)
-    loft(S,'White',[(132,550,0,66,69),(180,550,0,69,81),(212,553,0,68,79),(248,553,0,63,73),(261,553,0,60,70),(272,553,0,64,74),(284,553,0,61,69),(296,553,0,62,70),(300,553,0,61,69),(300,553,0,52,61)],16,1,arm)
+    loft(S,'White',[(91,539,0,43,48),(153,548,0,66,74),(212,553,0,68,79),(248,553,0,63,73),(261,553,0,60,70),(272,553,0,64,74),(284,553,0,61,69),(296,553,0,62,70),(300,553,0,61,69),(300,553,0,52,61)],16,1,arm)
     loft(B,'Skin',[(274,553,0,55,61),(300,553,0,58,65),(321,554,0,58,64),(338,556,0,56,62),(355,558,0,54,59),(389,562,0,49,51),(433,568,0,39,38),(461,570,0,34,27),(476,570,0,30,21)],16,1,arm)
     # Palm and four continuous finger branches
     v=[];f=[]
@@ -245,7 +270,7 @@ for s in (-1,1):
                 k=len(v)-1;l=k+1 if a<9 else k-9
                 f.append((k-10,l-10,l,k))
     f.append(tuple(range(10)))
-    for i,(length,rise) in enumerate([(53,-34),(81,-17),(92,9),(75,33)]):
+    for i,(length,rise) in enumerate([(68,-10),(89,-4),(96,3),(85,11)]):
         prev=[30+i,31+i,38-i,39-i]
         for t,r in [(.19,.96),(.49,1.03),(.79,1),(.94,.86),(1,.51),(1.02,.24)]:
             ring=[]
@@ -256,7 +281,7 @@ for s in (-1,1):
             prev=ring
         f.append(prev)
     previous=[14,24,25,15]
-    for z,x,r in [(606,486,22),(633,500,19),(651,513,17),(659,517,10),(661,518,5)]:
+    for z,x,r in [(606,486,22),(625,505,19),(638,525,17),(642,535,10),(643,538,5)]:
         ring=[]
         for dx,dy in [(-1,1),(1,1),(1,-1),(-1,-1)]:
             ring.append(len(v));v.append((s*(x+dx*r),dy*r-8-(z-606)*.24,z-dx*r*.42))
@@ -281,7 +306,7 @@ for j in range(1,8):
     bridge.append(len(v));v.append((0,153-j*38.25,224+19*((j-4)/4)**2))
 for s in (-1,1):
     prev=[96+(s*i)%32 for i in range(17)]+bridge
-    for z,x,w,d in [(221,122,114,140),(188,136,106,125),(163,143,99,113),(156,143,98,112),(154,143,95,109),(154,143,81,94)]:
+    for z,x,w,d in [(221,122,114,140),(188,136,106,125),(166,143,97,111),(157,143,99,114),(154,143,95,109),(154,143,81,94)]:
         ring=[]
         for i in range(24):
             a=(i-2)*pi/12
@@ -365,7 +390,7 @@ def select(obs):
 # Record membership before joining to isolate the render-only pose.
 for g,items in parts.items():
     for obj in items:
-        face=obj in head or g in ('Eyes',C)
+        face=obj in head or g in ('Eyes','Brows',C)
         limb=obj in arms
         if face or limb:
             vg=obj.vertex_groups.new(name='Portrait' if face else 'Reach')
@@ -375,13 +400,13 @@ for g,items in parts.items():
             x,y,z=vert.co
             if limb:
                 sign=1 if x>0 else -1
-                x=sign*(310+(abs(x)-180)*1.10)
-                z=535+(z-550)*1.33
+                x=sign*(332+(abs(x)-180)*1.07)
+                z=535+(z-550)*1.37
                 y*=1.33
             else:
                 x*=1.72
                 y*=1.37
-            vert.co=(x,y,z)
+            vert.co=(x,y,z*.875)
 obs=[]
 for g,items in parts.items():
     select(items);b.ops.object.join()
@@ -390,8 +415,8 @@ for g,items in parts.items():
         wear=o.data.attributes.new('Wear','FLOAT','POINT')
         for v,w in zip(o.data.vertices,wear.data):
             x,y,z=v.co
-            edge={S:265,C:891,'Shorts':157,'Shoes':12,A:310}[g]
-            w.value=(.28 if g in (A,'Shoes') else .02)+(.14 if g==C else .36)*math.exp(-((z-edge)/25)**2)
+            edge={S:265,C:1020,'Shorts':157,'Shoes':12,A:310}[g]
+            w.value=(.37 if g in (A,'Shoes') else .065)+(.21 if g==C else .36)*math.exp(-((z/(1 if g==C else .875)-edge)/25)**2)
     obs.append(o)
     print(g,sum(len(p.vertices)-2 for p in o.data.polygons))
 verts=[p for o in obs for p in o.data.vertices]
@@ -400,7 +425,7 @@ unit=1.35/(max(p.co.z for p in verts)-lo)
 for p in verts:p.co=(p.co-Vector((0,0,lo)))*unit
 dims=[max(p.co[i] for p in verts)-min(p.co[i] for p in verts) for i in range(3)]
 print('Dimensions',dims,flush=True)
-print('Metrics',unit,769*unit,2*max(abs(p.co.x) for p in parts[S][0].data.vertices if not p.groups),flush=True)
+print('Metrics',unit,852*unit,2*max(abs(p.co.x) for p in parts[S][0].data.vertices if not p.groups),flush=True)
 select(obs)
 b.ops.object.shade_smooth()
 b.ops.object.mode_set(mode='EDIT')
@@ -428,6 +453,14 @@ if '--draft' not in sys.argv:
     b.ops.uv.select_overlap(extend=False)
     if any(o.data.total_face_sel for o in obs):
         b.ops.uv.smart_project(angle_limit=.28,island_margin=.003)
+        b.ops.mesh.select_all(action='SELECT')
+        b.ops.uv.average_islands_scale()
+        b.ops.uv.pack_islands(margin=.002,shape_method='CONVEX')
+        b.ops.mesh.select_all(action='DESELECT')
+        b.ops.uv.select_overlap(extend=False)
+    if any(o.data.total_face_sel for o in obs):
+        # Isolate any residual overlaps at tight finger webs.
+        b.ops.uv.reset()
         b.ops.mesh.select_all(action='SELECT')
         b.ops.uv.average_islands_scale()
         b.ops.uv.pack_islands(margin=.002,shape_method='CONVEX')
@@ -491,29 +524,29 @@ for pos,w,size,color in [((-2,-3,3.5),275,2.3,(1,.84,.66)),((2,-3,1.6),137,2,(.7
 b.ops.object.camera_add()
 cam=sc.camera=b.context.object;cam.data.type='ORTHO'
 (root/'Previews').mkdir(exist_ok=True)
-for name,pos,scale in [('Front',(0,-5,.675),1.93),('ThreeQuarter',(3,-5,1.47),1.77),('Back',(0,5,.675),1.93),('Side',(-5,0,.675),1.53),('Hero',(2,-6,1.25),1.68)]:
+for name,pos,scale in [('Front',(0,-5,.675),1.97),('ThreeQuarter',(3,-5,1.02),1.82),('Back',(0,5,.675),1.97),('Side',(-5,0,.675),1.53),('Hero',(2,-6,1.08),1.68)]:
     if '--draft' in sys.argv and name in ('ThreeQuarter','Back'):continue
     if name=='Hero':
         # Disposable deformation after saving the neutral file.
         from mathutils import Matrix
-        for g in (B,S,C,'Eyes'):
+        for g in (B,S,C,'Eyes','Brows'):
             for obj in parts[g][:1]:
                 for p in obj.data.vertices:
                     v=p.co/unit
                     x,y,z=v
                     if not p.groups:continue
                     if obj.vertex_groups[p.groups[0].group].name=='Portrait':
-                        pivot=Vector((0,0,595))
+                        pivot=Vector((0,0,518))
                         v=pivot+Matrix.Rotation(-.069,3,'Y')@Matrix.Rotation(-.09,3,'Z')@(v-pivot)
                     else:
                         sign=1 if x>0 else -1
-                        pivot=Vector((sign*338,0,535))
-                        weight=min(1,max(0,(abs(x)-265)/135))
+                        pivot=Vector((sign*355,0,468))
+                        weight=min(1,max(0,(abs(x)-220)/230))
                         twist=min(1,max(0,(abs(x)-432)/100))
-                        wrist=Vector((x,0,558))
+                        wrist=Vector((x,0,488))
                         v=wrist+Matrix.Rotation(.72*twist,3,'X')@(v-wrist)
-                        v=pivot+Matrix.Rotation(sign*weight*(1.11 if x>0 else 1.18),3,'Y')@(v-pivot)
-                        v.y-=max(0,abs(x)-435)*(.44 if x>0 else .66)
+                        v=pivot+Matrix.Rotation(sign*weight*(1.04 if x>0 else 1.13),3,'Y')@(v-pivot)
+                        v.y-=max(0,abs(x)-435)*(.67 if x>0 else .66)
                         v.x-=sign*max(0,abs(x)-555)*.17
                     p.co=v*unit
         mix.inputs[1].default_value=(.07,.1,.16,1)

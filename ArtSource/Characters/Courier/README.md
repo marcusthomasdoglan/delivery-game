@@ -1,21 +1,26 @@
 # CHR_01 courier
 
-Unrigged look-approval source in Blender 5.3.1. The saved pose faces -Y with Z up, arms extended, soles on the ground and all seven origins at (0, 0, 0). The hidden image empty contains the packed original drawing.
+Unrigged look-approval source in Blender 5.3.1. The saved pose faces -Y with Z up, arms extended, soles on the ground and all eight origins at (0, 0, 0). The hidden image empty contains the packed original drawing.
 
 ## Scale
 
-V5 keeps the stout 3515dc5 silhouette, round head and smooth, noseless face. The centered, rolled oval mouth is about half its previous width and height. The v3 baseball cap sits about 19 mm lower at the band while the top button stays at the original height. Heavier upper lids, smaller highlights and a leftward glance give the courier a tired, deadpan adult expression.
+V6 lengthens the skull by 27.2% and narrows it by 16.1% from 4501967. The higher, smaller eyes leave longer cheeks and a defined jaw. Weary brows, heavy lids, a leftward glance and a cool stubble tint give the noseless face a tired expression. The fitted six-panel cap has a flatter crown. Shorter torso and legs preserve the overall height. Squarer shoulders, closer fingers and clearer workwear creases retain the stout silhouette.
 
-Measurements from the saved T-pose in Blender axes follow.
+Measurements use the saved T-pose in Blender axes. Eye sizes use the white meshes before lid occlusion.
 
-| T-pose measurement | Meters |
+| T-pose measurement | Value in meters unless noted |
 |---|---:|
-| Full X × Y × Z bounds including fingertips and visor | 1.710023 × 0.917159 × 1.350000 |
-| Polo at widest belly ring, excluding arms and satchel | 0.962159 |
-| Belly width using the v2 builder estimate (twice the maximum absolute X) | 0.963502 |
-| Mouth width x height (X x Z) | 0.057116 x 0.027337 |
-| Mean eye center above soles | 0.834225 |
-| Viewer-left / viewer-right eye centers | 0.838564 / 0.829885 |
+| Total height including button | 1.350000 |
+| Full X x Y x Z bounds including fingertips and visor | 1.738918 x 0.897328 x 1.350000 |
+| Widest horizontal polo belly ring | 0.961031 |
+| Polo overall X span excluding sleeves and bag | 0.964683 |
+| Head height from chin to skull, excluding cap | 0.778366 |
+| Head width | 0.736732 |
+| Head height / width (unitless) | 1.056512 |
+| Mouth width x height (X x Z) | 0.056983 x 0.027554 |
+| Mean eye center above soles | 0.924264 |
+| Viewer-left / viewer-right eye centers | 0.927627 / 0.920901 |
+| Eye width x height | 0.214764 x 0.146175 |
 
 The torso alone exceeds the earlier 0.78 m player width. Review camera and collider fit before gameplay integration.
 
@@ -23,14 +28,15 @@ The torso alone exceeds the earlier 0.78 m player width. Review camera and colli
 
 | SK_Char_Courier_ suffix | Triangles |
 |---|---:|
-| Body | 5,044 |
-| Eyes | 2,400 |
+| Body | 5,300 |
+| Eyes | 2,120 |
+| Brows | 280 |
 | Shirt | 3,158 |
 | Shorts | 768 |
-| Cap | 3,396 |
+| Cap | 3,108 |
 | Bag | 4,384 |
 | Shoes | 2,856 |
-| **Total** | **22,006** |
+| **Total** | **21,974** |
 
 Mostly quad rings with separate fitted pieces and hidden overlaps at clothing and limb joins. Test deformation and refine joint weights during rigging. Portrait and Reach are presentation selection groups. One shared UV atlas across all meshes passed Blender's UV overlap check. No textures were baked.
 
