@@ -56,22 +56,25 @@ namespace DeliveryGame.World
             Disc(p, p.Start, s.StartRadius, 5);
             foreach (var h in p.Houses)
             {
-                float radius = h.Size * .7072f + s.PadBlend;
+                float radius = h.Size * .7072f + 4;
                 int x0 = Mathf.Max(0, Mathf.FloorToInt((h.Center.x - radius) / cell)), x1 = Mathf.Min(n - 1, Mathf.CeilToInt((h.Center.x + radius) / cell));
                 int z0 = Mathf.Max(0, Mathf.FloorToInt((h.Center.z - radius) / cell)), z1 = Mathf.Min(n - 1, Mathf.CeilToInt((h.Center.z + radius) / cell));
                 for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
                 {
                     var point = new Vector3(x * cell, 0, z * cell);
-                    float d = LayoutGeometry.PadDistance(point, h);
+                    var local = Quaternion.Euler(0, -h.Yaw, 0) * (point - h.Center);
+                    // Keep the landing level through the last interpolated height sample.
+                    float landing = Mathf.Max(Mathf.Abs(local.x) - 1.8f, Mathf.Abs(local.z - 5) - 2.3f);
+                    float d = Mathf.Min(LayoutGeometry.PadDistance(point, h), Mathf.Max(0, landing));
                     float pad = h.Center.y;
                     if (h.Kind == HouseKind.Hobbit)
                     {
-                        var local = Quaternion.Euler(0, -h.Yaw, 0) * (point - h.Center);
-                        float rim = LayoutGeometry.Distance(point, h.Center);
-                        float back = LayoutGeometry.Smooth((2.5f - local.z) / 5);
-                        pad += 1.35f * back * (1 - LayoutGeometry.Smooth((rim - 3.2f) / 4.6f));
+                        const float scale = 1.35f;
+                        float rim = LayoutGeometry.Distance(point, h.Center) / scale;
+                        float back = LayoutGeometry.Smooth((1.35f - local.z / scale) / 4);
+                        pad += 1.35f * scale * back * (1 - LayoutGeometry.Smooth((rim - 3.2f) / 4.6f));
                     }
-                    p.Heights[z, x] = Mathf.Lerp(pad, p.Heights[z, x], LayoutGeometry.Smooth(d / s.PadBlend));
+                    p.Heights[z, x] = Mathf.Lerp(pad, p.Heights[z, x], LayoutGeometry.Smooth(d / 2.5f));
                 }
             }
             foreach (var line in p.Tracks)
@@ -86,7 +89,7 @@ namespace DeliveryGame.World
                 });
             foreach (var c in p.Crossings) ShapeCrossing(p, c);
         }
-        // Keep the solved routes and their interpolation neighbours at the surveyed heights.
+        // Apply relief before solving foot routes. Only physical features affect it.
         public static void AddRelief(LayoutPlan p)
         {
             var s = p.Settings;
@@ -97,11 +100,17 @@ namespace DeliveryGame.World
             {
                 var q = new Vector3(x * cell, 0, z * cell);
                 float clear = Mathf.Min(p.Edge(q) - s.BoundaryBand, LayoutGeometry.Distance(q, p.Start) - s.StartRadius);
-                foreach (var h in p.Houses) clear = Mathf.Min(clear, LayoutGeometry.Distance(q, h.Center) - h.Size * .71f);
+                float houseBlend = 1;
+                foreach (var h in p.Houses)
+                {
+                    if ((q - h.Center).sqrMagnitude > 900) continue;
+                    float landing = LayoutGeometry.Distance(q, h.Center + h.Forward * 5) - 2.6f;
+                    houseBlend = Mathf.Min(houseBlend, LayoutGeometry.Smooth(Mathf.Min(landing, LayoutGeometry.PadDistance(q,h)) / 7));
+                }
                 float knoll = LayoutPlan.Noise(q.x / 27, q.z / 27, (uint)p.Seed + 701);
                 float swell = LayoutPlan.Noise(q.x / 10, q.z / 10, (uint)p.Seed + 702);
                 float root = LayoutPlan.Noise(q.x / 4, q.z / 4, (uint)p.Seed + 703);
-                relief[z,x] = (2.25f * knoll + .55f * swell + .13f * root) * LayoutGeometry.Smooth(clear / 14);
+                relief[z,x] = (2.25f * knoll + .55f * swell + .13f * root) * houseBlend * LayoutGeometry.Smooth(clear / 14);
             }
             void Protect(LayoutPolyline line, float border)
             {
@@ -110,7 +119,6 @@ namespace DeliveryGame.World
                     relief[z,x] *= LayoutGeometry.Smooth((d - radius) / 14));
             }
             foreach (var line in p.Tracks) Protect(line, 2);
-            foreach (var line in p.Approaches) Protect(line, 2);
             foreach (var river in p.Rivers) Protect(river.Centerline, s.BankWidth + 5);
             for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) p.Heights[z,x] += relief[z,x];
         }
@@ -173,7 +181,6 @@ namespace DeliveryGame.World
                 });
             foreach (var t in p.Tracks) Stroke(p, t, t.Width / 2 + s.TrackShoulder, (x, z, d, y) => p.Masks[z * n + x] |= LayoutMask.Track);
             foreach (var t in p.Routes) Stroke(p, t, t.Width / 2, (x, z, d, y) => p.Masks[z * n + x] |= LayoutMask.VanRoute);
-            foreach (var t in p.Approaches) Stroke(p, t, t.Width / 2, (x, z, d, y) => p.Masks[z * n + x] |= LayoutMask.Approach);
         }
     }
 }

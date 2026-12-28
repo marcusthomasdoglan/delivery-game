@@ -32,45 +32,28 @@ namespace DeliveryGame.World
             result.Check("track length", length >= s.TrackLengthRange.x && length <= s.TrackLengthRange.y, F(length) + " m");
             result.Check("track width", width >= 2 && width <= 3, F(width) + " m");
             result.Check("track grade / cross-slope / sample bump", grade <= s.MaxGrade + .1f && cross <= s.TrackCrossSlope + .1f, $"{F(grade)} / {F(cross)} degrees, {F(step)} m second difference (2 m samples)");
-            int near = 0, quadrants = 0; var labels = new HashSet<string>(StringComparer.Ordinal); float spacing = float.MaxValue;
-            bool houseRules = true, noTrackInPad = true; var doorAngles = new List<string>();
+            int quadrants = 0; var labels = new HashSet<string>(StringComparer.Ordinal); float spacing = float.MaxValue;
+            bool houseRules = true, wild = d.Approaches.Count == 0;
             var orderedLabels = new List<string>();
             var expectedYaw = new LayoutRandom(d.Seed, 62); bool doorsIndependent = true;
             foreach (var h in d.HousePads)
             {
-                float dist = float.MaxValue; Vector3 closest = h.Center;
-                foreach (var t in d.Tracks) foreach (var point in t.Points)
-                { float current = LayoutGeometry.PadDistance(point, h); if (current < dist) { dist = current; closest = point; } }
-                if (dist <= s.TrackNearPadDistance) near++;
-                noTrackInPad &= dist >= s.TrackWidth / 2 + s.TrackShoulder;
+                foreach (var line in d.Tracks) wild &= LayoutGeometry.WildSite(h, line);
                 houseRules &= LayoutGeometry.Distance(h.Center, d.StartCenter) >= s.HouseStartDistance;
-                houseRules &= p.Edge(h.Center) >= s.BoundaryBand + s.HouseBoundaryMargin;
-                foreach (var river in d.Rivers) houseRules &= LayoutGeometry.Distance(h.Center, river.Centerline, out _) >= river.Centerline.Width / 2 + s.HouseWaterClearance;
+                houseRules &= p.Edge(h.Center) >= s.BoundaryBand + s.HouseBoundaryMargin + h.Size * .7072f;
+                foreach (var river in d.Rivers) houseRules &= LayoutGeometry.Distance(h.Center, river.Centerline, out _) >= river.Centerline.Width / 2 + s.HouseWaterClearance + h.Size * .7072f;
                 int quadrant = (h.Center.x >= s.MapSize.x / 2 ? 1 : 0) + (h.Center.z >= s.MapSize.y / 2 ? 2 : 0); quadrants |= 1 << quadrant;
                 labels.Add(h.Label);
                 orderedLabels.Add(h.Label);
                 doorsIndependent &= Mathf.Abs(Mathf.DeltaAngle(h.Yaw, expectedYaw.Range(0f, 360f))) < .001f;
-                float angle = Vector3.Angle(h.Forward, (closest - h.Center).normalized);
-                Vector3 nearestApproach;
-                LayoutGeometry.Distance(h.Center, d.Approaches, out nearestApproach);
-                doorAngles.Add(F(angle) + " / " + F(Vector3.Angle(h.Forward, (nearestApproach - h.Center).normalized)));
             }
             for (int i = 0; i < d.HousePads.Count; i++) for (int j = i + 1; j < d.HousePads.Count; j++) spacing = Mathf.Min(spacing, LayoutGeometry.Distance(d.HousePads[i].Center, d.HousePads[j].Center));
             int quadrantCount = 0; for (int i = 0; i < 4; i++) if ((quadrants & (1 << i)) != 0) quadrantCount++;
             result.Check("house distances / quadrants", houseRules && spacing >= s.HouseSpacing && (s.HouseCount < 5 || quadrantCount >= 3), $"min spacing {F(spacing)} m; quadrants {quadrantCount}");
             result.Check("labels", labels.Count == d.HousePads.Count && !labels.Contains("") && !labels.Contains(null), string.Join(", ", orderedLabels));
-            result.Check("houses near track / no pad intrusion", near >= 1 && near <= s.HouseCount / 2 && noTrackInPad, $"near={near}; pads clear={noTrackInPad}");
-            // Independence is guaranteed by a separate yaw stream. Report angles as diagnostics,
-            // without rejecting an individual chance alignment and biasing the distribution.
-            result.Check("door yaw independent stream", doorsIndependent, "degrees to nearest track / approach: " + string.Join(", ", doorAngles));
-            int deadEnds = 0, remote = 0; bool endsClear = true;
-            for (int i = 0; i < d.Tracks.Count; i++)
-            {
-                var end = d.Tracks[i].Points[d.Tracks[i].Points.Count - 1]; deadEnds++; float nearest = float.MaxValue;
-                foreach (var h in d.HousePads) { nearest = Mathf.Min(nearest, LayoutGeometry.Distance(end, h.Center)); endsClear &= LayoutGeometry.PadDistance(end, h) >= s.TrackEndPadDistance; }
-                if (nearest > s.DeadEndHouseDistance) remote++;
-            }
-            result.Check("dead ends", endsClear && remote * 3 >= deadEnds * 2, $"{deadEnds} ends, {remote} farther than {s.DeadEndHouseDistance} m from a house");
+            result.Check("track setbacks and dead-end direction", wild,
+                $"approaches={d.Approaches.Count}, minimum 25 m beyond footprint, terminal cone 15 degrees");
+            result.Check("door yaw independent stream", doorsIndependent, "matches seeded yaw stream 62");
             float routeGrade = 0, routeCross = 0; bool reachable = d.VanRoutes.Count == d.HousePads.Count;
             var grid = new RouteGrid(p);
             for (int i = 0; i < d.VanRoutes.Count; i++)
@@ -133,8 +116,13 @@ namespace DeliveryGame.World
             result.Check("monster sites", monsterValid && minMonsterSpacing >= s.MonsterSpacing, $"count={d.MonsterSpawns.Count}/{s.MonsterCount}, spacing={F(minMonsterSpacing)} m");
             bool paint = true; var terrainData = d.Terrain.terrainData; int resolution = terrainData.alphamapResolution; var alpha = terrainData.GetAlphamaps(0, 0, resolution, resolution);
             for (int z = 0; z < resolution; z++) for (int x = 0; x < resolution; x++)
-                if (alpha[z, x, 1] > .01f && (d.MaskAt(new Vector3(x / (float)(resolution - 1) * s.MapSize.x, 0, z / (float)(resolution - 1) * s.MapSize.y)) & (LayoutMask.Track | LayoutMask.Approach | LayoutMask.HousePad)) != LayoutMask.Track) paint = false;
-            result.Check("no off-track approach paint", paint, "nonzero track alpha must belong to track corridor mask");
+            {
+                if (alpha[z, x, 1] <= 0) continue;
+                var point = new Vector3(x / (float)(resolution - 1) * s.MapSize.x, 0, z / (float)(resolution - 1) * s.MapSize.y);
+                paint &= (d.MaskAt(point) & LayoutMask.Track) != 0;
+                foreach (var h in d.HousePads) paint &= LayoutGeometry.PadDistance(point, h) >= LayoutGeometry.WildMargin;
+            }
+            result.Check("track paint confined to distant tracks", paint, "no track alpha within 25 m of house footprints");
             bool ground = d.Terrain.GetComponent<TerrainCollider>() != null, bridgeColliders = true, houseColliders = true, foot = true;
             Transform root = d.Terrain.transform.parent;
             for (int i = 0; i < d.HousePads.Count; i++)

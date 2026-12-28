@@ -1,22 +1,21 @@
 Rainforest dressing, seed 1
-First generation 1821.0 ms
+First generation 2271.0 ms
 PASS seed: 1
 PASS houses: 6
 PASS track length: 615.46 m
 PASS track width: 2.50 m
 PASS track grade / cross-slope / sample bump: 10.50 / 1.42 degrees, 0.13 m second difference (2 m samples)
-PASS house distances / quadrants: min spacing 63.10 m; quadrants 4
+PASS house distances / quadrants: min spacing 63.37 m; quadrants 3
 PASS labels: Casa Azul, Casa Negra, Casa Roja, Casa Naranja, Casa Blanca, Casa Verde
-PASS houses near track / no pad intrusion: near=3; pads clear=True
-PASS door yaw independent stream: degrees to nearest track / approach: 26.99 / 0.18, 172.25 / 8.09, 76.05 / 0.09, 31.41 / 0.02, 134.81 / 0.21, 40.85 / 0.10
-PASS dead ends: 3 ends, 3 farther than 40 m from a house
-PASS foot routes: 6/6 routes; grade 23.20, cross-slope 18.84 degrees
+PASS track setbacks and dead-end direction: approaches=0, minimum 25 m beyond footprint, terminal cone 15 degrees
+PASS door yaw independent stream: matches seeded yaw stream 62
+PASS foot routes: 6/6 routes; grade 27.51, cross-slope 21.16 degrees
 PASS trail and route steps: max 0.13 m per 0.25 m
 PASS rivers: main 13.26 m, depth 1.54 m
 PASS crossings: bridges=1, fords=0, max ford water=0.00 m
 PASS spawn clearances: separation=10.00 m, flat 4 m radius=True, clearing-to-water=118.67 m
-PASS monster sites: count=12/12, spacing=20.06 m
-PASS no off-track approach paint: nonzero track alpha must belong to track corridor mask
+PASS monster sites: count=12/12, spacing=15.79 m
+PASS track paint confined to distant tracks: no track alpha within 25 m of house footprints
 PASS house 0 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=2
 PASS house 1 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=2
 PASS house 2 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=2
@@ -25,40 +24,53 @@ PASS house 4 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True
 PASS house 5 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
 PASS navigation colliders: terrain/ford=True, bridge=True, houses=True, foot=True
 PASS boundary walls: four enabled perimeter box colliders
-PASS generation budget: 1755.9 ms (includes runtime object construction)
-PASS repeat layout and dressing: b55d9ab4f9aa73e7/6505661C8F1D873F and b55d9ab4f9aa73e7/6505661C8F1D873F
-PASS forest across 64 tiles and four boundary bands: minimum trees=6, west=98, east=105, south=104, north=101
-PASS mean nearest trunk distance: overall=8.44 m, dark=7.88 m
-PASS river and forest accents: water plants=737, logs=202, bank logs=51, vines=1062
-PASS vegetation and rocks: trees=1172 plants=144771 rocks=4272
-PASS trails and approaches: intrusions=0, minimum crown height=8.40 m
-PASS pads, water and clearing: intrusions=0
-PASS whole house margin: intersections=0
-PASS dark zones: estimated overhead cover: area=36.1 %, dark=60.9 %, ordinary=38.2 %
+PASS generation budget: 2188.0 ms (includes runtime object construction)
+PASS repeat layout and dressing: 883603f93a684ba8/E967AF73BD27010E and 883603f93a684ba8/E967AF73BD27010E
+PASS forest across 64 tiles and four boundary bands: minimum trees=9, west=98, east=105, south=104, north=101
+PASS mean nearest trunk distance: overall=8.48 m, dark=7.80 m
+PASS dressed forest foot access: 6/6 drop-offs, 0.39 m courier radius
+PASS river and forest accents: water plants=737, logs=207, bank logs=51, vines=1092
+PASS vegetation and rocks: trees=1200 plants=148853 rocks=4351
+PASS house 0 / 25 m trail exclusion: track mask or clearing field samples=0
+PASS house 0 / nearby vegetation: within 1.65–8 m of walls: trunks=2, plants=307
+PASS house 1 / 25 m trail exclusion: track mask or clearing field samples=0
+PASS house 1 / nearby vegetation: within 1.65–8 m of walls: trunks=2, plants=293
+PASS house 2 / 25 m trail exclusion: track mask or clearing field samples=0
+PASS house 2 / nearby vegetation: within 1.65–8 m of walls: trunks=5, plants=434
+PASS house 3 / 25 m trail exclusion: track mask or clearing field samples=0
+PASS house 3 / nearby vegetation: within 1.65–8 m of walls: trunks=2, plants=357
+PASS house 4 / 25 m trail exclusion: track mask or clearing field samples=0
+PASS house 4 / nearby vegetation: within 1.65–8 m of walls: trunks=3, plants=418
+PASS house 5 / 25 m trail exclusion: track mask or clearing field samples=0
+PASS house 5 / nearby vegetation: within 1.65–8 m of walls: trunks=4, plants=370
+PASS track clearance: intrusions=0, minimum crown height=8.40 m
+PASS water and start clearing: intrusions=0
+PASS house walls and delivery pockets: intersections=0
+PASS dark zones: estimated overhead cover: area=36.1 %, dark=63.9 %, ordinary=39.3 %
 PASS clearing sightlines at 1.02 m: visible=0/120
 PASS no plant colliders: unexpected dressing colliders=0
 PASS five ground layers: 5
-PASS trunk colliders: capsules=1172
+PASS trunk colliders: capsules=1200
 PASS fog: density=0.034
-PASS TL_RainforestLeafLitterPlaceholder: weighted pixels=149296
-PASS TL_RainforestDirtPathPlaceholder: weighted pixels=738
-PASS TL_RainforestMudPlaceholder: weighted pixels=99740
+PASS TL_RainforestLeafLitterPlaceholder: weighted pixels=149753
+PASS TL_RainforestDirtPathPlaceholder: weighted pixels=754
+PASS TL_RainforestMudPlaceholder: weighted pixels=99266
 PASS TL_RiverbankMudPlaceholder: weighted pixels=1849
 PASS TL_RiverbedPlaceholder: weighted pixels=10523
 PASS house 0 Treehouse / grounding: PF_House_Treehouse_A base gap -0.22 m, stair gap -0.22 m
 PASS house 1 Treehouse / grounding: PF_House_Treehouse_B base gap -0.58 m, stair gap -0.06 m
 PASS house 2 Treehouse / grounding: PF_House_Treehouse_A base gap -0.22 m, stair gap -0.22 m
-PASS house 3 Hobbit / grounding: PF_House_Hobbit_A base gap -1.64 m
-PASS house 4 Hobbit / grounding: PF_House_Hobbit_B base gap -1.60 m
-PASS house 5 Hobbit / grounding: PF_House_Hobbit_A base gap -1.65 m
+PASS house 3 Hobbit / grounding: PF_House_Hobbit_A base gap -1.92 m
+PASS house 4 Hobbit / grounding: PF_House_Hobbit_B base gap -1.77 m
+PASS house 5 Hobbit / grounding: PF_House_Hobbit_A base gap -1.93 m
 PASS six houses / balanced mix: hobbit=3, treehouse=3
 Docs/Terrain/dressing-topdown-seed1.png at (200.00, 500.00, 200.00)
 Docs/Terrain/dressing-aerial-seed1.png at (200.00, 430.00, -150.00)
 Docs/Terrain/dressing-eye-clearing-seed1.png at (316.38, 10.28, 82.94)
-Docs/Terrain/dressing-eye-trail-seed1.png at (172.63, 13.53, 110.58)
+Docs/Terrain/dressing-eye-trail-seed1.png at (346.07, 11.48, 290.57)
 Docs/Terrain/dressing-eye-darkzone-seed1.png at (349.54, 11.97, 174.94)
-Docs/Terrain/dressing-eye-house-seed1.png at (147.21, 12.39, 160.99)
-Docs/Terrain/dressing-eye-hobbit-seed1.png at (149.29, 10.00, 267.25)
-Docs/Terrain/dressing-eye-treehouse-seed1.png at (259.80, 10.44, 188.79)
-Docs/Terrain/dressing-eye-river-seed1.png at (199.78, 9.95, 235.85)
+Docs/Terrain/dressing-eye-house-seed1.png at (336.96, 11.53, 284.16)
+Docs/Terrain/dressing-eye-hobbit-seed1.png at (129.12, 10.87, 321.86)
+Docs/Terrain/dressing-eye-treehouse-seed1.png at (54.12, 12.80, 65.57)
+Docs/Terrain/dressing-eye-river-seed1.png at (251.75, 10.00, 211.58)
 OVERALL PASS

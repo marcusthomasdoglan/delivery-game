@@ -31,17 +31,10 @@ namespace DeliveryGame.World.EditorTools
         }
         public static void Summary(RainforestMapGenerator g)
         {
-            if (g.LayoutData == null) return; var d = g.LayoutData; float length = 0; int near = 0;
+            if (g.LayoutData == null) return; var d = g.LayoutData; float length = 0;
             foreach (var t in d.Tracks) for (int i = 1; i < t.Points.Count; i++) length += Vector3.Distance(t.Points[i - 1], t.Points[i]);
-            foreach (var h in d.HousePads)
-            {
-                float distance = float.MaxValue;
-                foreach (var t in d.Tracks) foreach (var point in t.Points)
-                { var q = Quaternion.Inverse(Quaternion.Euler(0, h.Yaw, 0)) * (point - h.Center); distance = Mathf.Min(distance, new Vector2(Mathf.Max(0, Mathf.Abs(q.x) - h.Size / 2), Mathf.Max(0, Mathf.Abs(q.z) - h.Size / 2)).magnitude); }
-                if (distance <= g.Settings.TrackNearPadDistance) near++;
-            }
             EditorGUILayout.SelectableLabel("Hash: " + g.LayoutHash, GUILayout.Height(20));
-            EditorGUILayout.LabelField($"Houses {d.HousePads.Count}; near track {near}; monsters {d.MonsterSpawns.Count}");
+            EditorGUILayout.LabelField($"Houses {d.HousePads.Count}; monsters {d.MonsterSpawns.Count}");
             EditorGUILayout.LabelField($"Rivers {d.Rivers.Count}; crossings {d.Crossings.Count}; dead ends {d.Tracks.Count}");
             EditorGUILayout.LabelField($"Track {length:F1} m; generation {g.LastGenerationMilliseconds:F1} ms");
         }
@@ -59,7 +52,7 @@ namespace DeliveryGame.World.EditorTools
                         Handles.DrawLine(a, b); Handles.DrawLine(a + side, b + side); Handles.DrawLine(a - side, b - side);
                     }
             }
-            Lines(d.Tracks, new Color(.8f, .6f, .2f)); Lines(d.VanRoutes, Color.yellow); Lines(d.Approaches, Color.green);
+            Lines(d.Tracks, new Color(.8f, .6f, .2f)); Lines(d.VanRoutes, Color.yellow);
             foreach (var river in d.Rivers) Lines(new[] { river.Centerline }, Color.cyan);
             foreach (var h in d.HousePads)
             {

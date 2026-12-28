@@ -26,7 +26,7 @@ Transform:
   m_GameObject: {fileID: 512316804427925441}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.9, z: 3.34}
+  m_LocalPosition: {x: 0, y: 2.565, z: 4.509}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -44,7 +44,7 @@ Light:
   m_Type: 2
   m_Color: {r: 0.8156863, g: 0.6039216, b: 0.27058825, a: 1}
   m_Intensity: 3
-  m_Range: 9
+  m_Range: 12.150001
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -122,7 +122,7 @@ Transform:
   m_GameObject: {fileID: 2398145241834921519}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.15, y: 1.55, z: 2.59}
+  m_LocalPosition: {x: 1.5525, y: 2.0925, z: 3.4965}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -153,8 +153,8 @@ Transform:
   m_GameObject: {fileID: 6051094577707114378}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0.00000050067877, y: -0.38999948, z: -0}
-  m_LocalScale: {x: 8.399996, y: 8.399996, z: 8.399996}
+  m_LocalPosition: {x: 0.00000067591634, y: -0.52649933, z: -0}
+  m_LocalScale: {x: 11.339994, y: 11.339994, z: 11.339994}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1571164459141081577}
@@ -185,7 +185,7 @@ Transform:
   m_GameObject: {fileID: 8378256822682017429}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 3.84}
+  m_LocalPosition: {x: 0, y: 0, z: 4.659}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -246,8 +246,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 7.4, y: 3.6, z: 5.34}
-  m_Center: {x: 0, y: 1.8, z: -0.33000004}
+  m_Size: {x: 9.990001, y: 4.86, z: 7.209}
+  m_Center: {x: 0, y: 2.43, z: -0.44550014}
 --- !u!1001 &1317123383660367362
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -70,38 +70,19 @@ namespace DeliveryGame.World
                 }
                 Houses.Clear(); Routes.Clear(); Approaches.Clear();
                 if (!PlanHouses()) continue;
-                ShapeTerrain(); grid = new RouteGrid(this); connected = true;
+                ShapeTerrain(); TerrainShaper.AddRelief(this); grid = new RouteGrid(this); connected = true;
                 for (int i = 0; i < Houses.Count; i++)
                 {
                     Vector3 end = Houses[i].Parking;
-                    LayoutGeometry.Distance(end, Tracks, out Vector3 track);
-                    var approach = grid.Find(track, end, i);
-                    if (approach == null) { connected = false; break; }
-                    Approaches.Add(new LayoutPolyline(approach, Settings.RouteWidth));
-                    var route = TrackPrefix(track); route.AddRange(approach);
+                    var route = grid.Find(Start, end, i);
+                    if (route == null) { connected = false; break; }
                     Routes.Add(new LayoutPolyline(route, Settings.RouteWidth));
                 }
                 if (connected) break;
                 Warnings.Add($"Seed {Seed}: route trial {attempt + 1} rejected; retrying house sites with the house stage stream.");
             }
             if (!connected) throw new InvalidOperationException($"Seed {Seed}: no valid connected layout for these settings, including simplified fallback.");
-            TerrainShaper.AddRelief(this);
             BuildMasks(); PlanMonsters(grid);
-        }
-        private List<Vector3> TrackPrefix(Vector3 destination)
-        {
-            int selected = 0; float best = float.MaxValue;
-            for (int i = 0; i < Tracks.Count; i++) { float d = LayoutGeometry.Distance(destination, Tracks[i], out _); if (d < best) { best = d; selected = i; } }
-            var result = new List<Vector3>();
-            void Append(LayoutPolyline line, Vector3 end)
-            {
-                float nearest = float.MaxValue; int segment = 1;
-                for (int i = 1; i < line.Points.Count; i++) { float d = LayoutGeometry.SegmentDistance(end, line.Points[i - 1], line.Points[i], out _); if (d < nearest) { nearest = d; segment = i; } }
-                for (int i = 0; i < segment; i++) { var q = line.Points[i]; q.y = Surface(q); result.Add(q); }
-                end.y = Surface(end); result.Add(end);
-            }
-            if (selected != 0) Append(Tracks[0], Tracks[selected].Points[0]);
-            Append(Tracks[selected], destination); return result;
         }
         private void CheckSettings()
         {
@@ -227,9 +208,10 @@ namespace DeliveryGame.World
                     var point = Orient(r.Range(55f, 345f), r.Range(55f, 345f));
                     int quadrant = 1 << ((point.x >= 200 ? 1 : 0) + (point.z >= 200 ? 2 : 0));
                     if (i < 3 && (quadrants & quadrant) != 0) continue;
-                    var h = new HousePad(Ground(point), yaw, Settings.HousePadSize, slot, labels[i]) { Kind = kinds[i] };
-                    bool near = i % 2 == 0 && i + 1 < kinds.Length;
-                    if (!ValidHouse(h, near)) continue;
+                    float size = kinds[i] == HouseKind.Hobbit ? 11.34f :
+                        kinds[i] == HouseKind.Treehouse ? (slot == 0 ? 8.6f : 8.9f) : Settings.HousePadSize;
+                    var h = new HousePad(Ground(point), yaw, size, slot, labels[i]) { Kind = kinds[i] };
+                    if (!ValidHouse(h)) continue;
                     Houses.Add(h);
                     quadrants |= quadrant;
                     break;
@@ -238,7 +220,7 @@ namespace DeliveryGame.World
             }
             return true;
         }
-        private bool ValidHouse(HousePad h, bool near)
+        private bool ValidHouse(HousePad h)
         {
             Vector3 p = h.Center;
             if (LayoutGeometry.Distance(p, Start) < Settings.HouseStartDistance || Edge(p) < Settings.BoundaryBand + Settings.HouseBoundaryMargin + h.Size * .7072f) return false;
@@ -250,10 +232,8 @@ namespace DeliveryGame.World
                 float reserve = h.Size * .7072f + Settings.PadBlend;
                 if (Mathf.Abs(q.x) < crossing.Width / 2 + 5 + reserve && Mathf.Abs(q.z) < crossing.Length / 2 + 30 + reserve) return false;
             }
-            float track = float.MaxValue;
-            foreach (var line in Tracks) foreach (var t in line.Points) track = Mathf.Min(track, LayoutGeometry.PadDistance(t, h));
-            if (near != (track <= Settings.TrackNearPadDistance) || track < Settings.TrackWidth / 2 + Settings.TrackShoulder) return false;
-            foreach (var line in Tracks) if (LayoutGeometry.PadDistance(line.Points[line.Points.Count - 1], h) < Settings.DeadEndHouseDistance) return false;
+            foreach (var line in Tracks)
+                if (!LayoutGeometry.WildSite(h, line)) return false;
             float dx = (BaseHeight(p + Vector3.right) - BaseHeight(p - Vector3.right)) / 2;
             float dz = (BaseHeight(p + Vector3.forward) - BaseHeight(p - Vector3.forward)) / 2;
             return Mathf.Atan(new Vector2(dx, dz).magnitude) * Mathf.Rad2Deg <= Settings.HouseMaxOriginalSlope;

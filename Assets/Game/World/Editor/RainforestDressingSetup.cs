@@ -74,8 +74,8 @@ namespace DeliveryGame.World.EditorTools
             serialized.ApplyModifiedPropertiesWithoutUndo();
             settings.HouseCount = 6;
             settings.HobbitHousePrefabs = new[] {
-                HousePrefab(settings, "Hobbit_A", "hobbit_a", 8.4f, .39f, 2.34f, false),
-                HousePrefab(settings, "Hobbit_B", "hobbit_b", 8.4f, .36f, 2.01f, false)
+                HousePrefab(settings, "Hobbit_A", "hobbit_a", 11.34f, .39f * 1.35f, 2.34f * 1.35f, false),
+                HousePrefab(settings, "Hobbit_B", "hobbit_b", 11.34f, .36f * 1.35f, 2.01f * 1.35f, false)
             };
             settings.TreehousePrefabs = new[] {
                 HousePrefab(settings, "Treehouse_A", "treehouse_elaborate_a", 8.6f, .22f, 3.32f, true),
@@ -180,20 +180,21 @@ namespace DeliveryGame.World.EditorTools
                     box.center = new Vector3(0, height/2, (front+rear)/2);
                     box.size = new Vector3(width, height, front-rear);
                 }
+                float scale = elevated ? 1f : 1.35f;
                 if (elevated)
                 {
                     Solid(4.6f, -3.3f, 1.2f, 5.8f);
                     Solid(1.45f, 1, entrance, 2.2f);
                 }
-                else Solid(7.4f, -3, entrance, 3.6f);
+                else Solid(7.4f * scale, -3 * scale, entrance, 3.6f * scale);
                 RainforestPlaceholders.Marker("DeliveryPoint", root.transform, Vector3.forward * (entrance + 1.5f));
-                RainforestPlaceholders.Marker("HouseSign", root.transform, new Vector3(1.15f, 1.55f, entrance+.25f));
+                RainforestPlaceholders.Marker("HouseSign", root.transform, new Vector3(1.15f * scale, 1.55f * scale, entrance+.25f * scale));
                 var lamp = RainforestPlaceholders.Marker("DoorGlow", root.transform,
-                    new Vector3(0, 1.9f, entrance+1)).gameObject.AddComponent<Light>();
+                    new Vector3(0, 1.9f * scale, entrance+scale)).gameObject.AddComponent<Light>();
                 lamp.type = LightType.Point;
                 lamp.color = settings.DoorGlow;
                 lamp.intensity = 3;
-                lamp.range = 9;
+                lamp.range = 9 * scale;
                 lamp.shadows = LightShadows.None;
                 string output = dir + root.name + ".prefab";
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, output);
@@ -324,6 +325,17 @@ namespace DeliveryGame.World.EditorTools
                 else camera.Render();
                 RenderTexture.active = target;
                 image.ReadPixels(new Rect(0,0,1920,1080),0,0);
+                if (name == "topdown")
+                {
+                    var pixels = image.GetPixels32();
+                    for (int i = 0; i < pixels.Length; i++)
+                    {
+                        var c = pixels[i];
+                        byte Lift(byte value) => (byte)Mathf.RoundToInt(255 * Mathf.Pow(value / 255f, .68f));
+                        pixels[i] = new Color32(Lift(c.r), Lift(c.g), Lift(c.b), 255);
+                    }
+                    image.SetPixels32(pixels);
+                }
                 image.Apply();
                 File.WriteAllBytes(Shot(name),image.EncodeToPNG());
                 report.AppendLine(Shot(name) + " at " + point);
@@ -339,11 +351,16 @@ namespace DeliveryGame.World.EditorTools
                 View("aerial",new Vector3(200,430,-150),new Vector3(0,-415,350),true);
                 camera.orthographic = false;
                 var path = d.Tracks[0].Points;
-                int k = path.Count/2;
                 View("eye-clearing",d.PlayerSpawn.position,path[10]-d.PlayerSpawn.position);
-                Vector3 trailEye = path[k], trailLook = path[k+4]-path[k];
-                forest.PreviewView(false,ref trailEye,ref trailLook);
-                View("eye-trail",trailEye,trailLook);
+                var nearby = d.HousePads[0];
+                void Front(string name, HousePad pad, float distance, float pitch)
+                {
+                    var eye = forest.PreviewFront(pad,distance);
+                    var look = pad.Center-eye;
+                    look.y = 0;
+                    View(name,eye,look.normalized+Vector3.up*pitch);
+                }
+                Front("eye-trail",nearby,20,0);
                 View("eye-darkzone",forest.DarkView,forest.DarkDirection);
                 var h = d.HousePads[0];
                 View("eye-house",h.Center+h.Forward*10,-h.Forward+Vector3.up*.13f);
@@ -354,11 +371,11 @@ namespace DeliveryGame.World.EditorTools
                     if (pad.Kind == HouseKind.Treehouse && (tree == null || pad.SlotIndex == 0)) tree = pad;
                 }
                 if (burrow != null)
-                    View("eye-hobbit",burrow.Center+burrow.Forward*7,-burrow.Forward+Vector3.up*.18f);
+                    Front("eye-hobbit",burrow,14,.18f);
                 if (tree != null)
                 {
                     camera.fieldOfView = 87;
-                    View("eye-treehouse",tree.Center+tree.Forward*7,-tree.Forward+Vector3.up*.38f);
+                    Front("eye-treehouse",tree,12,.3f);
                     camera.fieldOfView = 67;
                 }
                 var river = d.Rivers[0].Centerline;

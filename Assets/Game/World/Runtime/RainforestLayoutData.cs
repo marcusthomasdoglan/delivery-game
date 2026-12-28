@@ -42,7 +42,7 @@ namespace DeliveryGame.World
         internal HousePad(Vector3 center, float yaw, float size, int slot, string label)
         { Center = center; Yaw = yaw; Size = size; SlotIndex = slot; Label = label; }
         public Vector3 Forward => Quaternion.Euler(0, Yaw, 0) * Vector3.forward;
-        public Vector3 Parking => Center + Forward * (Size / 2 + .5f);
+        public Vector3 Parking => Center + Forward * (Size / 2 + 2f);
     }
     public sealed class CrossingLayout
     {

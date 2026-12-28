@@ -32,6 +32,21 @@ namespace DeliveryGame.World
             }
             return best;
         }
+        public const float WildMargin = 25;
+        public static bool WildSite(HousePad h, LayoutPolyline line)
+        {
+            // Allow for shoulders, raster rounding and foliage overhanging the track.
+            float radius = h.Size * .7072f;
+            if (Distance(h.Center, line, out _) < radius + WildMargin + line.Width / 2 + 9) return false;
+            var points = line.Points;
+            var end = points[points.Count - 1];
+            var direction = end - points[points.Count - 2];
+            var offset = h.Center - end;
+            direction.y = offset.y = 0;
+            return Vector3.Angle(direction, offset) > 15 &&
+                SegmentDistance(h.Center, end, end + direction.normalized * 600, out _) > radius;
+        }
+
         public static float PadDistance(Vector3 p, HousePad h)
         {
             Vector3 q = Quaternion.Inverse(Quaternion.Euler(0, h.Yaw, 0)) * (p - h.Center);

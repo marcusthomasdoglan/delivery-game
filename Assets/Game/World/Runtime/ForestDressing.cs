@@ -55,19 +55,18 @@ namespace DeliveryGame.World
             {
                 var h = data.HousePads[i];
                 Transform house = root.Find("House_" + i);
-                var bounds = new Bounds(h.Center, Vector3.zero);
-                bounds.Encapsulate(h.DropOff.position);
+                var bounds = new Bounds(Vector3.zero, Vector3.zero);
+                var toHouse = house.worldToLocalMatrix;
                 foreach (var mesh in house.GetComponentsInChildren<Renderer>())
-                    bounds.Encapsulate(GeometryUtility.CalculateBounds(BoxCorners(mesh.localBounds),mesh.transform.localToWorldMatrix));
+                    bounds.Encapsulate(GeometryUtility.CalculateBounds(BoxCorners(mesh.localBounds),toHouse * mesh.transform.localToWorldMatrix));
                 foreach (var collider in house.GetComponentsInChildren<Collider>())
                 {
                     if (!collider.enabled) continue;
                     if (collider is BoxCollider box)
                         bounds.Encapsulate(GeometryUtility.CalculateBounds(BoxCorners(new Bounds(box.center,box.size)),
-                            box.transform.localToWorldMatrix));
-                    else bounds.Encapsulate(collider.bounds);
+                            toHouse * box.transform.localToWorldMatrix));
+                    else bounds.Encapsulate(GeometryUtility.CalculateBounds(BoxCorners(collider.bounds),toHouse));
                 }
-                bounds.Expand(4);
                 houses.Add(bounds);
                 if (house.GetComponentInChildren<Light>() != null) continue;
                 var lamp = new GameObject("Door glow").AddComponent<Light>();
@@ -87,6 +86,21 @@ namespace DeliveryGame.World
             BuildFields();
             Paint();
             Scatter(0, 4800, 102);
+            // Retry sparse edges at normal spacing, without carving a viewing lane.
+            var edgeRng = new LayoutRandom(data.Seed,111);
+            for (int i = 0; i < houses.Count; i++)
+            {
+                int count = 0;
+                foreach (var tree in trees)
+                    if (WallDistance(i,tree.Point,out _) <= 8) count++;
+                for (int k = 0; count < 2 && k < 120; k++)
+                {
+                    var p = data.HousePads[i].Center + new Vector3(edgeRng.Range(-14f,14f),0,edgeRng.Range(-14f,14f));
+                    if (WallDistance(i,p,out _) > 8) continue;
+                    if (TryPlace(new Placement { Id=edgeRng.Range(0,3), Point=p, Scale=edgeRng.Range(.91f,1.13f),
+                        Yaw=edgeRng.Unit()*360 }, Mathf.Lerp(8.2f,6.3f,Zone(p)))) count++;
+                }
+            }
             ScreenHouses(true);
             Scatter(1, 38500, 103);
             Scatter(2, 83000, 104);
@@ -221,7 +235,6 @@ namespace DeliveryGame.World
                 }
             }
             foreach (var t in data.Tracks) Stroke(t,trail);
-            foreach (var t in data.Approaches) Stroke(t,trail);
             foreach (var r in data.Rivers) Stroke(r.Centerline,water);
         }
         private float Zone(Vector3 p)
@@ -372,12 +385,28 @@ namespace DeliveryGame.World
             }
         }
 
-        private bool HouseClear(Vector3 p,float radius)
+        private const float WallMargin = 1.65f;
+        private float WallDistance(int i, Vector3 p, out Vector3 local)
         {
-            foreach (var b in houses)
+            var h = data.HousePads[i];
+            local = Quaternion.Euler(0,-h.Yaw,0) * (p-h.Center);
+            local.y = houses[i].center.y;
+            return Mathf.Sqrt(houses[i].SqrDistance(local));
+        }
+
+        private bool HouseClear(Vector3 p, int id, float scale, float radius)
+        {
+            bool solid = id < 3 || id == 7 || id == 8 || id == 11;
+            // Crowns can overhang the margin. Reserve the trunk itself at ground level.
+            float reach = id < 3 ? kit[id].Trunk.extents.x * scale : radius;
+            for (int i = 0; i < houses.Count; i++)
             {
-                p.y = b.center.y;
-                if (b.SqrDistance(p) <= radius*radius) return false;
+                var h = data.HousePads[i];
+                if (LayoutGeometry.Distance(p,h.Center) > 15 + radius) continue;
+                float gap = WallDistance(i,p,out var local);
+                if (gap <= reach + (solid ? WallMargin : 0)) return false;
+                float drop = Vector3.Dot(h.DropOff.position-h.Center,h.Forward);
+                if (Mathf.Abs(local.x) < 1.35f + reach && Mathf.Abs(local.z-drop) < 1.5f + reach) return false;
             }
             return true;
         }
@@ -397,17 +426,11 @@ namespace DeliveryGame.World
             if (p.x<0 || p.z<0 || p.x>data.MapSize.x || p.z>data.MapSize.y) return false;
             bool aquatic = item.Shore && (id==10 || id==11);
             float margin = foot + cell*.71f;
-            if ((data.MaskAt(x,z) & (LayoutMask.Start|LayoutMask.HousePad)) != 0 ||
+            if ((data.MaskAt(x,z) & LayoutMask.Start) != 0 ||
                 trail[z,x] < margin || (!aquatic && (data.MaskAt(x,z)&LayoutMask.Water)!=0) ||
                 (!item.Shore && water[z,x] < margin) ||
                 LayoutGeometry.Distance(p,data.StartCenter) < data.StartRadius+radius ||
-                !HouseClear(p,radius)) return false;
-            foreach (var h in data.HousePads)
-            {
-                float gap = LayoutGeometry.PadDistance(p,h);
-                if (gap <= foot) return false;
-                if ((id == 5 || id == 6) && gap < 4) item.Scale = Mathf.Min(item.Scale,.7f/model.Height);
-            }
+                !HouseClear(p,id,item.Scale,radius)) return false;
             foreach (var c in data.Crossings)
             {
                 var q = Quaternion.Inverse(c.Rotation)*(p-c.Center);
@@ -479,8 +502,9 @@ namespace DeliveryGame.World
                 var eye = j == -2 ? data.PlayerSpawn.position : data.StartCenter;
                 if (j >= 0) eye += Quaternion.Euler(0,j*45,0)*Vector3.forward*(data.StartRadius-1);
                 eye.y = Ground(eye)+1.02f;
-                var roof = houses[i].center;
-                roof.y = houses[i].max.y-2;
+                var pad = data.HousePads[i];
+                var roof = pad.Center + Quaternion.Euler(0,pad.Yaw,0)*houses[i].center;
+                roof.y = pad.Center.y + houses[i].max.y;
                 foreach (var target in new[] { data.HousePads[i].DropOff.position+Vector3.up,roof })
                 {
                     bool hidden = false;
@@ -525,6 +549,32 @@ namespace DeliveryGame.World
         }
 
 #if UNITY_EDITOR
+        public Vector3 PreviewFront(HousePad pad, float distance)
+        {
+            Vector3 best = pad.Center + pad.Forward * distance;
+            float lowest = float.MaxValue;
+            for (int i = -6; i <= 6; i++)
+            {
+                var eye = pad.Center + Quaternion.Euler(0,i*5,0)*pad.Forward*distance;
+                eye.y = Ground(eye)+1.02f;
+                float score = Mathf.Abs(i)*.1f;
+                foreach (var item in placements)
+                {
+                    if (LayoutGeometry.Distance(item.Point,eye) > distance+3) continue;
+                    var model = kit[item.Id];
+                    var door = pad.DropOff.position + Vector3.up;
+                    float gap = LayoutGeometry.SegmentDistance(item.Point,eye,door,out float t);
+                    float radius = item.Id < 3 ? model.Trunk.extents.x : model.Foot;
+                    if (gap < radius*item.Scale+.3f && item.Point.y+model.Height*item.Scale > Mathf.Lerp(eye.y,door.y,t)-.25f)
+                        score += 1 + (1-t)*2;
+                }
+                if (score >= lowest) continue;
+                lowest = score;
+                best = eye;
+            }
+            return best;
+        }
+
         // Select from the actual generated population without moving any props.
         // Favor a readable foreground, a low midground and distant palm crowns.
         public void PreviewView(bool bank, ref Vector3 eye, ref Vector3 direction)
@@ -624,12 +674,75 @@ namespace DeliveryGame.World
                 $"minimum trees={minimum}, west={regions[64]}, east={regions[65]}, south={regions[66]}, north={regions[67]}");
             float mean = nearestSum/Mathf.Max(1,trees.Count);
             float darkMean = darkSum/Mathf.Max(1,darkCount);
-            result.Check("mean nearest trunk distance",mean >= 8 && mean <= 12 && darkMean >= 6 && darkMean <= 9,
+            result.Check("mean nearest trunk distance",mean >= 8 && mean <= 8.5f && darkMean >= 6 && darkMean <= 9,
                 $"overall={mean:F2} m, dark={darkMean:F2} m");
+        }
+
+        // Independent flood over the dressed terrain. No trail or route information.
+        private void ValidateWalk(RainforestValidationResult result)
+        {
+            Physics.SyncTransforms();
+            var blocked = new bool[n*n];
+            var heights = new float[n*n];
+            int Index(Vector3 p) => Mathf.RoundToInt(p.z/cell)*n + Mathf.RoundToInt(p.x/cell);
+            void Block(Collider collider)
+            {
+                if (!collider.enabled || collider.isTrigger) return;
+                var b = collider.bounds;
+                b.Expand(new Vector3(.78f,0,.78f));
+                for (int z = Mathf.Max(0,Mathf.CeilToInt(b.min.z/cell)); z <= Mathf.Min(n-1,Mathf.FloorToInt(b.max.z/cell)); z++)
+                for (int x = Mathf.Max(0,Mathf.CeilToInt(b.min.x/cell)); x <= Mathf.Min(n-1,Mathf.FloorToInt(b.max.x/cell)); x++)
+                {
+                    var point = new Vector3(x*cell,b.center.y,z*cell);
+                    if (LayoutGeometry.Distance(point,collider.ClosestPoint(point)) <= .39f) blocked[z*n+x] = true;
+                }
+            }
+            foreach (var c in Renderer.GetComponentsInChildren<Collider>()) Block(c);
+            for (int i = 0; i < houses.Count; i++)
+                foreach (var c in data.Terrain.transform.parent.Find("House_"+i).GetComponentsInChildren<Collider>()) Block(c);
+            for (int z = 0; z < n; z++) for (int x = 0; x < n; x++)
+            {
+                var p = new Vector3(x*cell,0,z*cell);
+                heights[z*n+x] = owner.Plan.Surface(p);
+                var mask = data.MaskAt(x,z);
+                if ((mask & LayoutMask.Boundary) != 0) blocked[z*n+x] = true;
+                if ((mask & LayoutMask.Water) == 0) continue;
+                bool crossing = false;
+                foreach (var c in data.Crossings)
+                {
+                    var local = Quaternion.Inverse(c.Rotation)*(p-c.Center);
+                    crossing |= Mathf.Abs(local.x) <= c.Width/2-.39f && Mathf.Abs(local.z) <= c.Length/2;
+                }
+                if (!crossing) blocked[z*n+x] = true;
+            }
+            var seen = new bool[n*n];
+            var queue = new Queue<int>();
+            int start = Index(data.PlayerSpawn.position);
+            if (!blocked[start]) { queue.Enqueue(start); seen[start] = true; }
+            float rise = cell*Mathf.Tan(s.MaxGrade*Mathf.Deg2Rad);
+            int[] offsets = { -1, 1, -n, n };
+            while (queue.Count > 0)
+            {
+                int current = queue.Dequeue();
+                foreach (int offset in offsets)
+                {
+                    int next = current+offset;
+                    if (next < 0 || next >= seen.Length || seen[next] || blocked[next]) continue;
+                    if (Mathf.Abs(heights[next]-heights[current]) > rise) continue;
+                    seen[next] = true;
+                    queue.Enqueue(next);
+                }
+            }
+            int reached = 0;
+            foreach (var h in data.HousePads) if (seen[Index(h.DropOff.position)]) reached++;
+            result.Check("dressed forest foot access", reached == data.HousePads.Count,
+                $"{reached}/{data.HousePads.Count} drop-offs, 0.39 m courier radius");
         }
 
         public void Validate(RainforestValidationResult result)
         {
+            var trunks = new int[houses.Count];
+            var foliage = new int[houses.Count];
             int dark = 0, samples = 0, plants = 0, rocks = 0, collisions = 0, incursions = 0, blocked = 0;
             int reeds=0, logs=0, wetLogs=0, vines=0;
             float dense = 0, normal = 0, minHead = float.MaxValue;
@@ -671,15 +784,22 @@ namespace DeliveryGame.World
                 if (id==12) vines++;
                 if (id >= 7 && id<=9) rocks++;
                 else if (id >= 3 && id!=11) plants++;
-                if (!HouseClear(p,radius)) collisions++;
+                if (!HouseClear(p,id,item.Scale,radius)) collisions++;
+                for (int i = 0; i < houses.Count; i++)
+                {
+                    if (LayoutGeometry.Distance(p,data.HousePads[i].Center) > 20) continue;
+                    float gap = WallDistance(i,p,out _);
+                    if (gap < WallMargin || gap > 8) continue;
+                    if (id < 3) trunks[i]++;
+                    else if (id <= 6) foliage[i]++;
+                }
                 bool aquatic = item.Shore && (id==10 || id==11);
                 if ((!aquatic && (data.MaskAt(p)&LayoutMask.Water)!=0) ||
-                    (data.MaskAt(p)&(LayoutMask.Start|LayoutMask.HousePad)) != 0 ||
+                    (data.MaskAt(p)&LayoutMask.Start) != 0 ||
                     LayoutGeometry.Distance(p,data.StartCenter) < data.StartRadius+radius) incursions++;
                 int x = Mathf.RoundToInt(p.x/cell), z = Mathf.RoundToInt(p.z/cell);
                 if (trail[z,x] > radius+cell) continue;
-                foreach (var lines in new[] { data.Tracks,data.Approaches })
-                foreach (var line in lines)
+                foreach (var line in data.Tracks)
                 {
                     float gap = LayoutGeometry.Distance(p,line,out var q)-line.Width/2;
                     if (gap < foot) blocked++;
@@ -703,13 +823,27 @@ namespace DeliveryGame.World
             dense /= Mathf.Max(1,dark);
             normal /= Mathf.Max(1,samples-dark);
             ValidateDistribution(result);
+            ValidateWalk(result);
             result.Check("river and forest accents",reeds>0 && vines>0 && wetLogs>0 && logs>wetLogs,
                 $"water plants={reeds}, logs={logs}, bank logs={wetLogs}, vines={vines}");
             result.Check("vegetation and rocks",trees.Count >= 850 && plants >= 55000 && rocks >= 2000,
                 $"trees={trees.Count} plants={plants} rocks={rocks}");
-            result.Check("trails and approaches",blocked == 0 && minHead >= 2.5f,$"intrusions={blocked}, minimum crown height={minHead:F2} m");
-            result.Check("pads, water and clearing",incursions == 0,$"intrusions={incursions}");
-            result.Check("whole house margin",collisions == 0,$"intersections={collisions}");
+            for (int i = 0; i < houses.Count; i++)
+            {
+                int cleared = 0;
+                var h = data.HousePads[i];
+                for (int z = 0; z < n; z++) for (int x = 0; x < n; x++)
+                {
+                    if (trail[z,x] >= 9 && (data.MaskAt(x,z) & (LayoutMask.Track | LayoutMask.Approach)) == 0) continue;
+                    if (WallDistance(i,new Vector3(x*cell,0,z*cell),out _) < LayoutGeometry.WildMargin) cleared++;
+                }
+                result.Check($"house {i} / 25 m trail exclusion", cleared == 0, $"track mask or clearing field samples={cleared}");
+                result.Check($"house {i} / nearby vegetation", trunks[i] >= 1 && foliage[i] >= 30,
+                    $"within 1.65–8 m of walls: trunks={trunks[i]}, plants={foliage[i]}");
+            }
+            result.Check("track clearance",blocked == 0 && minHead >= 2.5f,$"intrusions={blocked}, minimum crown height={minHead:F2} m");
+            result.Check("water and start clearing",incursions == 0,$"intrusions={incursions}");
+            result.Check("house walls and delivery pockets",collisions == 0,$"intersections={collisions}");
             result.Check("dark zones: estimated overhead cover",fraction >= .25f && fraction <= .4f && dense > normal,
                 $"area={fraction:P1}, dark={dense:P1}, ordinary={normal:P1}");
             int visible = ScreenHouses(false);
