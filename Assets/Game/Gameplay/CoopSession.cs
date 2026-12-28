@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Net;
-using DeliveryGame.Shared;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
@@ -12,21 +11,17 @@ namespace DeliveryGame.Gameplay
         private const int Capacity = 4;
         [SerializeField] private NetworkManager manager;
         [SerializeField] private UnityTransport transport;
-        [SerializeField] private FlatTestMapGenerator mapGenerator;
+        [SerializeField] private RunSession runs;
         [SerializeField] private GameObject playerPrefab;
         [SerializeField] private Camera lobbyCamera;
         [SerializeField] private ushort port = 7777;
-        [SerializeField] private float spawnSpacing = 2;
-        [SerializeField] private int testSeed = 1;
         private readonly Dictionary<ulong, int> slots = new Dictionary<ulong, int>();
-        private MapLayout layout;
         private string address = "127.0.0.1";
         private string status = "Host a session or join an IP address.";
         private bool starting;
 
         private void Awake()
         {
-            layout = mapGenerator.Generate(testSeed);
             manager.ConnectionApprovalCallback = Approve;
             manager.OnClientConnectedCallback += Connected;
             manager.OnClientDisconnectCallback += Disconnected;
@@ -53,9 +48,7 @@ namespace DeliveryGame.Gameplay
         {
             if (manager.IsServer && slots.TryGetValue(clientId, out int slot))
             {
-                Vector3 offset = new Vector3((slot % 2 - 0.5f) * spawnSpacing, 0, (slot / 2) * spawnSpacing);
-                var player = Instantiate(playerPrefab, layout.PlayerSpawn.position + layout.PlayerSpawn.rotation * offset,
-                    layout.PlayerSpawn.rotation);
+                var player = Instantiate(playerPrefab);
                 player.GetComponent<FirstPersonPlayer>().Slot.Value = slot;
                 player.GetComponent<NetworkObject>().SpawnAsPlayerObject(clientId, true);
             }
@@ -111,7 +104,7 @@ namespace DeliveryGame.Gameplay
                 GUI.Label(new Rect(Screen.width / 2f - 4, Screen.height / 2f - 12, 20, 24), "+");
                 return;
             }
-            GUILayout.BeginArea(new Rect(20, 20, 360, 310), "Co-op delivery test", GUI.skin.window);
+            GUILayout.BeginArea(new Rect(20, 20, 360, 350), "Co-op delivery test", GUI.skin.window);
             GUILayout.Label(status);
             bool active = manager.IsListening || starting || manager.ShutdownInProgress;
             GUI.enabled = !active;
@@ -120,6 +113,7 @@ namespace DeliveryGame.Gameplay
             if (GUILayout.Button("Host")) StartSession(true);
             if (GUILayout.Button("Join")) StartSession(false);
             GUI.enabled = active && !manager.ShutdownInProgress;
+            if (manager.IsHost && GUILayout.Button("New Run")) runs.StartNewRun();
             if (GUILayout.Button("Leave"))
             {
                 manager.Shutdown();

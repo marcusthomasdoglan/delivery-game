@@ -27,11 +27,10 @@ Transform:
   m_GameObject: {fileID: 2505309047552395904}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.65, z: 0}
+  m_LocalPosition: {x: 0, y: 1.02, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 7922557944995375860}
+  m_Children: []
   m_Father: {fileID: 4525049798080859622}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!20 &8986485897128904339
@@ -128,6 +127,7 @@ Transform:
   m_Children:
   - {fileID: 7433402951121869452}
   - {fileID: 693591629304389039}
+  - {fileID: 7922557944995375860}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5129664449718728045
@@ -179,13 +179,13 @@ CharacterController:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Height: 1.8
-  m_Radius: 0.35
+  m_Height: 1.35
+  m_Radius: 0.39
   m_SlopeLimit: 45
   m_StepOffset: 0.3
   m_SkinWidth: 0.03
   m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0.9, z: 0}
+  m_Center: {x: 0, y: 0.675, z: 0}
 --- !u!114 &1912875603224722520
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -252,8 +252,10 @@ MonoBehaviour:
   walkSpeed: 4
   sprintSpeed: 7
   crouchSpeed: 2
-  standingHeight: 1.8
-  crouchingHeight: 1.1
+  standingHeight: 1.35
+  crouchingHeight: 1
+  standingEye: 1.02
+  crouchingEye: 0.75
   jumpHeight: 1.1
   gravity: -22
   mouseSensitivity: 0.12
@@ -325,11 +327,11 @@ Transform:
   m_GameObject: {fileID: 6614162072972752168}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.35, y: -0.35, z: 0.65}
+  m_LocalPosition: {x: 0, y: 0.5, z: 0.45}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 693591629304389039}
+  m_Father: {fileID: 4525049798080859622}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6789250333920742740
 GameObject:
@@ -358,8 +360,8 @@ Transform:
   m_GameObject: {fileID: 6789250333920742740}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.9, z: 0}
-  m_LocalScale: {x: 0.7, y: 0.9, z: 0.7}
+  m_LocalPosition: {x: 0, y: 0.675, z: 0}
+  m_LocalScale: {x: 0.78, y: 0.675, z: 0.78}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7433402951121869452}

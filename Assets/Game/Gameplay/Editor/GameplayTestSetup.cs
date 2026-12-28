@@ -12,7 +12,7 @@ namespace DeliveryGame.Gameplay.Editor
     public static class GameplayTestSetup
     {
         public const string ScenePath = "Assets/Game/Scenes/GameplayTest.unity";
-        private const string PrefabPath = "Assets/Game/Gameplay/Prefabs/PF_Player.prefab";
+        internal const string PrefabPath = "Assets/Game/Gameplay/Prefabs/PF_Player.prefab";
         private const string PrefabsListPath = "Assets/DefaultNetworkPrefabs.asset";
 
         [MenuItem("Delivery Game/Set up GP-01 test scene")]
@@ -33,11 +33,7 @@ namespace DeliveryGame.Gameplay.Editor
             var root = new GameObject("PF_Player");
             root.AddComponent<NetworkObject>();
             var controller = root.AddComponent<CharacterController>();
-            controller.height = 1.8f;
-            controller.radius = 0.35f;
-            controller.center = new Vector3(0, 0.9f, 0);
             controller.slopeLimit = 45;
-            controller.stepOffset = 0.3f;
             controller.skinWidth = 0.03f;
             var sync = root.AddComponent<OwnerNetworkTransform>();
             sync.Interpolate = true;
@@ -48,13 +44,10 @@ namespace DeliveryGame.Gameplay.Editor
             var capsule = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             capsule.name = "PlaceholderBody";
             capsule.transform.SetParent(visual, false);
-            capsule.transform.localPosition = new Vector3(0, 0.9f, 0);
-            capsule.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
             UnityEngine.Object.DestroyImmediate(capsule.GetComponent<Collider>());
             capsule.GetComponent<Renderer>().sharedMaterial = material;
             var cameraObject = new GameObject("PlayerCamera");
             cameraObject.transform.SetParent(root.transform, false);
-            cameraObject.transform.localPosition = new Vector3(0, 1.65f, 0);
             var camera = cameraObject.AddComponent<Camera>();
             camera.nearClipPlane = 0.05f;
             camera.fieldOfView = 75;
@@ -62,21 +55,21 @@ namespace DeliveryGame.Gameplay.Editor
             var listener = cameraObject.AddComponent<AudioListener>();
             listener.enabled = false;
             var socket = new GameObject("CarrySocket").transform;
-            socket.SetParent(cameraObject.transform, false);
-            socket.localPosition = new Vector3(0.35f, -0.35f, 0.65f);
+            socket.SetParent(root.transform, false);
             var player = root.AddComponent<FirstPersonPlayer>();
             Assign(player, "playerCamera", camera);
             Assign(player, "playerListener", listener);
             Assign(player, "visual", visual);
             Assign(player, "body", capsule.GetComponent<Renderer>());
+            MapHookupSetup.ConfigurePlayer(root);
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             UnityEngine.Object.DestroyImmediate(root);
             // Validate the persistent asset: the temporary scene object has no prefab identity.
             // Saving over the same path preserves the GUID and matching component file IDs.
             var networkObject = prefab.GetComponent<NetworkObject>();
             networkObject.SendMessage("OnValidate", SendMessageOptions.RequireReceiver);
-            if (new SerializedObject(networkObject).FindProperty("GlobalObjectIdHash").longValue == 0)
-                throw new InvalidOperationException("PF_Player has no valid network prefab hash.");
+            if (new SerializedObject(networkObject).FindProperty("GlobalObjectIdHash").longValue != 482619676)
+                throw new InvalidOperationException("PF_Player network prefab hash changed.");
             EditorUtility.SetDirty(networkObject);
             PrefabUtility.SavePrefabAsset(prefab);
 
@@ -98,7 +91,7 @@ namespace DeliveryGame.Gameplay.Editor
             Box("Ramp_55_SlopeLimit", new Vector3(15, 3.5f, 10), new Vector3(5, 0.5f, 9), Quaternion.Euler(-55, 0, 0), material);
             Box("Step", new Vector3(-4, 0.125f, 0), new Vector3(3, 0.25f, 3), Quaternion.identity, material);
             Box("JumpBlock", new Vector3(3, 0.5f, 0), new Vector3(3, 1, 3), Quaternion.identity, material);
-            Box("CrouchCeiling", new Vector3(10, 1.45f, -2), new Vector3(5, 0.3f, 5), Quaternion.identity, material);
+            Box("CrouchCeiling", new Vector3(10, 1.25f, -2), new Vector3(5, 0.3f, 5), Quaternion.identity, material);
             var light = new GameObject("Sun").AddComponent<Light>();
             light.type = LightType.Directional;
             light.intensity = 1.5f;
@@ -117,7 +110,7 @@ namespace DeliveryGame.Gameplay.Editor
             {
                 NetworkTransport = transport,
                 ConnectionApproval = true,
-                EnableSceneManagement = false,
+                EnableSceneManagement = true,
                 TickRate = 30
             };
             // Explicit spawns allow the server to assign the reserved color slot before replication.
@@ -127,10 +120,9 @@ namespace DeliveryGame.Gameplay.Editor
             var session = network.AddComponent<CoopSession>();
             Assign(session, "manager", manager);
             Assign(session, "transport", transport);
-            Assign(session, "mapGenerator", generator);
             Assign(session, "playerPrefab", prefab);
             Assign(session, "lobbyCamera", lobby);
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            MapHookupSetup.WireScene(scene, session, generator);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) }
                 .Concat(EditorBuildSettings.scenes.Where(s => s.path != ScenePath)).ToArray();
             AssetDatabase.SaveAssets();
@@ -138,7 +130,7 @@ namespace DeliveryGame.Gameplay.Editor
             Debug.Log("GP-01 setup complete: GameplayTest and PF_Player generated.");
         }
 
-        private static void Assign(UnityEngine.Object target, string field, UnityEngine.Object value)
+        internal static void Assign(UnityEngine.Object target, string field, UnityEngine.Object value)
         {
             var serialized = new SerializedObject(target);
             serialized.FindProperty(field).objectReferenceValue = value;

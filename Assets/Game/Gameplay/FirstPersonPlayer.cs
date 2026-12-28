@@ -15,8 +15,10 @@ namespace DeliveryGame.Gameplay
         [SerializeField] private float walkSpeed = 4;
         [SerializeField] private float sprintSpeed = 7;
         [SerializeField] private float crouchSpeed = 2;
-        [SerializeField] private float standingHeight = 1.8f;
-        [SerializeField] private float crouchingHeight = 1.1f;
+        [SerializeField] private float standingHeight = 1.35f;
+        [SerializeField] private float crouchingHeight = 1;
+        [SerializeField] private float standingEye = 1.02f;
+        [SerializeField] private float crouchingEye = 0.75f;
         [SerializeField] private float jumpHeight = 1.1f;
         [SerializeField] private float gravity = -22;
         [SerializeField] private float mouseSensitivity = 0.12f;
@@ -29,13 +31,54 @@ namespace DeliveryGame.Gameplay
         public readonly NetworkVariable<int> Slot = new NetworkVariable<int>();
         private readonly NetworkVariable<bool> crouched = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        public struct Placement : INetworkSerializeByMemcpy
+        {
+            public int Run;
+            public Vector3 Position;
+            public Quaternion Rotation;
+        }
+
+        private readonly NetworkVariable<Placement> placement = new NetworkVariable<Placement>(
+            default, NetworkVariableReadPermission.Owner);
+        private RunSession runs;
+        private int appliedRun;
         private CharacterController controller;
+
         private InputAction move, look, jump, sprint, crouch, menu;
         private float pitch, verticalSpeed, stamina;
         private bool exhausted;
         private readonly Collider[] clearanceHits = new Collider[32];
         public float StaminaFraction => stamina / Mathf.Max(0.01f, staminaSeconds);
         public bool MenuOpen { get; private set; }
+
+        internal void Place(int number, Vector3 position, Quaternion rotation)
+        {
+            if (IsServer && placement.Value.Run != number)
+                placement.Value = new Placement { Run = number, Position = position, Rotation = rotation };
+        }
+
+        private bool CanMove()
+        {
+            if (runs == null) runs = FindFirstObjectByType<RunSession>();
+            if (runs == null || !runs.IsSpawned || runs.CurrentLayout == null ||
+                placement.Value.Run != runs.RunNumber)
+            {
+                controller.enabled = false;
+                return false;
+            }
+            if (appliedRun != runs.RunNumber)
+            {
+                var target = placement.Value;
+                controller.enabled = false;
+                pitch = verticalSpeed = 0;
+                playerCamera.transform.localRotation = Quaternion.identity;
+                crouched.Value = false;
+                GetComponent<OwnerNetworkTransform>().Teleport(target.Position, target.Rotation, transform.localScale);
+                controller.enabled = true;
+                appliedRun = target.Run;
+            }
+            return true;
+        }
 
         private void Awake()
         {
@@ -51,7 +94,7 @@ namespace DeliveryGame.Gameplay
             block.SetColor("_BaseColor", colors[Slot.Value % colors.Length]);
             body.SetPropertyBlock(block);
             body.shadowCastingMode = IsOwner ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
-            controller.enabled = IsOwner;
+            appliedRun = 0;
             playerCamera.enabled = IsOwner;
             playerListener.enabled = IsOwner;
             if (!IsOwner) return;
@@ -86,11 +129,11 @@ namespace DeliveryGame.Gameplay
             if (IsOwner)
             {
                 if (menu.WasPressedThisFrame()) SetMenu(!MenuOpen);
-                TickMovement();
+                if (CanMove()) TickMovement();
             }
             float height = crouched.Value ? crouchingHeight : standingHeight;
             visual.localScale = new Vector3(1, height / standingHeight, 1);
-            playerCamera.transform.localPosition = new Vector3(0, height - 0.15f, 0);
+            playerCamera.transform.localPosition = new Vector3(0, crouched.Value ? crouchingEye : standingEye, 0);
         }
 
         private void TickMovement()
