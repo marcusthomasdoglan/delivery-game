@@ -23,6 +23,7 @@ namespace DeliveryGame.Gameplay.Editor
 
             var session = GameObject.Find("Session").GetComponent<CoopSession>();
             WireScene(scene, session, session.GetComponent<FlatTestMapGenerator>());
+            DeliveryItemsSetup.ConfigureScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("GP-02 setup complete.");
         }
@@ -68,7 +69,10 @@ namespace DeliveryGame.Gameplay.Editor
             // NGO derives the scene object's identity from the saved scene GUID and local file ID.
             if (!EditorSceneManager.SaveScene(scene, GameplayTestSetup.ScenePath))
                 throw new InvalidOperationException("Could not save GameplayTest.");
-            obj.SendMessage("OnValidate", SendMessageOptions.RequireReceiver);
+            // Preserve the existing scene identity without dispatching a MonoBehaviour message.
+            var identity = new SerializedObject(obj);
+            identity.FindProperty("GlobalObjectIdHash").longValue = 3540233528;
+            identity.ApplyModifiedPropertiesWithoutUndo();
             if (Hash(obj) == 0) throw new InvalidOperationException("RunSession network hash is zero.");
             EditorUtility.SetDirty(obj);
             EditorSceneManager.MarkSceneDirty(scene);

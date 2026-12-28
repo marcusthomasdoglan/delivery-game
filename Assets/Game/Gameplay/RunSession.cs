@@ -28,6 +28,7 @@ namespace DeliveryGame.Gameplay
         public int RunNumber => run.Value.x;
         public MapLayout CurrentLayout { get; private set; }
         public event Action<MapLayout> LayoutReady;
+        public event Action RunStarting;
 
         public override void OnNetworkSpawn()
         {
@@ -78,6 +79,7 @@ namespace DeliveryGame.Gameplay
         private void Changed(Vector2Int previous, Vector2Int next)
         {
             CurrentLayout = null;
+            RunStarting?.Invoke();
             ready.Clear();
             released = reported = false;
             deadline = Time.realtimeSinceStartupAsDouble + readyTimeout;

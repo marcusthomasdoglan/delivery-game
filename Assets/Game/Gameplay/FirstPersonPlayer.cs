@@ -50,6 +50,9 @@ namespace DeliveryGame.Gameplay
         private readonly Collider[] clearanceHits = new Collider[32];
         public float StaminaFraction => stamina / Mathf.Max(0.01f, staminaSeconds);
         public bool MenuOpen { get; private set; }
+        public Camera PlayerCamera => playerCamera;
+        public bool IsReadyForInteraction => IsSpawned && runs != null && runs.CurrentLayout != null && appliedRun == runs.RunNumber;
+        [SerializeField, Min(0)] private float carriedWeightSlowdown = 0.08f;
 
         internal void Place(int number, Vector3 position, Quaternion rotation)
         {
@@ -59,7 +62,7 @@ namespace DeliveryGame.Gameplay
 
         private bool CanMove()
         {
-            if (runs == null) runs = FindFirstObjectByType<RunSession>();
+            if (runs == null) runs = GameplaySceneObjects.First<RunSession>();
             if (runs == null || !runs.IsSpawned || runs.CurrentLayout == null ||
                 placement.Value.Run != runs.RunNumber)
             {
@@ -157,6 +160,8 @@ namespace DeliveryGame.Gameplay
             if (stamina <= 0) exhausted = true;
             if (stamina >= staminaSeconds * 0.25f) exhausted = false;
             float speed = crouched.Value ? crouchSpeed : running ? sprintSpeed : walkSpeed;
+            var held = GetComponent<PlayerInteraction>()?.HeldPackage;
+            if (held != null) speed /= 1 + held.Definition.Weight * carriedWeightSlowdown;
             if (controller.isGrounded && verticalSpeed < 0) verticalSpeed = -2;
             if (!MenuOpen && jump.WasPressedThisFrame() && controller.isGrounded && !crouched.Value)
                 verticalSpeed = Mathf.Sqrt(-2 * gravity * jumpHeight);
