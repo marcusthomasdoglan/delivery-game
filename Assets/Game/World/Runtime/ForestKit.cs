@@ -10,12 +10,13 @@ namespace DeliveryGame.World
         public static readonly string[] Slots = {
             "PF_Env_CanopyTree_A", "PF_Env_CanopyTree_B", "PF_Env_Palm_A",
             "PF_Env_Broadleaf_A", "PF_Env_Bush_A", "PF_Env_Fern_A", "PF_Env_Undergrowth_A",
-            "PF_Env_Rock_L_A", "PF_Env_Rock_L_B", "PF_Env_Rock_S_A"
+            "PF_Env_Rock_L_A", "PF_Env_Rock_L_B", "PF_Env_Rock_S_A",
+            "PF_Env_WaterPlant_A", "PF_Env_FallenLog_A", "PF_Env_Vine_A"
         };
         public static readonly string[] Layers = {
             "TL_RainforestLeafLitter", "TL_RainforestDirtPath", "TL_RainforestMud", "TL_RiverbankMud", "TL_Riverbed"
         };
-        private static readonly string[] Colors = { "363026", "564838", "3A3128", "2C261F", "4A463C" };
+        private static readonly string[] Colors = { "363026", "564838", "333927", "2C261F", "4A463C" };
         public static Color Tint(string hex)
         {
             ColorUtility.TryParseHtmlString("#" + hex, out Color color);
@@ -32,89 +33,261 @@ namespace DeliveryGame.World
                 smoothnessSource = TerrainLayerSmoothnessSource.ConstantOnly };
         }
 
-        // Smooth ellipsoid with shared latitude rings and analytic normals.
-        public static Mesh RoundedMesh()
+        public static bool Legacy(GameObject prefab)
         {
-            const int sides = 10, rings = 7;
-            var vertices = new List<Vector3>();
-            var indices = new List<int>();
-            for (int i = 0; i <= rings; i++)
-            {
-                float a = Mathf.PI * i / rings;
-                for (int j = 0; j < sides; j++)
-                {
-                    float b = 2 * Mathf.PI * j / sides;
-                    vertices.Add(new Vector3(Mathf.Sin(a)*Mathf.Cos(b), Mathf.Cos(a), Mathf.Sin(a)*Mathf.Sin(b)));
-                    if (i == 0) continue;
-                    int k = i*sides+j, next = i*sides+(j+1)%sides;
-                    if (i > 1) indices.AddRange(new[] { k-sides, next-sides, k });
-                    if (i < rings) indices.AddRange(new[] { k, next-sides, next });
-                }
-            }
-            var mesh = new Mesh { name = "RainforestRoundedPlaceholder" };
-            mesh.SetVertices(vertices);
-            mesh.SetNormals(vertices);
-            mesh.SetTriangles(indices, 0);
-            return mesh;
+            var filter = prefab.GetComponentInChildren<MeshFilter>(true);
+            return filter && filter.sharedMesh && filter.sharedMesh.name == "RainforestRoundedPlaceholder";
         }
-        public static GameObject Make(int id, Mesh mesh, Func<string, Material> material)
+
+        // Merge all geometry of each tint before instancing. Keep the elevated
+        // canopy separate so trail tests reserve only the roots at foot level.
+        private sealed class Surface
         {
-            var root = new GameObject(Slots[id] + "Placeholder");
-            void Oval(string name, Vector3 center, Vector3 radius, Quaternion rotation, string color)
+            public readonly List<Vector3> V = new List<Vector3>();
+            public readonly List<int> T = new List<int>();
+            public void Quad(int a,int b,int c,int d)
             {
-                var part = new GameObject(name);
-                part.transform.SetParent(root.transform, false);
-                part.transform.localPosition = center;
-                part.transform.localRotation = rotation;
-                part.transform.localScale = radius;
-                part.AddComponent<MeshFilter>().sharedMesh = mesh;
-                part.AddComponent<MeshRenderer>().sharedMaterial = material(color);
+                T.Add(a); T.Add(b); T.Add(c);
+                T.Add(a); T.Add(c); T.Add(d);
             }
-            if (id < 3)
+            public void Ring(Vector3 center, Vector3 axis, float radius, int sides, bool join,
+                float aspect = 1, float warp = 0)
             {
-                bool palm = id == 2;
-                float h = palm ? 10 : id == 0 ? 15 : 18;
-                float r = palm ? .53f : .88f;
-                Oval("Trunk", Vector3.up * (h*.4f), new Vector3(r,h*.82f,r), Quaternion.identity, "172820");
+                var u = Vector3.Cross(axis,Mathf.Abs(axis.normalized.z) > .95f ? Vector3.right : Vector3.forward).normalized;
+                var v = Vector3.Cross(axis,u).normalized;
+                int start = V.Count;
+                for (int j=0; j<sides; j++)
+                {
+                    float a = j*2*Mathf.PI/sides;
+                    float r = radius*(1+warp*Mathf.Sin(3*a+.4f));
+                    V.Add(center+r*(u*Mathf.Cos(a)+v*(aspect*Mathf.Sin(a))));
+                    int k = start+j, next = start+(j+1)%sides;
+                    if (join) Quad(k-sides,next-sides,next,k);
+                }
+            }
+            public void Stem(Vector3 a, Vector3 b, float r, float tip, int sides=5)
+            {
+                Ring(a,b-a,r,sides,false);
+                Ring(b,b-a,tip,sides,true);
+            }
+
+            // A folded blade with a raised midrib, swept edges and a falling tip.
+            public void Leaf(Vector3 origin, Vector3 reach, float width, float arch, int steps=4, bool ear=false)
+            {
+                var side = Vector3.Cross(Vector3.up,reach).normalized;
+                for (int i=0; i<=steps; i++)
+                {
+                    float t = (float)i/steps;
+                    float w = width*(.015f+Mathf.Sin(Mathf.PI*Mathf.Pow(t,ear ? .63f : 1)));
+                    var mid = origin+reach*t+Vector3.up*(4*arch*t*(1-t));
+                    var rim = mid-Vector3.up*w*.31f;
+                    if (ear && i==1) rim -= reach*.32f;
+                    int k = V.Count;
+                    V.Add(rim-side*w); V.Add(mid); V.Add(rim+side*w);
+                    if (i==0) continue;
+                    Quad(k-3,k,k+1,k-2);
+                    Quad(k-2,k+1,k+2,k-1);
+                }
+            }
+            public void Feather(Vector3 origin, Vector3 forward, float length, float lift, int pairs)
+            {
+                var side = Vector3.Cross(Vector3.up,forward);
+                Vector3 Spine(float t) => origin+length*(forward*t+Vector3.up*t*(lift-.83f*t));
+                Leaf(origin,Spine(1)-origin,length*.045f,length*.2075f,pairs);
+                for (int i=1; i<=pairs; i++)
+                {
+                    float t = i/(pairs+1f);
+                    float w = length*(.06f+.14f*Mathf.Sin(t*Mathf.PI));
+                    foreach (int sign in new[]{-1,1})
+                    {
+                        int k = V.Count;
+                        var tip = Spine(t)+w*(side*sign+forward*.57f-Vector3.up*.73f);
+                        V.Add(Spine(t-.45f/pairs));
+                        V.Add(Spine(t+.45f/pairs));
+                        V.Add(tip);
+                        V.Add((Spine(t)+tip)*.5f+Vector3.up*w*.34f-forward*w*.23f);
+                        if (sign>0) Quad(k,k+1,k+2,k+3);
+                        else Quad(k+3,k+2,k+1,k);
+                    }
+                }
+            }
+        }
+
+        public static GameObject Make(int id, Func<Mesh,Mesh> save, Func<string,Material> material)
+        {
+            var root = new GameObject(Slots[id]+"RichPlaceholder");
+            var surfaces = new Dictionary<string,Surface>();
+            Surface ColorPart(string hex)
+            {
+                if (!surfaces.TryGetValue(hex,out var part)) surfaces.Add(hex,part=new Surface());
+                return part;
+            }
+            var up = Vector3.up;
+            var zero = Vector3.zero;
+            Vector3 Fan(int i) => Quaternion.Euler(0,i*137.508f,0)*Vector3.forward;
+            Surface Green(int i) => ColorPart(i%2==0 ? "2A4636" : "38573B");
+            var rng = new LayoutRandom(1,(uint)(200+id));
+            if (id<3)
+            {
+                bool palm = id==2;
+                float h = palm ? 11.5f : id==0 ? 18 : 19.5f;
+                float r = palm ? .32f : .79f;
+                var wood = ColorPart("493D30");
+                int rings = palm ? 22 : 10;
+                Vector3 Bend(float t) => up*(h*t)+Vector3.right*(t*t*(palm ? 1.35f : .83f))
+                    +Vector3.forward*(.36f*Mathf.Sin(t*5)*t);
+                for (int j=0; j<=rings; j++)
+                {
+                    float t = (float)j/rings;
+                    float radius = r*(1-t*(palm ? .42f : .73f));
+                    var p = Bend(t);
+                    wood.Ring(j==0 ? -up*.65f : p,up,radius,9,j>0);
+                    if (palm) wood.Ring(p+up*.065f,up,radius*1.15f,9,true);
+                }
+                if (palm)
+                {
+                    for (int i=0; i<12; i++)
+                        Green(i).Feather(Bend(1),Fan(i),4.5f-i*.094f,.39f+i*.067f,12);
+                }
+                else
+                {
+                    for (int i=0; i<6; i++)
+                    {
+                        var dir = Fan(i);
+                        wood.Stem(up*2.6f,dir*1.48f-up*.38f,.36f,.22f,7);
+                        wood.Stem(up*.95f,dir*1.65f-up*.4f,.5f,.25f,7);
+                    }
+                    for (int i=0; i<10; i++)
+                    {
+                        float t = .53f+i*.05f;
+                        var dir = Fan(i+id*3);
+                        var joint = Bend(t)+dir*1.68f+up*1.47f;
+                        var end = joint+dir*(1.56f-i*.16f)+up*1.84f;
+                        var branch = ColorPart("392F26");
+                        branch.Stem(Bend(t),joint,.36f,.25f,7);
+                        branch.Stem(joint,end,.26f,.09f,7);
+                        var pad = ColorPart(i%2==0 ? "172820" : "233B2C");
+                        for (int j=0; j<=6; j++)
+                        {
+                            float a = Mathf.PI*j/6;
+                            pad.Ring(end+up*(.65f-1.47f*Mathf.Cos(a)),up,
+                                .02f+2.37f*Mathf.Sin(a),12,j>0,.91f,.13f);
+                        }
+                        for (int j=0; j<12; j++)
+                            Green(j).Leaf(end+up*(j%3*.68f),Fan(j+i)*rng.Range(2.4f,3.15f)-up*.77f,.83f,1.1f);
+                    }
+                }
                 var trunk = root.AddComponent<CapsuleCollider>();
-                trunk.radius = r;
-                trunk.height = h;
-                trunk.center = Vector3.up * (h*.5f);
-                if (!palm)
-                    Oval("Crown", Vector3.up*h, new Vector3(5.6f,6,5.6f), Quaternion.identity, "2A4636");
-                int count = palm ? 6 : 3;
-                for (int i = 0; i < count; i++)
+                trunk.radius=r; trunk.height=h; trunk.center=up*(h*.5f);
+            }
+            else if (id==3 || id==4 || id==10)
+            {
+                var stem = ColorPart("233B2C");
+                for (int i=0; i<(id==10 ? 16 : 8); i++)
                 {
-                    var yaw = Quaternion.Euler(0, i * 360f / count, 0);
-                    Oval("Bough", yaw * new Vector3(0,h-(palm ? 0 : 2)+i*.19f,2.65f),
-                        palm ? new Vector3(1.32f,.66f,3.4f) : new Vector3(3.9f,4.1f,4.3f),
-                        yaw * Quaternion.Euler(palm ? 14 : -8,0,0), i%2 == 0 ? "253F30" : "2A4636");
+                    var dir = Fan(i);
+                    float reach = id==10 ? .44f : .62f;
+                    var basePoint = id==10 ? dir*rng.Range(.1f,.52f) : zero;
+                    float height = rng.Range(.62f,1.34f)+(id==3 ? .23f : 0);
+                    var knee = basePoint+up*height*.55f+dir*.12f;
+                    var end = basePoint+up*height+dir*reach;
+                    stem.Stem(basePoint-up*(id==10 ? 1.9f : .23f),knee,.038f,.026f);
+                    stem.Stem(knee,end,.027f,.015f);
+                    if (id==3)
+                        Green(i).Leaf(end,dir*1.12f-up*.34f,.51f,.45f,8,true);
+                    else if (id==4)
+                        for (int j=0; j<5; j++)
+                            Green(i+j).Leaf(Vector3.Lerp(knee,end,j*.25f),Fan(i+j)*.62f+up*.13f,.23f,.19f,3);
+                    else
+                    {
+                        Green(i).Leaf(basePoint,dir*.49f+up*height,.072f,.38f,3);
+                        Green(i).Leaf(knee,dir*.65f+up*.24f,i%4==0 ? .21f : .053f,.23f,3);
+                    }
                 }
             }
-            else if (id < 7)
+            else if (id==5)
             {
-                float size = id == 3 ? 1.7f : id == 4 ? 1.45f : id == 5 ? .68f : .47f;
-                int count = id == 5 ? 5 : 3;
-                for (int i = 0; i < count; i++)
+                for (int i=0; i<9; i++)
+                    Green(i).Feather(zero,Fan(i),1.04f-i*.034f,.88f+i*.08f,6);
+            }
+            else if (id==6)
+            {
+                for (int i=0; i<36; i++)
                 {
-                    var yaw = Quaternion.Euler(0, i*360f/count, 0);
-                    bool bush = id == 4;
-                    Oval("Leaf", yaw * new Vector3(0,.38f,.29f)*size,
-                        (bush ? new Vector3(.56f,.56f,.65f) : new Vector3(.24f,.65f,.15f))*size,
-                        yaw * Quaternion.Euler(bush ? 0 : 28+i*6,0,0), i == 0 ? "365641" : "294733");
+                    var p = Fan(i)*rng.Range(0f,.84f);
+                    Green(i).Leaf(p-up*.14f,Fan(i*5)*.38f+up*rng.Range(.25f,.56f),.12f,.16f,2);
                 }
+            }
+            else if (id<=9)
+            {
+                float size = id==9 ? .34f : id==7 ? 1.2f : 1;
+                float height = id==9 ? .43f : id==7 ? 1.68f : 2.2f;
+                for (int i=0; i<(id==9 ? 1 : 3); i++)
+                {
+                    var p = i==0 ? zero : Fan(i)*size*.89f;
+                    float r = size*(i==0 ? 1 : .62f);
+                    float h = height*(1-i*.28f);
+                    var stone = ColorPart("454841");
+                    stone.Ring(p-up*.48f,up,r*.78f,10,false,.82f,.13f);
+                    stone.Ring(p+up*h*.23f,up,r,10,true,.82f,.13f);
+                    p += Vector3.right*r*.17f;
+                    stone.Ring(p+up*h*.73f,up,r*.92f,10,true,.82f,.13f);
+                    var moss = ColorPart("384B30");
+                    moss.Ring(p+up*h*.73f,up,r*.92f,10,false,.82f,.13f);
+                    moss.Ring(p+up*h*.94f,up,r*.72f,10,true,.82f,.13f);
+                    moss.Ring(p+up*h,up,0,10,true);
+                }
+                if (id!=9)
+                {
+                    var box = root.AddComponent<BoxCollider>();
+                    box.size = new Vector3(size*1.6f,height*.89f,size*1.33f);
+                    box.center = up*box.size.y*.46f;
+                }
+            }
+            else if (id==11)
+            {
+                var bark = ColorPart("45362B");
+                var moss = ColorPart("38573B");
+                for (int j=0; j<=8; j++)
+                {
+                    float z = (j-4)*.58f;
+                    var p = new Vector3(.048f*z*z,.32f,z);
+                    bark.Ring(p,Vector3.forward,.4f-j*.013f,10,j>0,1,.07f);
+                    if (j==0 || j==8)
+                        ColorPart("796044").Stem(p,p+Vector3.forward*Mathf.Sign(z)*.04f,.4f-j*.013f,0,10);
+                    if (j>0 && j<8 && j!=5)
+                        moss.Stem(p+up*(.29f-j*.01f)-Vector3.forward*.34f,
+                            p+up*(.29f-j*.01f)+Vector3.forward*.34f,.21f,.14f,8);
+                }
+                bark.Stem(up*.4f,up*1.1f+Vector3.right*.47f,.18f,.09f);
+                var box = root.AddComponent<BoxCollider>();
+                box.center = new Vector3(.1f,.32f,0);
+                box.size = new Vector3(.67f,.66f,4.57f);
             }
             else
             {
-                Vector3 radius = id == 7 ? new Vector3(1.35f,1.12f,1) :
-                    id == 8 ? new Vector3(.87f,1.45f,1.08f) : new Vector3(.39f,.26f,.31f);
-                Oval("Stone", Vector3.up*radius.y*.5f, radius, Quaternion.Euler(0,0,12), "454841");
-                if (id < 9)
+                for (int i=0; i<4; i++)
                 {
-                    var box = root.AddComponent<BoxCollider>();
-                    box.center = Vector3.up*radius.y*.6f;
-                    box.size = radius*1.37f;
+                    var p = Vector3.right*(i-1.5f)*.19f;
+                    for (int j=0; j<12-i*2; j++)
+                    {
+                        var next = p-up*.24f+Vector3.forward*(.067f*Mathf.Sin(j+i));
+                        ColorPart("233B2C").Stem(p,next,.023f,.022f);
+                        Green(i+j).Leaf(next,Fan(j)*.18f-up*.27f,.11f,.072f,3,true);
+                        p = next;
+                    }
                 }
+            }
+            foreach (var entry in surfaces)
+            {
+                var part = new GameObject(entry.Key);
+                part.transform.SetParent(root.transform,false);
+                var mesh = new Mesh { name = root.name+"_"+entry.Key };
+                mesh.SetVertices(entry.Value.V);
+                mesh.SetTriangles(entry.Value.T,0);
+                mesh.RecalculateNormals();
+                part.AddComponent<MeshFilter>().sharedMesh = save(mesh);
+                part.AddComponent<MeshRenderer>().sharedMaterial = material(entry.Key);
             }
             return root;
         }

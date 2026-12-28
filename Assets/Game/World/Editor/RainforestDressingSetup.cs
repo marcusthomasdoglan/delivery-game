@@ -23,17 +23,25 @@ namespace DeliveryGame.World.EditorTools
                 settings = AssetDatabase.LoadAssetAtPath<RainforestMapSettings>(SettingsPath);
             }
             const string dir = Root + "/Placeholders/";
-            const string meshPath = dir + "RainforestRoundedPlaceholder.asset";
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
-            if (!mesh)
+            Mesh SaveMesh(Mesh mesh)
             {
-                mesh = ForestKit.RoundedMesh();
-                AssetDatabase.CreateAsset(mesh,meshPath);
+                string path = dir+mesh.name+".asset";
+                var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                if (!existing)
+                {
+                    AssetDatabase.CreateAsset(mesh,path);
+                    return mesh;
+                }
+                EditorUtility.CopySerialized(mesh,existing);
+                Object.DestroyImmediate(mesh);
+                EditorUtility.SetDirty(existing);
+                return existing;
             }
             Material Swatch(string hex)
             {
-                var mat = Material("M_Env_" + hex + "Placeholder",ForestKit.Tint(hex));
+                var mat = Material("M_Env_Rich_" + hex + "Placeholder",ForestKit.Tint(hex));
                 mat.enableInstancing = true;
+                mat.SetFloat("_Cull",0);
                 mat.SetFloat("_Smoothness",.05f);
                 EditorUtility.SetDirty(mat);
                 return mat;
@@ -42,9 +50,9 @@ namespace DeliveryGame.World.EditorTools
             for (int i = 0; i < ForestKit.Slots.Length; i++)
             {
                 var field = serialized.FindProperty(ForestKit.Slots[i]);
-                if (field.objectReferenceValue) continue;
-                string name = ForestKit.Slots[i] + "Placeholder";
-                Prefab(name,() => ForestKit.Make(i,mesh,Swatch));
+                if (field.objectReferenceValue && !ForestKit.Legacy((GameObject)field.objectReferenceValue)) continue;
+                string name = ForestKit.Slots[i] + "RichPlaceholder";
+                Prefab(name,() => ForestKit.Make(i,SaveMesh,Swatch));
                 field.objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(dir + name + ".prefab");
                 if (!field.objectReferenceValue) throw new IOException("Missing " + name);
             }
@@ -95,8 +103,6 @@ namespace DeliveryGame.World.EditorTools
             {
                 if (EditorApplication.isPlaying) throw new InvalidOperationException("Exit play mode first.");
                 Directory.CreateDirectory(output);
-                foreach (string shot in new[] { "topdown","aerial","eye-clearing","eye-trail","eye-darkzone","eye-house","eye-river" })
-                    File.Delete(Shot(shot));
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
                 generator = new GameObject("Dressing validation").AddComponent<RainforestMapGenerator>();
                 generator.Settings = AssetDatabase.LoadAssetAtPath<RainforestMapSettings>(SettingsPath);
@@ -182,7 +188,9 @@ namespace DeliveryGame.World.EditorTools
                 var path = d.Tracks[0].Points;
                 int k = path.Count/2;
                 View("eye-clearing",d.PlayerSpawn.position,path[10]-d.PlayerSpawn.position);
-                View("eye-trail",path[k],path[k+4]-path[k]);
+                Vector3 trailEye = path[k], trailLook = path[k+4]-path[k];
+                forest.PreviewView(false,ref trailEye,ref trailLook);
+                View("eye-trail",trailEye,trailLook);
                 View("eye-darkzone",forest.DarkView,forest.DarkDirection);
                 var h = d.HousePads[0];
                 View("eye-house",h.Center+h.Forward*10,-h.Forward+Vector3.up*.13f);
@@ -190,7 +198,9 @@ namespace DeliveryGame.World.EditorTools
                 int j = river.Points.Count/3;
                 Vector3 along = (river.Points[j+1]-river.Points[j-1]).normalized;
                 Vector3 side = Vector3.Cross(Vector3.up,along);
-                View("eye-river",river.Points[j]+side*(river.Width*.5f+2.3f),along-side-Vector3.up*.28f);
+                Vector3 bankEye = river.Points[j]+side*(river.Width*.5f+2.3f), bankLook = along-side;
+                forest.PreviewView(true,ref bankEye,ref bankLook);
+                View("eye-river",bankEye,bankLook);
             }
             finally
             {

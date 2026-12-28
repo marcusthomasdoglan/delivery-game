@@ -1,5 +1,5 @@
 Rainforest dressing, seed 1
-First generation 1991.6 ms
+First generation 2087.0 ms
 PASS seed: 1
 PASS houses: 5
 PASS track length: 615.46 m
@@ -23,30 +23,31 @@ PASS house 3 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True
 PASS house 4 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=19
 PASS navigation colliders: terrain/ford=True, bridge=True, houses=True, foot=True
 PASS boundary walls: four enabled perimeter box colliders
-PASS generation budget: 1818.5 ms (includes runtime object construction)
-PASS repeat layout and dressing: 70158258e531966a/7E03B7BD40B0DD28 and 70158258e531966a/7E03B7BD40B0DD28
-PASS forest across 64 tiles and four boundary bands: minimum trees=9, west=100, east=106, south=104, north=101
-PASS mean nearest trunk distance: overall=8.47 m, dark=7.89 m
-PASS vegetation and rocks: trees=1187 plants=91863 rocks=3451
-PASS trails and approaches: intrusions=0, minimum crown height=6.65 m
+PASS generation budget: 1262.4 ms (includes runtime object construction)
+PASS repeat layout and dressing: 70158258e531966a/9FEAAB49720DCF87 and 70158258e531966a/9FEAAB49720DCF87
+PASS forest across 64 tiles and four boundary bands: minimum trees=9, west=98, east=105, south=104, north=101
+PASS mean nearest trunk distance: overall=8.48 m, dark=7.92 m
+PASS river and forest accents: water plants=717, logs=181, bank logs=25, vines=1126
+PASS vegetation and rocks: trees=1164 plants=145569 rocks=4299
+PASS trails and approaches: intrusions=0, minimum crown height=8.39 m
 PASS pads, water and clearing: intrusions=0
 PASS whole house margin: intersections=0
-PASS dark zones: estimated overhead cover: area=36.2 %, dark=81.1 %, ordinary=56.6 %
+PASS dark zones: estimated overhead cover: area=36.2 %, dark=60.8 %, ordinary=37.9 %
 PASS clearing sightlines at 1.02 m: visible=0/100
 PASS no plant colliders: unexpected dressing colliders=0
 PASS five ground layers: 5
-PASS trunk colliders: capsules=1187
+PASS trunk colliders: capsules=1164
 PASS fog: density=0.034
 PASS TL_RainforestLeafLitterPlaceholder: weighted pixels=151411
 PASS TL_RainforestDirtPathPlaceholder: weighted pixels=738
-PASS TL_RainforestMudPlaceholder: weighted pixels=97851
-PASS TL_RiverbankMudPlaceholder: weighted pixels=2748
+PASS TL_RainforestMudPlaceholder: weighted pixels=98616
+PASS TL_RiverbankMudPlaceholder: weighted pixels=1983
 PASS TL_RiverbedPlaceholder: weighted pixels=9400
 Docs/Terrain/dressing-topdown-seed1.png at (200.00, 500.00, 200.00)
 Docs/Terrain/dressing-aerial-seed1.png at (200.00, 430.00, -150.00)
 Docs/Terrain/dressing-eye-clearing-seed1.png at (316.38, 10.28, 82.94)
-Docs/Terrain/dressing-eye-trail-seed1.png at (170.91, 13.47, 113.68)
+Docs/Terrain/dressing-eye-trail-seed1.png at (172.63, 13.53, 110.58)
 Docs/Terrain/dressing-eye-darkzone-seed1.png at (349.54, 11.97, 174.94)
 Docs/Terrain/dressing-eye-house-seed1.png at (223.05, 12.35, 59.62)
-Docs/Terrain/dressing-eye-river-seed1.png at (261.31, 10.81, 241.64)
+Docs/Terrain/dressing-eye-river-seed1.png at (356.39, 12.81, 245.92)
 OVERALL PASS

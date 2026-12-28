@@ -1,4 +1,4 @@
-# World 01b rainforest
+# World 01c rainforest
 
 Use seed 1. Generator version 2 changes the layout hash. The 400 x 400 m terrain uses a 513 by 513 height grid, a 25 m boundary ridge, an 18 m start clearing, five houses and twelve monster candidates. The 480 to 720 m trail target includes two branches. Trails and approaches are 2.5 m wide. Crossing lanes retain their 6 m geometry and the previous 4 m bridge modules. The legacy VehicleSpawn and VanRoutes names remain for compatibility. Route checks now measure walking access.
 
@@ -6,7 +6,7 @@ Use seed 1. Generator version 2 changes the layout hash. The 400 x 400 m terrain
 
 Assign Settings/RainforestMapSettings.asset to DeliveryGame.World.RainforestMapGenerator at the world origin with identity rotation and scale. Gameplay calls Generate(1). The generator builds the layout, passes its RainforestLayoutData snapshot to ForestDressing, runs optional IMapDressingStage extensions, fills MapLayout and raises MapReady. Clear removes generated children and owned assets and restores lighting and fog. GameWorld uses the same settings and requires no dressing references on the scene instance. Only the standalone test scene needs RainforestFlyCamera.
 
-LayoutRandom streams 101 through 106 drive canopy regions and scatter independently of layout. The stage paints the generated terrain alphamaps without changing heights. It transforms local renderer and box bounds using each placed house's current transforms, includes its drop-off, and reserves another 2 m. The full crown footprint also stays outside the start clearing. Trunks, large stones and plants avoid the trail and approach surfaces. Random trunk candidates use an 8.2 m minimum in ordinary forest, blending toward 6.3 m across roughly 18 m of warped canopy transition. Boundary bands use 6.5 m. Sightline blockers can approach within 5.5 m. Trail edges receive no extra rows of trees. Canopies can overhang paths above walking height.
+LayoutRandom streams 101 through 110 drive canopy regions and scatter independently of layout. The stage paints the generated terrain alphamaps without changing heights. It transforms local renderer and box bounds using each placed house's current transforms, includes its drop-off, and reserves another 2 m. The full crown footprint also stays outside the start clearing. Trunks, large stones and plants avoid the trail and approach surfaces. Random trunk candidates use an 8.2 m minimum in ordinary forest, blending toward 6.3 m across roughly 18 m of warped canopy transition. Boundary bands use 6.5 m. Sightline blockers can approach within 5.5 m. Trail edges receive no extra rows of trees. Canopies can overhang paths above walking height.
 
 ## Replacement slots
 
@@ -18,9 +18,16 @@ GenerateDressing fills empty slots with reusable assets under Placeholders and p
 | Understory | PF_Env_Broadleaf_A, PF_Env_Bush_A |
 | Ground cover | PF_Env_Fern_A, PF_Env_Undergrowth_A |
 | Rocks | PF_Env_Rock_L_A, PF_Env_Rock_L_B, PF_Env_Rock_S_A |
+| Waterline | PF_Env_WaterPlant_A (stems extend below the waterline) |
+| Fallen timber | PF_Env_FallenLog_A (long axis +Z, root BoxCollider) |
+| Creepers | PF_Env_Vine_A (upper attachment pivot, strands extend down) |
 | Ground | TL_RainforestLeafLitter, TL_RainforestDirtPath, TL_RainforestMud, TL_RiverbankMud, TL_Riverbed |
 | River | Water accepts M_Env_RiverWater. The opaque fallback is #14282C. |
 | Buildings | Houses accepts PF_House_Stilt_A. Empty keeps the original hut with DeliveryPoint and HouseSign. |
+
+The original RainforestRoundedPlaceholder meshes automatically use the rich runtime kit until GenerateDressing replaces their references. The default TL_RainforestMudPlaceholder gets a moss tint at runtime. Assign a differently named layer for a custom mud color. Generated leaf surfaces use two-sided matte materials. Large rocks and logs use the root box if supplied. Water plants and bank logs may enter the river mask, with crossings and approaches still reserved.
+
+BankPlantSpacing sets the spacing of bank samples in meters (default 1.15). ForestLogAttempts (210) and ExtraTuftAttempts (65000) control additional scatter candidates before exclusions. Counts vary with clearance. Validation expects logs on both land and water.
 
 BridgeDeck, BridgeRamp, Ford and StartDepot retain the 01a contracts. The five TerrainLayer fields supersede the original ground and track materials. Track paint excludes approaches and pads.
 
@@ -41,7 +48,7 @@ Run separate Unity sessions with the project closed elsewhere. Use the prefix De
 
 Images in Docs/Terrain use dressing-topdown-seed1.png, dressing-aerial-seed1.png and dressing-eye-{clearing,trail,darkzone,house,river}-seed1.png. Eye height is 1.02 m.
 
-Validation checks tree presence in every 50 m square and all four boundary bands, plus mean horizontal nearest-neighbor spacing across the map and in dark zones. The collider audit scans the active ForestDressing subtree for trunk capsules and large stone boxes. Layout objects are siblings and inactive fallback templates are excluded.
+Validation checks tree presence in every 50 m square and all four boundary bands, plus mean horizontal nearest-neighbor spacing across the map and in dark zones. The collider audit scans the active ForestDressing subtree for trunk capsules and large stone and log boxes. Layout objects are siblings and inactive fallback templates are excluded.
 
 ## Limits
 

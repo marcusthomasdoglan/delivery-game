@@ -102,16 +102,22 @@ MonoBehaviour:
   TrackColor: {r: 0.43, g: 0.36, b: 0.28, a: 1}
   WaterColor: {r: 0.07843137, g: 0.15686275, b: 0.17254902, a: 1}
   DressingStage: {fileID: 0}
-  PF_Env_CanopyTree_A: {fileID: 2036729124461607735, guid: dfe5949fc25882341aac7b68ffa1dbe6, type: 3}
-  PF_Env_CanopyTree_B: {fileID: 3696061727405269065, guid: f29c2c05dad41444695228186bea8283, type: 3}
-  PF_Env_Palm_A: {fileID: 4454757120011251349, guid: 6bf92f81c94b55e41931049fb3f691bf, type: 3}
-  PF_Env_Broadleaf_A: {fileID: 466204920268787588, guid: a9c582a92d451954ebc88397dfc74813, type: 3}
-  PF_Env_Bush_A: {fileID: 5004201424905933437, guid: 164a0ba17121b6346b67757a9b3ae44b, type: 3}
-  PF_Env_Fern_A: {fileID: 3295011294483661293, guid: f0faf488028bb4945af7de120b69fe87, type: 3}
-  PF_Env_Undergrowth_A: {fileID: 7139419915088195125, guid: 5dd3950aa550ebe4aa81236c2b785c41, type: 3}
-  PF_Env_Rock_L_A: {fileID: 2869926562473744078, guid: ea3daaf2c4d5c1f419b940e416dc0fc6, type: 3}
-  PF_Env_Rock_L_B: {fileID: 5056856859947878129, guid: 38e09100bbef9fa48b14b469bd2972a2, type: 3}
-  PF_Env_Rock_S_A: {fileID: 5183300851192356761, guid: e22f13e41005ed746b24b1b30f979009, type: 3}
+  PF_Env_CanopyTree_A: {fileID: 6008096212566887713, guid: 2a6232f7153db2042817db06d026d548, type: 3}
+  PF_Env_CanopyTree_B: {fileID: 5932806434823695531, guid: dab89a64ac519ef458b1bf9de7c23c93, type: 3}
+  PF_Env_Palm_A: {fileID: 8880428266450886775, guid: d93f3d4a3122b374796c08abbdfde693, type: 3}
+  PF_Env_Broadleaf_A: {fileID: 569002898422007713, guid: 3fd13d272d1f9834a985b238d40171fb, type: 3}
+  PF_Env_Bush_A: {fileID: 3174119309599550985, guid: f342ea76458513e438e5f29b2a53b29e, type: 3}
+  PF_Env_Fern_A: {fileID: 2715534395284987093, guid: 44c7f660e5de60246b93dddc3a0eb78a, type: 3}
+  PF_Env_Undergrowth_A: {fileID: 1080608303177610082, guid: 151c27a8ce3045f47999bbc24710d851, type: 3}
+  PF_Env_Rock_L_A: {fileID: 1767176487702398522, guid: 61026555cf8aada4ba3159c59ba46d01, type: 3}
+  PF_Env_Rock_L_B: {fileID: 6293934055152694367, guid: e9a091462f2ff22408e76e0ed6f63435, type: 3}
+  PF_Env_Rock_S_A: {fileID: 3597732223181799506, guid: 129aa235e4c3a98468b713dce0d4fe1a, type: 3}
+  PF_Env_WaterPlant_A: {fileID: 8037553834920502341, guid: 413bce7f8ff0d13428dffe0c2eedf226, type: 3}
+  PF_Env_FallenLog_A: {fileID: 4404873211989884422, guid: 1abf4372a3a460d40960140aaa2068a4, type: 3}
+  PF_Env_Vine_A: {fileID: 7558102232538032222, guid: 74e300cbcde50c048a984177c4b1a16b, type: 3}
+  BankPlantSpacing: 1.15
+  ForestLogAttempts: 210
+  ExtraTuftAttempts: 65000
   TL_RainforestLeafLitter: {fileID: 8574412962073106934, guid: 19213acc7d028cd4383ddd9bba1aecd8, type: 2}
   TL_RainforestDirtPath: {fileID: 8574412962073106934, guid: 824dd3598f18bcd43baf2303d2ae1af0, type: 2}
   TL_RainforestMud: {fileID: 8574412962073106934, guid: c9ae87a792bec1b4e891ae222fbe8d2d, type: 2}

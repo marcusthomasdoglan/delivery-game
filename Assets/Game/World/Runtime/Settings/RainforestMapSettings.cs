@@ -51,6 +51,9 @@ namespace DeliveryGame.World
         public GameObject PF_Env_CanopyTree_A, PF_Env_CanopyTree_B, PF_Env_Palm_A;
         public GameObject PF_Env_Broadleaf_A, PF_Env_Bush_A, PF_Env_Fern_A, PF_Env_Undergrowth_A;
         public GameObject PF_Env_Rock_L_A, PF_Env_Rock_L_B, PF_Env_Rock_S_A;
+        public GameObject PF_Env_WaterPlant_A, PF_Env_FallenLog_A, PF_Env_Vine_A;
+        [Min(.5f)] public float BankPlantSpacing = 1.15f;
+        [Min(0)] public int ForestLogAttempts = 210, ExtraTuftAttempts = 65000;
         public TerrainLayer TL_RainforestLeafLitter, TL_RainforestDirtPath, TL_RainforestMud, TL_RiverbankMud, TL_Riverbed;
         public Color Ambient = new Color32(11,16,20,255), Fog = new Color32(94,108,114,255);
         public Color Moon = new Color32(176,205,232,255), DoorGlow = new Color32(208,154,69,255);
