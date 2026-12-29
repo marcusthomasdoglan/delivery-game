@@ -59,6 +59,13 @@ namespace DeliveryGame.World
         public GameObject PF_Env_Tree_Fig_A, PF_Env_Tree_Understory_A;
         public GameObject PF_Env_Bush_B, PF_Env_Bush_C, PF_Env_Bush_D, PF_Env_Plant_Heliconia_A;
         public GameObject PF_Env_Rock_M_A, PF_Env_FallenLog_B, PF_Env_Vine_B, PF_Env_Stump_A, PF_Env_RootCluster_A;
+        [Tooltip("One straight piece along +Z with its core on the axis. Bent into ropes when the map is built. Empty uses a built-in piece.")]
+        public Mesh LianaPiece;
+        public Material LianaMaterial;
+        [Min(.1f)] public float LianaPieceLength = 2.1f;
+        [Range(0,1)] public float LianaChance = .72f;
+        [Min(4)] public float RiverLianaSpacing = 9;
+        public float LianaDistance = 80;
         [Min(.5f)] public float BankPlantSpacing = 1.6f;
         [Tooltip("ThicketPlants is the main density control. Each real plant is about 20k triangles.")]
         [Min(0)] public int ForestLogAttempts = 210, ThicketPlants = 8600;

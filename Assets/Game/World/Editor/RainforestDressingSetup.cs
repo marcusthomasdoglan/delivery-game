@@ -439,6 +439,9 @@ namespace DeliveryGame.World.EditorTools
                 Vector3 bankEye = river.Points[j]+side*(river.Width*.5f+2.3f), bankLook = along-side;
                 forest.PreviewView(true,ref bankEye,ref bankLook);
                 View("eye-river",bankEye,bankLook);
+                var lianaShots = new System.Collections.Generic.List<(string,Vector3,Vector3)>();
+                forest.PreviewLianas(lianaShots);
+                foreach (var (name,eye,look) in lianaShots) View(name,eye,look);
             }
             finally
             {

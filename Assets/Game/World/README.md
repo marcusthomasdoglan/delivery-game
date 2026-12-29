@@ -24,6 +24,14 @@ Clumps are 0.40 to 0.65 m tall, about a quarter lower on the track, 0.15 to 0.25
 
 KneePlants (6500 candidates, stream 115) adds art plants at 0.55 to 0.95 scale between the thickets, mostly in dark zones, plus a row along the riverbanks. Placeholder soil layers other than the riverbed get moss tints at runtime. Layers with other names keep their own color.
 
+## Lianas
+
+ForestDressing.Lianas.cs strings lianas from trunk to trunk after everything else is placed (stream 116), so it never moves other props. River spans come first, then every tree tries up to two neighbours 4 to 15.5 m away. LianaKit bends one straight piece into twelve sagging ropes and two loose ends when the map is built, and each gap uses the nearest shape, stretched to fit. Both ends sit on the trunk axis.
+
+Lianas have no colliders. They keep 2.3 m above the ground, 3.4 m above tracks, van routes and bridges, and 3.3 m above the water, and stay out of the start clearing and house pockets. ValidateLianas measures the bent meshes against those limits and writes the counts. LianaChance, RiverLianaSpacing and LianaDistance in the settings control the amount and draw distance.
+
+LianaPiece is empty for now, so a built-in twisted vine is used. To replace it, assign a readable mesh that runs along +Z from 0 to LianaPieceLength metres with its core on the axis, and LianaMaterial. Keep it near 1,500 triangles, because long spans repeat it up to about fourteen times.
+
 ## Replacement slots
 
 GenerateDressing fills empty slots with reusable assets under Placeholders and preserves assigned replacements. At runtime empty slots get transient equivalents. Use ground-center pivots, unit root scale, static MeshFilter and MeshRenderer children, and instancing-compatible materials. Supply an upright capsule for each trunk. Separate upper crowns from lower geometry for tighter footprint tests. A single mesh spanning trunk and canopy reserves its full width near paths. Root LODGroup transitions use approximate distance at a 60 degree field of view. Plants and small stones contribute no colliders.

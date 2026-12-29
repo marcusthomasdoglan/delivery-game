@@ -750,6 +750,7 @@ namespace DeliveryGame.World
             unexpected += Mathf.Abs(stoneBoxes-boulders)+Mathf.Abs(logBoxes-logs);
             result.Check("no plant colliders",unexpected == 0,$"unexpected dressing colliders={unexpected}");
             ValidateCarpet(result);
+            ValidateLianas(result);
             result.Check("five ground layers",data.Terrain.terrainData.alphamapLayers == 5,data.Terrain.terrainData.alphamapLayers.ToString());
             int capsules = Renderer.GetComponents<CapsuleCollider>().Length;
             result.Check("trunk colliders",capsules == trees.Count,$"capsules={capsules}");

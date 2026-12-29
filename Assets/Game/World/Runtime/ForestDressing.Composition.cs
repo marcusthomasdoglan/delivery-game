@@ -29,6 +29,7 @@ namespace DeliveryGame.World
             Thickets();
             Undercover();
             Carpet();
+            Lianas();
         }
 
         private static float Size(LayoutRandom rng, int id)
