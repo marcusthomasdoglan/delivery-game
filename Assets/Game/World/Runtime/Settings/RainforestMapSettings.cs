@@ -71,8 +71,8 @@ namespace DeliveryGame.World
         public Mesh LianaPiece;
         public Material LianaMaterial;
         [Min(.1f)] public float LianaPieceLength = 2.1f;
-        [Range(0,1)] public float LianaChance = .72f;
-        [Min(4)] public float RiverLianaSpacing = 9;
+        [Range(0,1)] public float LianaChance = .97f;
+        [Min(4)] public float RiverLianaSpacing = 7;
         public float LianaDistance = 80;
         [Tooltip("Measured from the tree models by Set up liana model. Run it again after changing a tree.")]
         public TrunkShape[] TrunkShapes = new TrunkShape[0];

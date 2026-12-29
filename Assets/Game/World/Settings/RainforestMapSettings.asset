@@ -136,8 +136,8 @@ MonoBehaviour:
   LianaPiece: {fileID: 4300000, guid: 15762fa8f9c8b4a48a02d6e1c23e77bc, type: 2}
   LianaMaterial: {fileID: 2100000, guid: fffd129a999ec0a449bbf425529d6502, type: 2}
   LianaPieceLength: 1.9
-  LianaChance: 0.72
-  RiverLianaSpacing: 9
+  LianaChance: 0.97
+  RiverLianaSpacing: 7
   LianaDistance: 80
   TrunkShapes:
   - Slot: 0
