@@ -32,6 +32,11 @@ namespace DeliveryGame.Testing
                 ok = s.CanSee(Me) == seen;
             }
         }
+        // Out of its sight, as near as this map allows. Around an open grove the nearest cover can be further off.
+        private IEnumerator Hide(BambooStalker s)
+        {
+            foreach (float distance in new[] { 24f, 18, 30, 36, 42 }) { yield return StandWhere(s.transform.position, distance, false, s); if (ok) yield break; }
+        }
         private IEnumerator PutAt(Vector3 spot, float wait)
         {
             var controller = Me.GetComponent<CharacterController>(); controller.enabled = false;
@@ -92,11 +97,11 @@ namespace DeliveryGame.Testing
             Check("the cane beside them lifts out of the ground first", lift > .5f && lift < 3, $"{lift:F1} m");
             yield return Until(() => s.Current == BambooStalker.Mood.Hunt, 4); Check("then it hunts", ok, $"{Time.time - began:F1} s after waking");
             Signal("s_hunt");
-            yield return LookAt(() => s.Stare, .1f); yield return PlayerShot("hunt-look-up"); Portrait("hunt", s, new Vector3(17, 5, 17), new Vector3(0, 7.5f, 0), 46); Portrait("foot", s, new Vector3(9, 2.2f, 9), new Vector3(3, 1.4f, 4), 40); Portrait("below", s, new Vector3(0, 1.6f, 3), new Vector3(0, 12, .3f), 60);
+            yield return LookAt(() => s.Stare, .1f); yield return PlayerShot("hunt-look-up"); yield return new WaitForSeconds(.5f); Portrait("hunt", s, new Vector3(17, 5, 17), new Vector3(0, 7.5f, 0), 46); Portrait("foot", s, new Vector3(9, 2.2f, 9), new Vector3(3, 1.4f, 4), 40); Portrait("below", s, new Vector3(0, 1.6f, 3), new Vector3(0, 10, .3f), 60); Portrait("hips", s, new Vector3(3.5f, 4.5f, 4.5f), new Vector3(0, 10, 0), 60);
             yield return Until(() => s.Current == BambooStalker.Mood.Lash, 8); Check("the tongue lashes at someone in reach", ok, s.Current);
             yield return LookAt(() => s.Stare, .1f); yield return new WaitForSeconds(.4f); yield return PlayerShot("lash");
             yield return Until(() => Me.Life == FirstPersonPlayer.LifeStage.Grabbed, 6); Check("standing still gets you grabbed", ok, Me.Life);
-            float low = Me.transform.position.y; yield return new WaitForSeconds(1.2f); yield return PlayerShot("lift");
+            float low = Me.transform.position.y; yield return new WaitForSeconds(2.2f); yield return PlayerShot("lift");
             yield return Until(() => Me.Life == FirstPersonPlayer.LifeStage.Dead, 6);
             Check("it lifts you up to its body and kills you", ok && Me.transform.position.y - low > 7, $"{Me.transform.position.y - low:F1} m up");
             Check("a carried package stays behind", carrying && !Hands.IsHoldingPackage && Items.Count == 3, $"{carrying}, {Items.Count} packages");
@@ -126,10 +131,10 @@ namespace DeliveryGame.Testing
                 s.StandAt(grove, 999); yield return new WaitForSeconds(.6f);
                 yield return StandWhere(grove, 7, true, s); yield return Until(() => s.Current == BambooStalker.Mood.Hunt, 5);
                 if (!ok) { Note("no hunt in round " + round + ": " + s.Current); continue; }
-                yield return StandWhere(s.transform.position, 24, false, s); float gone = Time.time;
+                yield return Hide(s); if (!ok) Note("no cover anywhere near"); float gone = Time.time;
                 // Keep something in between, as a player circling a tree would.
-                float until = Time.time + 12;
-                while (Time.time < until && s.Current != BambooStalker.Mood.Statue) { if (s.CanSee(Me)) { yield return StandWhere(s.transform.position, 24, false, s); gone = Time.time; } yield return null; }
+                float until = Time.time + 25;
+                while (Time.time < until && s.Current != BambooStalker.Mood.Statue) { if (s.CanSee(Me)) { yield return Hide(s); gone = Time.time; } yield return null; }
                 if (s.Current == BambooStalker.Mood.Statue) { escapes++; times.Add(Time.time - gone); }
             }
             Check("out of sight for a few seconds, it gives up and becomes a statue", escapes == 3 && times.Max() < 5, $"{escapes} of 3, after {string.Join(", ", times.Select(t => t.ToString("F1")))} s");

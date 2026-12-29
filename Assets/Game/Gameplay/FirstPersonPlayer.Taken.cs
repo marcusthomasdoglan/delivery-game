@@ -22,7 +22,7 @@ namespace DeliveryGame.Gameplay
                 if (!IsOwner) return;
                 // The head is dragged round to face what is up there.
                 var eye = playerCamera.transform;
-                var wanted = Quaternion.LookRotation(monster.Stare - eye.position, transform.forward);
+                var wanted = Quaternion.LookRotation(monster.Stare - eye.position, monster.transform.forward);
                 eye.rotation = Quaternion.Slerp(eye.rotation, wanted, 1 - Mathf.Exp(-5 * Time.deltaTime));
                 watchYaw = transform.eulerAngles.y;
                 return;

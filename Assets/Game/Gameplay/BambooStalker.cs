@@ -32,14 +32,21 @@ namespace DeliveryGame.Gameplay
         [SerializeField, Min(0)] private float roamSpeed = 2.6f;
         [Tooltip("Players walk at 4 and sprint at 7.")]
         [SerializeField, Min(0)] private float huntSpeed = 5.3f;
+        [Tooltip("As long as it sees its prey it gets faster, up to this. Running straight on does not save anyone.")]
+        [SerializeField, Min(0)] private float chargeSpeed = 7.9f;
+        [SerializeField, Min(.1f)] private float chargeSeconds = 7;
+        [Tooltip("Out of its sight it slows down and searches where it last saw them. That is the way to escape.")]
+        [SerializeField, Min(0)] private float searchSpeed = 1.8f;
         [Tooltip("How close someone has to be to be noticed while it walks.")]
         [SerializeField, Min(0)] private float noticeRange = 13;
         [Header("Hunting")]
         [SerializeField, Min(0)] private float sightRange = 36;
         [Tooltip("Without seeing its prey for this long it gives up and turns back into bamboo.")]
-        [SerializeField, Min(0)] private float loseSeconds = 3.5f;
+        [SerializeField, Min(0)] private float loseSeconds = 3.2f;
         [Tooltip("It also gives up when it has not come closer for this long.")]
         [SerializeField, Min(0)] private float boredSeconds = 14;
+        [Tooltip("The longest a hunt can last. Whoever holds out this long has earned it.")]
+        [SerializeField, Min(0)] private float tiredSeconds = 40;
         [Tooltip("After giving up it notices nobody for this long.")]
         [SerializeField, Min(0)] private float calmSeconds = 5;
         [Header("Catching")]
@@ -48,7 +55,7 @@ namespace DeliveryGame.Gameplay
         [SerializeField, Min(0)] private float lashSeconds = .7f;
         [SerializeField, Min(0)] private float lashRadius = 1.35f;
         [SerializeField, Min(0)] private float missSeconds = 1.4f;
-        [SerializeField, Min(0)] private float liftSeconds = 2.8f;
+        [SerializeField, Min(0)] private float liftSeconds = 3.4f;
 
         private readonly NetworkVariable<Act> act = new NetworkVariable<Act>();
         private static readonly RaycastHit[] hits = new RaycastHit[48];
@@ -61,6 +68,7 @@ namespace DeliveryGame.Gameplay
         private RunSession runs;
         private Vector3 velocity, lastSeen, goal;
         private float since, calmUntil, leaveAt, seenAt, busyUntil, lookAt, closest, closerAt;
+        private float charge, huntFrom;
         private bool sees, atHome;
         internal bool Sees => sees;
         internal float MoodSeconds => Time.time - since;
@@ -124,7 +132,7 @@ namespace DeliveryGame.Gameplay
                     velocity = Vector3.MoveTowards(velocity, Vector3.zero, 6 * dt);
                     if (MoodSeconds < wakeSeconds) break;
                     if (!CanHunt(prey)) { GiveUp(); break; }
-                    seenAt = closerAt = Time.time; closest = float.MaxValue; lastSeen = prey.transform.position; busyUntil = 0;
+                    seenAt = closerAt = Time.time; closest = float.MaxValue; lastSeen = prey.transform.position; busyUntil = 0; charge = 0; huntFrom = Time.time;
                     Become(Mood.Hunt, prey); break;
 
                 case Mood.Hunt: Hunt(prey, dt); break;
@@ -165,19 +173,23 @@ namespace DeliveryGame.Gameplay
                 sees = CanHunt(prey) && Away(prey) < sightRange && CanSee(prey);
                 if (sees) { seenAt = Time.time; lastSeen = prey.transform.position; }
             }
-            if (!CanHunt(prey) || Time.time - seenAt > loseSeconds || Time.time - closerAt > boredSeconds) { GiveUp(); return; }
+            if (!CanHunt(prey) || Time.time - seenAt > loseSeconds || Time.time - closerAt > boredSeconds || Time.time - huntFrom > tiredSeconds) { GiveUp(); return; }
             float away = Away(prey);
             if (away < closest - .5f) { closest = away; closerAt = Time.time; }
             bool busy = Time.time < busyUntil;
             if (sees && !busy && away < lashRange)
             {
                 // Aims where the prey will be, so running straight on does not help. Changing direction does.
-                var at = prey.transform.position + Speed(prey) * (lashSeconds * .65f); at.y = Ground(at);
+                var at = prey.transform.position + Speed(prey) * (lashSeconds * .92f); at.y = Ground(at);
+                charge = 0;
                 Become(Mood.Lash, prey, at);
                 return;
             }
             // Where it last saw them, and no further: it has no idea where they went from there.
-            Walk(lastSeen, busy ? huntSpeed * .3f : huntSpeed, dt, sees ? 2.5f : .8f);
+            // A trunk flashing by between them does not count as out of sight.
+            bool lost = Time.time - seenAt > .4f;
+            charge = lost ? 0 : Mathf.MoveTowards(charge, busy ? 0 : 1, dt / chargeSeconds);
+            Walk(lastSeen, busy ? huntSpeed * .3f : lost ? searchSpeed : Mathf.Lerp(huntSpeed, chargeSpeed, charge), dt, sees ? 2.5f : .8f);
         }
 
         // ---------- senses ----------

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace DeliveryGame.Gameplay.Editor
 {
     // The bamboo stalker's network prefab. Its legs, tongue and sounds are made in code when it appears;
-    // only the body is a model.
+    // only the two halves of the body are models.
     public static class BambooStalkerSetup
     {
         public const string PrefabPath = "Assets/Game/Gameplay/Prefabs/PF_BambooStalker.prefab";
@@ -33,7 +33,8 @@ namespace DeliveryGame.Gameplay.Editor
             var motion = Need<NetworkTransform>();
             motion.SyncScaleX = motion.SyncScaleY = motion.SyncScaleZ = false; motion.SyncRotAngleX = motion.SyncRotAngleZ = false;
             var data = new SerializedObject(Need<BambooStalker>());
-            data.FindProperty("bodyModel").objectReferenceValue = Body();
+            data.FindProperty("bodyModel").objectReferenceValue = Body("StalkerBody");
+            data.FindProperty("abdomenModel").objectReferenceValue = Body("StalkerAbdomen");
             data.FindProperty("dark").objectReferenceValue = Paint("Claw", new Color(.15f, .115f, .06f), .1f);
             data.FindProperty("tongueSkin").objectReferenceValue = Paint("Tongue", new Color(.30f, .13f, .08f), .16f);
             data.ApplyModifiedPropertiesWithoutUndo();
@@ -50,25 +51,27 @@ namespace DeliveryGame.Gameplay.Editor
         }
 
         // Null until the model is there; the stalker then shows a plain stand-in.
-        private static GameObject Body()
+        private static GameObject Body(string part)
         {
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(Art + "StalkerBody.fbx");
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(Art + part + ".fbx");
             if (model == null) return null;
-            foreach (string name in new[] { "StalkerBody_Normal", "StalkerBody_Mask" })
+            foreach (string name in new[] { part + "_Normal", part + "_Mask" })
                 if (AssetImporter.GetAtPath(Art + name + ".png") is TextureImporter map)
                 {
                     bool normal = name.EndsWith("Normal"); var kind = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
                     if (map.textureType != kind || map.sRGBTexture) { map.textureType = kind; map.sRGBTexture = false; map.SaveAndReimport(); }
                 }
-            Texture2D Map(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "StalkerBody_" + name + ".png");
-            string path = Art + "M_StalkerBody.mat";
+            Texture2D Map(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>(Art + part + "_" + name + ".png");
+            string path = Art + "M_" + part + ".mat";
             var skin = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (skin == null) { skin = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(skin, path); }
             skin.SetTexture("_BaseMap", Map("Color")); skin.SetColor("_BaseColor", new Color(.82f, .86f, .8f)); skin.SetFloat("_Smoothness", .12f);
             if (Map("Normal") != null) { skin.SetTexture("_BumpMap", Map("Normal")); skin.EnableKeyword("_NORMALMAP"); }
+            // Smoothness per spot: wet eyes, matte everything else.
+            if (Map("Mask") != null) { skin.SetTexture("_MetallicGlossMap", Map("Mask")); skin.SetFloat("_Smoothness", 1); skin.EnableKeyword("_METALLICSPECGLOSSMAP"); }
             EditorUtility.SetDirty(skin);
-            string prefabPath = Art + "PF_StalkerBody.prefab";
-            var root = new GameObject("PF_StalkerBody"); var shape = (GameObject)PrefabUtility.InstantiatePrefab(model); shape.transform.SetParent(root.transform, false);
+            string prefabPath = Art + "PF_" + part + ".prefab";
+            var root = new GameObject("PF_" + part); var shape = (GameObject)PrefabUtility.InstantiatePrefab(model); shape.transform.SetParent(root.transform, false);
             foreach (var look in root.GetComponentsInChildren<Renderer>())
             {
                 var set = look.sharedMaterials; for (int i = 0; i < set.Length; i++) set[i] = skin; look.sharedMaterials = set;

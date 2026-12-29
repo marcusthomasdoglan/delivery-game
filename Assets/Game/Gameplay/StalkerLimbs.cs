@@ -26,7 +26,7 @@ namespace DeliveryGame.Gameplay
         }
 
         // thick: radius at the start, a third of the way along, and at the end.
-        public static Mesh Limb(string name, float length, Vector3 thick, float bow, float plate, int seed, float bristles, float leavesUntil, float darkFrom = 2)
+        public static Mesh Limb(string name, float length, Vector3 thick, float bow, float plate, int seed, float bristles, float leavesUntil, float darkFrom = 2, float darkUntil = 0)
         {
             const int sides = 12;
             var d = new Draft(); var random = new System.Random(seed * 6113 + 5);
@@ -39,7 +39,7 @@ namespace DeliveryGame.Gameplay
             var cuts = new float[plates + 1]; for (int i = 1; i < plates; i++) cuts[i] = (i + R(-.13f, .13f)) / plates; cuts[plates] = 1;
             for (int p = 0; p < plates; p++)
             {
-                lips.Add(Mathf.Lerp(cuts[p], cuts[p + 1], .94f)); int skin = cuts[p] + .01f > darkFrom ? Dark : Shell;
+                lips.Add(Mathf.Lerp(cuts[p], cuts[p + 1], .94f)); int skin = cuts[p] + .01f > darkFrom || cuts[p] + .01f < darkUntil ? Dark : Shell;
                 for (int i = 0; i < at.Length; i++)
                 {
                     float t = Mathf.Lerp(cuts[p], cuts[p + 1], at[i]), r = Radius(t) * wide[i];

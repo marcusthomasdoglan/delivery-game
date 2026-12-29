@@ -13,20 +13,28 @@ namespace DeliveryGame.Gameplay
         [Header("Looks")]
         [Tooltip("Belly down, facing +Z, origin where the legs meet. Without one a plain stand-in is shown.")]
         [SerializeField] private GameObject bodyModel = null;
+        [Tooltip("The rear half. Its origin is the waist, it points backwards along -Z.")]
+        [SerializeField] private GameObject abdomenModel = null;
         [SerializeField] private Material dark = null, tongueSkin = null;
         [SerializeField, Range(0, 1)] private float loudness = .8f;
 
         private const float BodyHeight = 13.2f;
         // Direction from the front and distance of each foot. Uneven, because bamboo does not grow in a ring.
         private static readonly Vector2[] Stance = {
-            new Vector2(24, 5.2f), new Vector2(68, 4.3f), new Vector2(112, 4.8f), new Vector2(157, 5.4f),
-            new Vector2(-152, 4.7f), new Vector2(-116, 4.2f), new Vector2(-63, 5.4f), new Vector2(-22, 4.6f) };
-        // The sockets of the body model, in the same order.
+            new Vector2(27, 5.2f), new Vector2(66, 4.5f), new Vector2(103, 4.8f), new Vector2(138, 5.5f),
+            new Vector2(-134, 5), new Vector2(-100, 4.4f), new Vector2(-61, 5.4f), new Vector2(-25, 4.7f) };
+        // The eight holes in the rim of the body model and the way they open, in the same order. One leg grows out of each.
         private static readonly Vector3[] Sockets = {
-            new Vector3(1.68f, -.2f, 1.1f), new Vector3(1.93f, -.14f, .1f), new Vector3(1.9f, -.07f, -.7f), new Vector3(1.6f, -.06f, -1.65f),
-            new Vector3(-1.6f, -.06f, -1.65f), new Vector3(-1.9f, -.07f, -.7f), new Vector3(-1.93f, -.14f, .1f), new Vector3(-1.68f, -.2f, 1.1f) };
+            new Vector3(1.5f, -.18f, 1.29f), new Vector3(1.78f, -.15f, .03f), new Vector3(1.5f, -.17f, -1.27f), new Vector3(.74f, -.15f, -2.07f),
+            new Vector3(-.74f, -.15f, -2.07f), new Vector3(-1.5f, -.17f, -1.27f), new Vector3(-1.78f, -.15f, .03f), new Vector3(-1.5f, -.18f, 1.29f) };
+        // Where the rear half hangs on. A spider is two bodies on a thin waist, and all the legs belong to the front one.
+        private static readonly Vector3 Waist = new Vector3(0, .05f, -2.05f);
+        private static readonly Vector3[] Opening = {
+            new Vector3(.85f, .08f, .5f), new Vector3(1, .08f, 0), new Vector3(.85f, .08f, -.5f), new Vector3(.5f, .08f, -.86f),
+            new Vector3(-.5f, .08f, -.86f), new Vector3(-.85f, .08f, -.5f), new Vector3(-1, .08f, 0), new Vector3(-.85f, .08f, .5f) };
+        private const float CoxaInside = .35f, CoxaOutside = .55f;
         // Metres. The knees stand higher than the body and further out, the ankles above a player's head.
-        private const float FemurLength = 4.4f, TibiaLength = 12.6f, AnkleHeight = 2.7f;
+        private const float FemurLength = 4.4f, TibiaLength = 11.8f, AnkleHeight = 2.7f;
 
         private sealed class Leg
         {
@@ -37,10 +45,11 @@ namespace DeliveryGame.Gameplay
         }
         private readonly List<Leg> legs = new List<Leg>();
         private readonly List<Renderer> grown = new List<Renderer>();
-        private static readonly Mesh[] femurs = new Mesh[2], tibias = new Mesh[3], tarsi = new Mesh[2]; private static Mesh knee, ankle, claw;
+        private static readonly Mesh[] femurs = new Mesh[2], tibias = new Mesh[3], tarsi = new Mesh[2]; private static Mesh coxa, hipJoint, knee, ankle, claw;
         private static readonly Collider[] touching = new Collider[16];
         private static AudioClip creak, knock, whoosh;
-        private Transform visual, trunk;
+        private Transform visual, trunk, abdomen;
+        private Quaternion trail = Quaternion.identity;
         private Mesh tongue; private MeshRenderer tongueRenderer;
         private AudioSource voice, feet;
         private Mood shown; private float shownFor;
@@ -48,11 +57,12 @@ namespace DeliveryGame.Gameplay
         private float reach, lean, alert;
 
         // Where the eyes are. Fixed to where the host says it stands, so that it does not depend on the animation.
-        internal Vector3 Observer => transform.position + Vector3.up * (BodyHeight - 1.1f) + transform.forward * 1.6f;
-        internal Vector3 Mouth => trunk != null ? trunk.TransformPoint(new Vector3(0, -.95f, 2.15f)) : Observer;
+        internal Vector3 Observer => transform.position + Vector3.up * (BodyHeight - 1.1f) + transform.forward * 1.3f;
+        // The face is the belly: the mouth in the middle, the eyes in front of it, all of it looking down.
+        internal Vector3 Mouth => trunk != null ? trunk.TransformPoint(new Vector3(0, -.4f, .05f)) : Observer;
         // What a caught player hangs from and looks at.
         internal Vector3 Grip => tip;
-        internal Vector3 Stare => trunk != null ? trunk.TransformPoint(new Vector3(0, -.35f, 2.2f)) : Observer;
+        internal Vector3 Stare => trunk != null ? trunk.TransformPoint(new Vector3(0, -.82f, .35f)) : Observer;
         internal bool Settled { get { foreach (var leg in legs) if (leg.Step < 1 || leg.Raise > .01f) return false; return shown == Mood.Statue; } }
         internal IEnumerable<Vector3> Feet { get { foreach (var leg in legs) yield return leg.Foot; } }
         internal float FootLift { get { float most = 0; foreach (var leg in legs) most = Mathf.Max(most, leg.Foot.y - Ground(leg.Foot)); return most; } }
@@ -61,10 +71,11 @@ namespace DeliveryGame.Gameplay
         {
             if (claw == null)
             {
-                for (int i = 0; i < femurs.Length; i++) femurs[i] = StalkerLimbs.Limb("StalkerFemur", FemurLength, new Vector3(.16f, .31f, .17f), .5f, .8f, 60 + i, 30, .5f + i * .3f);
+                for (int i = 0; i < femurs.Length; i++) femurs[i] = StalkerLimbs.Limb("StalkerFemur", FemurLength, new Vector3(.2f, .31f, .17f), .5f, .8f, 60 + i, 30, .5f + i * .3f, 2, .2f);
                 for (int i = 0; i < tibias.Length; i++) tibias[i] = StalkerLimbs.Limb("StalkerTibia", TibiaLength, new Vector3(.18f, .205f, .095f), .55f, .66f, 40 + i, 16, .36f + i * .07f);
                 for (int i = 0; i < tarsi.Length; i++) tarsi[i] = StalkerLimbs.Limb("StalkerTarsus", AnkleHeight, new Vector3(.095f, .145f, .06f), .11f, .5f, 50 + i, 44, 0, .55f);
                 knee = StalkerLimbs.Knuckle("StalkerKnee", .215f, 1.05f, 1, StalkerLimbs.Shell); ankle = StalkerLimbs.Knuckle("StalkerAnkle", .125f, .5f, 2, StalkerLimbs.Dark);
+                coxa = StalkerLimbs.Limb("StalkerCoxa", CoxaInside + CoxaOutside, new Vector3(.24f, .27f, .21f), 0, .3f, 70, 40, 0, 0); hipJoint = StalkerLimbs.Knuckle("StalkerHip", .26f, .56f, 3, StalkerLimbs.Dark);
                 claw = StalkerLimbs.Claw();
             }
             visual = new GameObject("StalkerVisual").transform; visual.SetParent(transform, false);
@@ -76,11 +87,17 @@ namespace DeliveryGame.Gameplay
                 stand.transform.SetParent(trunk, false); stand.transform.localScale = new Vector3(4, 1.7f, 5);
                 if (dark != null) stand.GetComponent<Renderer>().sharedMaterial = dark;
             }
+            abdomen = new GameObject("Abdomen").transform; abdomen.SetParent(trunk, false); abdomen.localPosition = Waist; trail = transform.rotation;
+            if (abdomenModel != null) Instantiate(abdomenModel, abdomen, false);
             for (int i = 0; i < Stance.Length; i++)
             {
                 var way = Quaternion.Euler(0, Stance[i].x, 0) * Vector3.forward;
-                var leg = new Leg { Rest = way * Stance[i].y, Hip = Sockets[i], Femoral = 1 + .09f * Mathf.Sin(i * 2.4f) };
+                var open = Opening[i].normalized; var level = Quaternion.LookRotation(Vector3.Cross(Vector3.up, open), open);
+                var leg = new Leg { Rest = way * Stance[i].y, Hip = Sockets[i] + open * CoxaOutside, Femoral = 1 + .09f * Mathf.Sin(i * 2.4f) };
                 leg.Femur = Grown("Femur", femurs[i % 2]); leg.Tibia = Grown("Tibia", tibias[i % 3]); leg.Tarsus = Grown("Tarsus", tarsi[i % 2]);
+                // The first joint sits in its hole and fills it. It never moves against the body.
+                var root = Grown("Coxa", coxa); root.SetParent(trunk, false); root.localPosition = Sockets[i] - open * CoxaInside; root.localRotation = level;
+                var joint = Grown("Hip", hipJoint); joint.SetParent(trunk, false); joint.localPosition = leg.Hip; joint.localRotation = level;
                 leg.Knee = Grown("Knee", knee); leg.Ankle = Grown("Ankle", ankle); leg.Claw = Grown("Claw", claw);
                 leg.Solid = leg.Tarsus.gameObject.AddComponent<CapsuleCollider>();
                 leg.Solid.radius = .14f; leg.Solid.height = AnkleHeight; leg.Solid.center = Vector3.up * (AnkleHeight * .5f); leg.Solid.enabled = false;
@@ -145,9 +162,16 @@ namespace DeliveryGame.Gameplay
             var wanted = still ? Vector3.zero : middle * .4f + Vector3.up * (Mathf.Sin(Time.time * 2.3f) * .12f - Crouch);
             float ease = 1 - Mathf.Exp(-3 * dt);
             sway = Vector3.Lerp(sway, wanted, ease);
-            lean = Mathf.Lerp(lean, still ? 0 : shown == Mood.Roam ? 3 : shown == Mood.Lift ? 6 : 17, ease);
+            lean = Mathf.Lerp(lean, still || shown == Mood.Lift ? 0 : shown == Mood.Roam ? -4 : -20, ease); // Tips the face towards the prey.
             alert = Mathf.MoveTowards(alert, shown == Mood.Statue || shown == Mood.Roam ? 0 : 1, dt * 1.4f);
             trunk.SetPositionAndRotation(root + Vector3.up * BodyHeight + sway, transform.rotation * Quaternion.Euler(lean, 0, still ? 0 : Mathf.Sin(Time.time * 1.7f) * 1.5f));
+
+            // The rear half follows a moment later, dips against the head and swells as it breathes.
+            var behind = trunk.rotation * Quaternion.Euler(-lean * .55f + (still ? 0 : Mathf.Sin(Time.time * 2.3f - .9f) * 2.5f), 0, 0);
+            trail = dt > 0 ? Quaternion.Slerp(trail, behind, 1 - Mathf.Exp(-(still ? 6 : 4) * dt)) : behind;
+            if (Quaternion.Angle(trail, behind) > 28) trail = Quaternion.RotateTowards(behind, trail, 28);
+            if (still && Quaternion.Angle(trail, behind) < .05f) trail = behind;
+            abdomen.rotation = trail; abdomen.localScale = Vector3.one * (1 + alert * .025f * Mathf.Sin(Time.time * 4.1f));
 
             bool solid = Settled;
             foreach (var leg in legs)
@@ -159,8 +183,8 @@ namespace DeliveryGame.Gameplay
         }
 
         // Awake it is a spider: lower, wider, knees up. As a statue it stands tall and narrow like the canes around it.
-        private float Crouch => shown == Mood.Roam ? .5f : shown == Mood.Wake ? .7f : shown == Mood.Hunt ? 2.1f : shown == Mood.Lash ? 2.6f : 1.2f;
-        private float Spread => shown == Mood.Statue || shown == Mood.Wake ? 1 : shown == Mood.Roam ? 1.15f : 1.5f;
+        private float Crouch => shown == Mood.Roam ? .5f : shown == Mood.Wake ? 1.6f : shown == Mood.Hunt ? 2.8f : shown == Mood.Lash ? 3.2f : 2;
+        private float Spread => shown == Mood.Statue || shown == Mood.Wake ? 1 : shown == Mood.Roam ? 1.15f : 2;
 
         // Hip to foot in one plane: the thigh rises to the knee, the shin comes down to the ankle, the foot leans out to the claws.
         private void Bend(Leg leg)
@@ -200,7 +224,7 @@ namespace DeliveryGame.Gameplay
                 {
                     bool beside = legs[(i + 1) % legs.Count].Step < 1 || legs[(i + legs.Count - 1) % legs.Count].Step < 1;
                     if (shown == Mood.Wake || lifted >= (fast ? 4 : 3) || beside || Flat(leg.Foot - home) < stride) continue;
-                    leg.Seconds = fast ? .36f : .75f; leg.Step = 0; leg.From = leg.Foot; lifted++;
+                    leg.Seconds = fast ? Mathf.Lerp(.38f, .27f, pace.magnitude / 8) : .75f; leg.Step = 0; leg.From = leg.Foot; lifted++;
                     leg.To = Plant(still ? home : home + pace * (leg.Seconds + (fast ? .22f : .4f)));
                     continue;
                 }
@@ -256,9 +280,9 @@ namespace DeliveryGame.Gameplay
             }
             else if (shown == Mood.Lift)
             {
-                // A short tug, then up through the leaves.
-                float t = Mathf.Clamp01((shownFor - .3f) / Mathf.Max(.1f, liftSeconds - .5f)); shot = 1;
-                tip = Vector3.Lerp(tipFrom, mouth - Vector3.up * .9f, t * t * (3 - 2 * t));
+                // A short tug, up through the leaves, a moment face to face, then in.
+                float t = Mathf.Clamp01((shownFor - .3f) / Mathf.Max(.1f, liftSeconds - 1.4f)), bite = Mathf.Clamp01((shownFor - liftSeconds + .35f) / .35f); shot = 1;
+                tip = Vector3.Lerp(tipFrom, mouth - Vector3.up * Mathf.Lerp(3, 1.1f, bite * bite), t * t * (3 - 2 * t));
                 if (shownFor > liftSeconds) shot = Mathf.Clamp01(1 - (shownFor - liftSeconds));
             }
             reach = shot > 0 ? shot : Mathf.MoveTowards(reach, 0, dt * 1.6f);
@@ -293,7 +317,6 @@ namespace DeliveryGame.Gameplay
             tongue.Clear(); tongue.SetVertices(ropeV); tongue.SetNormals(ropeN); tongue.SetUVs(0, ropeU); tongue.SetTriangles(ropeT, 0); tongue.RecalculateBounds();
         }
 
-        // ---------- small shapes ----------
         // ---------- sounds, all worked out here ----------
         private const int Rate = 44100;
         private static AudioSource Speaker(Transform at, float near, float far)
