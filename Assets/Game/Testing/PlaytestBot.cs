@@ -101,6 +101,7 @@ namespace DeliveryGame.Testing
             else if (role == "shost") yield return StalkerHost();
             else if (role == "sclient") yield return StalkerClient();
             else if (role.StartsWith("chase")) yield return Chase();
+            else if (role.StartsWith("film")) yield return Film();
             else if (role == "lhost") yield return LightHost();
             else if (role == "lclient") yield return LightClient();
             else if (role == "colors") yield return Colors();
@@ -136,7 +137,7 @@ namespace DeliveryGame.Testing
         private void Begin(bool host)
         {
             // Separate ports let different test modes run at the same time.
-            int port = role.StartsWith("chase") ? 7800 + role[role.Length - 1] - '0' : role.StartsWith("beach") ? 7790 + role[role.Length - 1] - '0' : role.StartsWith("b") ? 7781 : role.StartsWith("f") ? 7782 : role.StartsWith("n") ? 7783 : role.StartsWith("l") ? 7784 : role.StartsWith("s") ? 7785 : 7777;
+            int port = role.StartsWith("film") ? 7820 + role[role.Length - 1] - '0' : role.StartsWith("chase") ? 7800 + int.Parse(role.Substring(5)) : role.StartsWith("beach") ? 7790 + role[role.Length - 1] - '0' : role.StartsWith("b") ? 7781 : role.StartsWith("f") ? 7782 : role.StartsWith("n") ? 7783 : role.StartsWith("l") ? 7784 : role.StartsWith("s") ? 7785 : 7777;
             typeof(CoopSession).GetField("port", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(session, (ushort)port);
             typeof(CoopSession)
             .GetMethod("StartSession", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(session, new object[] { host });

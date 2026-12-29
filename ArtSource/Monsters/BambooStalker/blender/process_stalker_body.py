@@ -2,10 +2,10 @@
 
   blender --background --factory-startup --python-exit-code 1 --python <this file>
 
-Source: ../source/stalker_body.glb, Tripo HD v3.1 (text to model, 2026-12-29), task 01a2c3ed-6282-79f3-bb4e-323f02ed2bcf.
-Tripo made it standing upright with the face forward. In Unity the face looks straight down, the eyes are on the
-+Z side of the mouth and the origin is the middle of the body.
-The legs, claws and tongue are made in code (BambooStalker.Body.cs).
+Source: ../source/stalker_body.glb, Tripo HD v3.1 (text to model, 2026-12-29), task 01a2c407-bd59-758f-a15e-2043a161ab6e.
+This is the front half: jaws, eyes and the eight stumps the legs grow out of. process_stalker_abdomen.py makes the rear.
+Tripo made it standing upright with the underside forward. In Unity the underside looks straight down and the
+jaws are at the +Z end. The legs, claws and silk are made in code (BambooStalker.Body.cs, BambooStalker.Face.cs).
 """
 import os
 
@@ -13,7 +13,9 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 
-LENGTH = 4.8       # metres, front to back
+LENGTH = 5.0       # metres, front to back
+ORIGIN = .18       # of the length: how far under the middle the origin lies, near the roots of the legs
+FLAT = .6          # the shell is flattened to this; spiders are not balls
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", "Assets", "Game", "Art", "Monsters", "BambooStalker"))
 os.makedirs(OUT, exist_ok=True)
@@ -33,18 +35,21 @@ mesh.vertices.foreach_get("co", p)
 p = p.reshape(-1, 3)
 low, high = p.min(0), p.max(0)
 p -= (low + high) / 2
-p *= LENGTH / (high - low)[1]
+p /= (high - low)[1]
+shell = p[:, 2] > -.1
+p[shell, 2] = -.1 + (p[shell, 2] + .1) * FLAT
+p[:, 2] += ORIGIN
+p *= LENGTH
 mesh.vertices.foreach_set("co", p.ravel())
 mesh.update()
 print("SIZE", np.ptp(p, axis=0).round(2), "faces", len(mesh.polygons))
 
-# The leg sockets: the outermost points on each side, in Unity's axes.
-for z in np.arange(-2.6, 2.7, .2):
-    side = p[np.abs(-p[:, 1] - z) < .1]
-    if not len(side):
-        continue
-    a, b = side[side[:, 0].argmax()], side[side[:, 0].argmin()]
-    print(f"RIM z {z:.1f}  x {-b[0]:.2f} y {b[2]:.2f}   x {-a[0]:.2f} y {a[2]:.2f}")
+# The ends of the leg stumps in Unity's axes: the lowest points on each side, away from the middle.
+for side in (1, -1):
+    for z in (.03, -.58, -1.18, -1.8):
+        near = p[(np.abs(-p[:, 1] - z) < .2) & (-p[:, 0] * side > .95) & (-p[:, 0] * side < 1.9)]
+        cap = near[near[:, 2] < near[:, 2].min() + .25]
+        print(f"STUMP x {-cap[:, 0].mean():.2f} y {cap[:, 2].mean():.2f} z {-cap[:, 1].mean():.2f}")
 # The belly along the middle line: how deep the mouth is and where the skin around it lies.
 for z in np.arange(-2, 2.1, .2):
     line = p[(np.abs(-p[:, 1] - z) < .1) & (np.abs(p[:, 0]) < .15) & (p[:, 2] < 0)]
@@ -63,10 +68,10 @@ for image in list(bpy.data.images):
         black = np.array(color.pixels[:], np.float32).reshape(-1, 4)[:, :3].max(1) < .13
         print("ROUGH", np.percentile(rough, [1, 5, 25, 50, 75, 95]).round(2))
         size = tuple(image.size)
-        wet = np.clip((.3 - rough) / .12, 0, 1) * black
+        wet = np.clip((.4 - rough) / .15, 0, 1) * black
         print("WET share", wet.mean().round(3))
         out = np.zeros((len(rough), 4), np.float32)
-        out[:, 3] = (1 - rough) * .3 * (1 - wet) + .88 * wet
+        out[:, 3] = (1 - rough) * .3 * (1 - wet) + .74 * wet
         image = bpy.data.images.new("Mask", *size, alpha=True, is_data=True)
         image.alpha_mode = "CHANNEL_PACKED"
         image.pixels.foreach_set(out.ravel())

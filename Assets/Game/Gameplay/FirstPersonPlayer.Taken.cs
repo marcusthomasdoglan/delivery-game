@@ -8,6 +8,7 @@ namespace DeliveryGame.Gameplay
         private const float DeathView = 2.5f;
         private float diedAt = -1, watchYaw, watchPitch = 18;
         private int watched;
+        private float openView;
         // The teammate on screen, or null while nobody is left.
         public FirstPersonPlayer Watching { get; private set; }
 
@@ -20,14 +21,16 @@ namespace DeliveryGame.Gameplay
                 if (monster == null) return;
                 transform.position = monster.Grip - Vector3.up * 0.75f; // Held by the chest.
                 if (!IsOwner) return;
-                // The head is dragged round to face what is up there.
-                var eye = playerCamera.transform;
+                // The head is dragged round to face what is up there. Leaves right in front of the eyes are left out on the way.
+                var eye = playerCamera.transform; if (openView <= 0) openView = playerCamera.nearClipPlane;
+                playerCamera.nearClipPlane = Mathf.Lerp(openView, .6f, Mathf.InverseLerp(2, 4, Vector3.Distance(monster.Stare, eye.position)));
                 var wanted = Quaternion.LookRotation(monster.Stare - eye.position, monster.transform.forward);
                 eye.rotation = Quaternion.Slerp(eye.rotation, wanted, 1 - Mathf.Exp(-5 * Time.deltaTime));
                 watchYaw = transform.eulerAngles.y;
                 return;
             }
             if (!IsOwner) return;
+            SeeNear();
             if (diedAt < 0) { diedAt = Time.time; Watching = null; }
             if (Time.time < diedAt + DeathView) return;
             if (!MenuOpen)
@@ -43,6 +46,7 @@ namespace DeliveryGame.Gameplay
                 if (hit.distance > 0 && hit.collider.GetComponentInParent<FirstPersonPlayer>() == null) back = Mathf.Min(back, hit.distance);
             playerCamera.transform.SetPositionAndRotation(center + turn * Vector3.back * back, turn);
         }
+        private void SeeNear() { if (openView > 0) { playerCamera.nearClipPlane = openView; openView = 0; } }
         private FirstPersonPlayer NextAlive()
         {
             int count = 0;

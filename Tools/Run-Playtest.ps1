@@ -4,11 +4,12 @@
 # daynight: a whole day in seconds, with a player who joins at dusk.
 # lights: flashlights and lantern at night, seen by two players, with timing.
 # stalker: the bamboo monster and two players: hiding, waking, catching, escaping, walking, everyone caught.
-# chase: six maps, one player each who freezes, walks, sprints or hides from the bamboo monster.
+# chase: six maps, one player each who freezes, walks, sprints or hides from the bamboo monster, and six patrols without players near.
+# film: pictures of the bamboo monster walking, hunting and catching, 30 a second, to judge how it moves.
 # pool: full check of the maps given with -Seeds, spread over 12 processes. GOOD lines are safe for RainforestCoopSetup.CheckedSeeds.
 # beach: rams the boat into the banks of eight maps, gets out and back in, and checks it always gets away again.
 # forest: rainforest scene; run it alone so its frame rate is meaningful. seeds: 48 random maps and 7 fixed ones. colors: ground color comparison.
-param([ValidateSet("coop","forest","forestcoop","seeds","colors","boat","beach","daynight","lights","pool","stalker","chase")][string]$Mode = "coop", [int]$TimeoutSeconds = 300, [int[]]$Seeds = @())
+param([ValidateSet("coop","forest","forestcoop","seeds","colors","boat","beach","daynight","lights","pool","stalker","chase","film")][string]$Mode = "coop", [int]$TimeoutSeconds = 300, [int[]]$Seeds = @())
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $exe = Join-Path $root "Logs\PlaytestBuild\DeliveryPlaytest.exe"
@@ -21,7 +22,8 @@ $roles = @(switch ($Mode) {
     "daynight" { "nhost", "nclient", "nlate" }
     "lights" { "lhost", "lclient" }
     "stalker" { "shost", "sclient" }
-    "chase" { "chase1", "chase2", "chase3", "chase4", "chase5", "chase6" }
+    "chase" { 1..12 | ForEach-Object { "chase$_" } }
+    "film" { "film1", "film2", "film3" }
     "pool" { 1..12 | ForEach-Object { "seeds$_" } }
     "boat" { "bhost", "brider1", "brider2", "brider3" }
     "beach" { "beach1", "beach2", "beach3", "beach4", "beach5", "beach6", "beach7", "beach8" }
@@ -37,7 +39,7 @@ $players = foreach ($role in $roles) {
         $extra = " -ptseeds " + ($mine -join ",")
     }
     elseif ($Seeds.Count -gt 0) { $extra = " -ptseeds " + $Seeds[0] }
-    $graphics = if ($role -in "host", "forest", "fhost", "fclient", "colors", "bhost", "brider1", "nhost", "lhost", "shost", "sclient") { "" } else { "-nographics" }
+    $graphics = if ($role -in "host", "forest", "fhost", "fclient", "colors", "bhost", "brider1", "nhost", "lhost", "shost", "sclient", "film1", "film2", "film3") { "" } else { "-nographics" }
     $p = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden -ArgumentList "-batchmode $graphics -ptrole $role -ptdir `"$out`" -logFile `"$out\$role.log`"$extra"
     $null = $p.Handle
     [pscustomobject]@{ Role = $role; Process = $p }

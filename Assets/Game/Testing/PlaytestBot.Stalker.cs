@@ -80,7 +80,7 @@ namespace DeliveryGame.Testing
             yield return LookAt(() => empty + Vector3.up * 5); yield return PlayerShot("grove-empty");
             yield return StandWhere(grove, 13, true, s); Check("found a place to watch it from", ok);
             string before = FeetText(s); var body = s.Stare;
-            Portrait("statue", s, new Vector3(17, 5, 17), new Vector3(0, 8, 0), 46);
+            Portrait("statue", s, new Vector3(17, 5, 17), new Vector3(0, 8, 0), 46); Portrait("below", s, new Vector3(0, 2, -1), new Vector3(0, 12, -1.5f), 70); Portrait("face", s, new Vector3(1.2f, 7.5f, 3.2f), new Vector3(0, 12, .2f), 60);
             yield return LookAt(() => grove + Vector3.up * 1.5f); yield return PlayerShot("grove-stalker"); yield return LookAt(() => grove + Vector3.up * 11); yield return PlayerShot("grove-stalker-up");
             yield return Speed("beside the stalker", Me.PlayerCamera); Me.PlayerCamera.enabled = true;
             yield return new WaitForSeconds(2);
@@ -97,8 +97,8 @@ namespace DeliveryGame.Testing
             Check("the cane beside them lifts out of the ground first", lift > .5f && lift < 3, $"{lift:F1} m");
             yield return Until(() => s.Current == BambooStalker.Mood.Hunt, 4); Check("then it hunts", ok, $"{Time.time - began:F1} s after waking");
             Signal("s_hunt");
-            yield return LookAt(() => s.Stare, .1f); yield return PlayerShot("hunt-look-up"); yield return new WaitForSeconds(.5f); Portrait("hunt", s, new Vector3(17, 5, 17), new Vector3(0, 7.5f, 0), 46); Portrait("foot", s, new Vector3(9, 2.2f, 9), new Vector3(3, 1.4f, 4), 40); Portrait("below", s, new Vector3(0, 1.6f, 3), new Vector3(0, 10, .3f), 60); Portrait("hips", s, new Vector3(3.5f, 4.5f, 4.5f), new Vector3(0, 10, 0), 60);
-            yield return Until(() => s.Current == BambooStalker.Mood.Lash, 8); Check("the tongue lashes at someone in reach", ok, s.Current);
+            yield return LookAt(() => s.Stare, .1f); yield return PlayerShot("hunt-look-up"); yield return new WaitForSeconds(.5f); Portrait("hunt", s, new Vector3(17, 5, 17), new Vector3(0, 7.5f, 0), 46); Portrait("foot", s, new Vector3(9, 2.2f, 9), new Vector3(3, 1.4f, 4), 40); Portrait("hips", s, new Vector3(5.5f, 4, 5.5f), new Vector3(0, 10, -1.5f), 62); Portrait("side", s, new Vector3(20, 7, 2), new Vector3(0, 9, -2), 46);
+            yield return Until(() => s.Current == BambooStalker.Mood.Lash, 8); Check("the silk lashes at someone in reach", ok, s.Current);
             yield return LookAt(() => s.Stare, .1f); yield return new WaitForSeconds(.4f); yield return PlayerShot("lash");
             yield return Until(() => Me.Life == FirstPersonPlayer.LifeStage.Grabbed, 6); Check("standing still gets you grabbed", ok, Me.Life);
             float low = Me.transform.position.y; yield return new WaitForSeconds(2.2f); yield return PlayerShot("lift");
@@ -147,7 +147,7 @@ namespace DeliveryGame.Testing
                 yield return Until(() => s.Current != BambooStalker.Mood.Lash, 2);
                 if (Me.IsAlive && s.Current == BambooStalker.Mood.Hunt) dodges++; else { Note($"caught: {s.Current}"); break; }
             }
-            Check("stepping aside in time dodges the tongue", dodges == 3, $"{dodges} of 3");
+            Check("stepping aside in time dodges the silk", dodges == 3, $"{dodges} of 3");
 
             // Walking between groves.
             yield return StandWhere(runs.CurrentLayout.BoatSpawn.position, 20, false, s); s.StandAt(grove, 999); yield return new WaitForSeconds(.5f);
@@ -159,10 +159,12 @@ namespace DeliveryGame.Testing
                 while (s.Current == BambooStalker.Mood.Roam && Time.time < started + 160)
                 {
                     yield return null; total += Flat(last, s.transform.position); last = s.transform.position;
-                    if (solids.Any(t => Flat(t.center, last) < t.radius + .3f)) trunks++;
+                    var middle = last + Vector3.up * 3.6f; if (solids.Any(t => Flat(t.center, last) < 8 && Vector3.Distance(t.ClosestPoint(middle), middle) < .3f)) trunks++;
                 }
                 yield return Until(() => s.Settled, 6);
-                if (Flat(s.transform.position, next.position) < 1) arrived++; else Note($"stopped {Flat(s.transform.position, next.position):F0} m from the grove, {s.Current}");
+                // When its way is blocked it may choose another grove, but it always has to end up in one.
+                if (Flat(s.transform.position, next.position) < 1) arrived++;
+                else { bool other = s.Current == BambooStalker.Mood.Statue && runs.CurrentLayout.AmbushSpots.Any(g => Flat(g.position, s.transform.position) < 1); if (other) arrived++; Note($"stopped {Flat(s.transform.position, next.position):F0} m from the grove it was sent to, {(other ? "in another grove" : "outside any grove")}, {s.Current}"); }
                 if (runs.CurrentLayout.WaterAt(s.transform.position, out _)) wet++;
             }
             Check("it walks from grove to grove", arrived == 4 && trunks == 0 && wet == 0, $"{arrived} of 4, {total:F0} m, frames inside a trunk {trunks}");
@@ -189,7 +191,7 @@ namespace DeliveryGame.Testing
             yield return LookAt(() => Stalker.transform.position + Vector3.up * 7.5f); yield return PlayerShot("hunt-from-side");
             yield return Until(() => Mate.Life == FirstPersonPlayer.LifeStage.Grabbed, 12); Check("client sees the other player caught", ok, Mate.Life);
             yield return new WaitForSeconds(.9f); yield return LookAt(() => Stalker.transform.position + Vector3.up * 7.5f, .2f); yield return PlayerShot("lift-from-side");
-            Check("client sees them hang from the tongue", Vector3.Distance(Mate.transform.position + Vector3.up * .75f, Stalker.Grip) < .3f, Vector3.Distance(Mate.transform.position + Vector3.up * .75f, Stalker.Grip));
+            Check("client sees them hang from the silk", Vector3.Distance(Mate.transform.position + Vector3.up * .75f, Stalker.Grip) < .3f, Vector3.Distance(Mate.transform.position + Vector3.up * .75f, Stalker.Grip));
             yield return Until(() => Mate.Life == FirstPersonPlayer.LifeStage.Dead, 6); Check("and die", ok, Mate.Life);
             yield return Await("s_yours", 40); string was = LayoutText();
             var spot = V(Received("s_yours")); for (int k = 0; k < 30 && Me.IsAlive; k++) { var p = OnLand(spot + Quaternion.Euler(0, k * 40, 0) * Vector3.forward * 4); if (Standable(p)) { yield return PutAt(p, .1f); yield return Until(() => !Me.IsAlive, 14); } }

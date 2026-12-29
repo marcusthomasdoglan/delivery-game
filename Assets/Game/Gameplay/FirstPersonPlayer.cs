@@ -236,6 +236,7 @@ namespace DeliveryGame.Gameplay
         {
             if (!IsSpawned) return;
             if (!IsAlive) { Taken(); return; }
+            SeeNear();
             var boat = Boat;
             if (boat == null) return;
             var pose = boat.SeatPose(seat.Value.Index);

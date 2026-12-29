@@ -37,7 +37,7 @@ namespace DeliveryGame.Testing
             session = FindAnyObjectByType<CoopSession>();
             runs = FindAnyObjectByType<RunSession>();
             // The other tests are about something else, and their robots do not run away.
-            if (role != "shost" && role != "sclient" && !role.StartsWith("chase")) runs.GetComponent<MonsterDirector>().enabled = false;
+            if (role != "shost" && role != "sclient" && !role.StartsWith("chase") && !role.StartsWith("film")) runs.GetComponent<MonsterDirector>().enabled = false;
             yield return new WaitForSeconds(0.5f);
         }
         private void CheckSpawn(string who)

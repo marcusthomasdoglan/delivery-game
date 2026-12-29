@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace DeliveryGame.Gameplay.Editor
 {
-    // The bamboo stalker's network prefab. Its legs, tongue and sounds are made in code when it appears;
+    // The bamboo stalker's network prefab. Its legs, silk and sounds are made in code when it appears;
     // only the two halves of the body are models.
     public static class BambooStalkerSetup
     {
@@ -35,8 +35,8 @@ namespace DeliveryGame.Gameplay.Editor
             var data = new SerializedObject(Need<BambooStalker>());
             data.FindProperty("bodyModel").objectReferenceValue = Body("StalkerBody");
             data.FindProperty("abdomenModel").objectReferenceValue = Body("StalkerAbdomen");
-            data.FindProperty("dark").objectReferenceValue = Paint("Claw", new Color(.15f, .115f, .06f), .1f);
-            data.FindProperty("tongueSkin").objectReferenceValue = Paint("Tongue", new Color(.30f, .13f, .08f), .16f);
+            data.FindProperty("dark").objectReferenceValue = Paint("Claw", new Color(.075f, .06f, .05f), .42f);
+            data.FindProperty("silkSkin").objectReferenceValue = Paint("Silk", new Color(.80f, .79f, .72f), .35f);
             data.ApplyModifiedPropertiesWithoutUndo();
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             UnityEngine.Object.DestroyImmediate(root);
@@ -55,6 +55,8 @@ namespace DeliveryGame.Gameplay.Editor
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(Art + part + ".fbx");
             if (model == null) return null;
+            // The jaws are rigged when the monster appears, which needs the mesh in memory.
+            if (part == "StalkerBody" && AssetImporter.GetAtPath(Art + part + ".fbx") is ModelImporter file && !file.isReadable) { file.isReadable = true; file.SaveAndReimport(); model = AssetDatabase.LoadAssetAtPath<GameObject>(Art + part + ".fbx"); }
             foreach (string name in new[] { part + "_Normal", part + "_Mask" })
                 if (AssetImporter.GetAtPath(Art + name + ".png") is TextureImporter map)
                 {
@@ -65,7 +67,7 @@ namespace DeliveryGame.Gameplay.Editor
             string path = Art + "M_" + part + ".mat";
             var skin = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (skin == null) { skin = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(skin, path); }
-            skin.SetTexture("_BaseMap", Map("Color")); skin.SetColor("_BaseColor", new Color(.82f, .86f, .8f)); skin.SetFloat("_Smoothness", .12f);
+            skin.SetTexture("_BaseMap", Map("Color")); skin.SetColor("_BaseColor", part == "StalkerAbdomen" ? new Color(.62f, .66f, .58f) : new Color(.9f, .92f, .86f)); skin.SetFloat("_Smoothness", .12f);
             if (Map("Normal") != null) { skin.SetTexture("_BumpMap", Map("Normal")); skin.EnableKeyword("_NORMALMAP"); }
             // Smoothness per spot: wet eyes, matte everything else.
             if (Map("Mask") != null) { skin.SetTexture("_MetallicGlossMap", Map("Mask")); skin.SetFloat("_Smoothness", 1); skin.EnableKeyword("_METALLICSPECGLOSSMAP"); }

@@ -11,6 +11,26 @@ namespace DeliveryGame.Gameplay
     {
         public const int Shell = 0, Leaves = 1, Dark = 2;
 
+        // Brown fur like that of the jaws, for the roots and joints of the legs.
+        private static Material fur;
+        public static Material Fur
+        {
+            get
+            {
+                if (fur != null) return fur;
+                const int w = 128, h = 128; var image = new Texture2D(w, h, TextureFormat.RGB24, true) { name = "StalkerFur", wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
+                Color root = new Color(.075f, .05f, .032f), hair = new Color(.25f, .155f, .09f), light = new Color(.40f, .27f, .165f); var pixels = new Color[w * h];
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+                {
+                    float v = y / (float)h, a = x * 2 * Mathf.PI / w, cx = Mathf.Cos(a), cz = Mathf.Sin(a);
+                    float strand = Mathf.PerlinNoise(cx * 19 + 40, cz * 19 + 40 + v * 2.2f), tuft = Mathf.PerlinNoise(cx * 5 + 12, cz * 5 + 31 + v * 4), tip = Mathf.PerlinNoise(cx * 27 + 90, cz * 27 + 70 + v * 5);
+                    var c = Color.Lerp(root, hair, Mathf.Clamp01(strand * 1.5f - .25f + (tuft - .5f) * .7f)); pixels[y * w + x] = Color.Lerp(c, light, Mathf.Clamp01((tip - .58f) * 4) * .55f);
+                }
+                image.SetPixels(pixels); image.Apply(true);
+                fur = new Material(BambooKit.Shell) { name = "StalkerFur" }; fur.SetTexture("_BaseMap", image); fur.SetColor("_BaseColor", Color.white); fur.SetFloat("_Smoothness", .1f); return fur;
+            }
+        }
+
         private sealed class Draft
         {
             public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>();
@@ -64,6 +84,13 @@ namespace DeliveryGame.Gameplay
                 bool big = i % 7 == 0; float t = big ? lips[random.Next(lips.Count)] : R(.02f, .98f), angle = big ? R(-75, 75) : R(0, 360);
                 var o = Quaternion.Euler(0, -angle, 0) * Vector3.right; float r = Radius(t);
                 Spike(d, Middle(t) + o * (r * .85f), (o + Vector3.up * (big ? R(.9f, 1.7f) : R(1, 2.8f))).normalized * (big ? R(.2f, .38f) : R(.08f, .2f)), big ? .013f : .006f);
+            }
+            // The hairy root of the leg, thinning out over the first green plate.
+            float hairy = darkFrom <= 0 ? 1 : darkUntil > 0 ? darkUntil + .1f : 0;
+            for (int i = 0; i < hairy * length * 190; i++)
+            {
+                float t = R(0, hairy), angle = R(0, 360); if (darkUntil > 0 && t > darkUntil && R(0, 1) < (t - darkUntil) / .1f) continue;
+                var o = Quaternion.Euler(0, angle, 0) * Vector3.right; Spike(d, Middle(t) + o * (Radius(t) * .85f), (o * R(.5f, .9f) + Vector3.up * R(1, 1.8f)).normalized * R(.13f, .27f), R(.014f, .024f));
             }
             float turn = R(0, 360);
             foreach (float t in lips)

@@ -43,11 +43,12 @@ namespace DeliveryGame.Testing
 
         private IEnumerator Chase()
         {
-            int number = role[role.Length - 1] - '0';
+            // 1 to 6 hunt, 7 to 12 patrol the same six maps.
+            int number = int.Parse(role.Substring(5)); bool patrol = number > 6;
             yield return OpenCoop();
             var hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             runs.GetType().GetField("forceSeed", hidden).SetValue(runs, true);
-            runs.GetType().GetField("fixedSeed", hidden).SetValue(runs, new[] { -1012136036, 1, -2027522854, 639039360, 2114612723, -766055955 }[(number - 1) % 6]);
+            runs.GetType().GetField("fixedSeed", hidden).SetValue(runs, new[] { -1012136036, -1322505663, -2027522854, 639039360, 2114612723, -766055955 }[(number - 1) % 6]);
             Begin(true); yield return Until(() => Playing && Stalker != null, 60); Check("host starts", ok, Status); if (!ok) yield break;
             yield return new WaitForSeconds(1); var s = Stalker; Time.timeScale = 2;
             Write("NOTE map " + runs.CurrentLayout.Seed);
@@ -56,7 +57,7 @@ namespace DeliveryGame.Testing
             // smart: keeps running to somewhere it cannot see, and waits there quietly.
             var plans = new[] { "smart", "walk", "sprint", "hide", "smart", "sprint", "hide", "smart", "freeze" };
             var caught = new Dictionary<string, List<bool>>(); float worst = 0; int asleep = 0, never = 0;
-            for (int round = 0; round < plans.Length; round++)
+            for (int round = 0; round < plans.Length && !patrol; round++)
             {
                 string plan = plans[round]; var grove = groves[(round + number) % groves.Count];
                 s.StandAt(grove, 999); yield return new WaitForSeconds(.5f);
@@ -97,11 +98,30 @@ namespace DeliveryGame.Testing
                 Note($"{plan}{(plan == "hide" && cover == Vector3.zero ? " (no cover, sprinted)" : "")}: {(got ? "caught" : ended ? "got away" : "still hunted")} after {Time.time - start:F1} s and {ran:F0} m, {lashes} lashes, ends {Flat(s.transform.position, Me.transform.position):F0} m apart, nearest {nearest:F1} m, stuck {stuck:F1} s");
                 if (got) { Me.Revive(); s.StandAt(grove, 999); yield return new WaitForSeconds(.3f); }
             }
-            bool All(string plan) => caught.TryGetValue(plan, out var l) && l.All(x => x);
-            Check("it wakes for everyone who walks up to it", asleep == 0, asleep);
-            Check("whoever stands still or walks is caught", (!caught.ContainsKey("freeze") || All("freeze")) && (!caught.ContainsKey("walk") || caught["walk"].Any(x => x)));
-            Check("every hunt comes to an end", never == 0, never);
-            Check("it never gets stuck", worst < 1.5f, $"{worst:F1} s");
+            if (!patrol)
+            {
+                bool All(string plan) => caught.TryGetValue(plan, out var l) && l.All(x => x);
+                Check("it wakes for everyone who walks up to it", asleep == 0, asleep);
+                Check("whoever stands still or walks is caught", (!caught.ContainsKey("freeze") || All("freeze")) && (!caught.ContainsKey("walk") || caught["walk"].Any(x => x)));
+                Check("every hunt comes to an end", never == 0, never);
+                Check("it never gets stuck", worst < 1.5f, $"{worst:F1} s");
+                yield break;
+            }
+            // Walking from grove to grove with nobody near.
+            Time.timeScale = 4; int arrived = 0, sent = 0, inside = 0; float deepest = 9; var solids = Forests.Dressing.Renderer.GetComponents<CapsuleCollider>();
+            s.StandAt(groves[0], 999); yield return PutAt(OnLand(runs.CurrentLayout.PlayerSpawn.position), .2f); var at = groves[0];
+            foreach (var next in groves.Skip(1).Where(g => Flat(g, Me.transform.position) > 30).Take(4))
+            {
+                s.SendTo(next); sent++; float started = Time.time;
+                while (s.Current == BambooStalker.Mood.Roam && Time.time < started + 250)
+                {
+                    yield return null; var body = s.transform.position + Vector3.up * 3.6f;
+                    foreach (var t in solids) if (Flat(t.center, body) < 8) { float gap = Vector3.Distance(t.ClosestPoint(body), body); deepest = Mathf.Min(deepest, gap); if (gap < .3f) inside++; }
+                }
+                if (groves.Any(g => Flat(s.transform.position, g) < 1)) arrived++;
+                if (Flat(s.transform.position, next) >= 1) Note($"patrol stopped {Flat(s.transform.position, next):F0} m from {next}, {s.Current}");
+            }
+            Check("it walks from grove to grove and around the trunks", arrived == sent && inside == 0, $"{arrived} of {sent}, nearest bark {deepest:F2} m, frames inside {inside}");
         }
     }
 }

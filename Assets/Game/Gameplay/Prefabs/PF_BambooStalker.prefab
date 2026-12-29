@@ -125,9 +125,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.BambooStalker
   ShowTopMostFoldoutHeaderGroup: 1
   bodyModel: {fileID: 4869431269132961839, guid: 3e8b110ba09a2f2408ba8df30513e3db, type: 3}
-  abdomenModel: {fileID: 0}
+  abdomenModel: {fileID: 393555043665077128, guid: 6bd7e9ffe1cae694f9a12e4a6590ba34, type: 3}
   dark: {fileID: 2100000, guid: 8c30fb8ce7ef3c44eb5e851c0f2b25df, type: 2}
-  tongueSkin: {fileID: 2100000, guid: 723c2df09aa57e145b3c4ff59e6ec4fd, type: 2}
+  silkSkin: {fileID: 2100000, guid: 723c2df09aa57e145b3c4ff59e6ec4fd, type: 2}
   loudness: 0.8
   wakeRange: 9
   wakeSeconds: 1.5

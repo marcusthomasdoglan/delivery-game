@@ -6,9 +6,9 @@ using UnityEngine;
 namespace DeliveryGame.Gameplay
 {
     // A creature as tall as the canopy whose legs pass for bamboo. The host decides everything here;
-    // BambooStalker.Body.cs draws the legs, body and tongue on every machine from what the host decided.
+    // BambooStalker.Body.cs draws the legs and body, BambooStalker.Face.cs the jaws and silk, on every machine from what the host decided.
     // Statue: stands in a grove and waits. Roam: walks to another grove. Wake: has noticed someone, first leg lifts.
-    // Hunt: follows whoever its eye can see. Lash: the tongue shoots down at a spot. Lift: it hit someone.
+    // Hunt: follows whoever its eye can see. Lash: silk shoots down at a spot. Lift: it hit someone.
     [DefaultExecutionOrder(-20)]
     public sealed partial class BambooStalker : NetworkBehaviour
     {
@@ -68,7 +68,8 @@ namespace DeliveryGame.Gameplay
         private RunSession runs;
         private Vector3 velocity, lastSeen, goal;
         private float since, calmUntil, leaveAt, seenAt, busyUntil, lookAt, closest, closerAt;
-        private float charge, huntFrom;
+        private float charge, huntFrom, roundUntil, goalNear, goalNearAt;
+        private int round = 1;
         private bool sees, atHome;
         internal bool Sees => sees;
         internal float MoodSeconds => Time.time - since;
@@ -91,7 +92,7 @@ namespace DeliveryGame.Gameplay
 
         private void Become(Mood mood, FirstPersonPlayer prey = null, Vector3 at = default)
         {
-            since = Time.time;
+            since = goalNearAt = Time.time; goalNear = float.MaxValue;
             if (mood == Mood.Statue)
             {
                 velocity = Vector3.zero; sees = false;
@@ -124,8 +125,12 @@ namespace DeliveryGame.Gameplay
                 case Mood.Roam:
                     if (Time.time > calmUntil && Notice(noticeRange) is FirstPersonPlayer met) { Become(Mood.Wake, met); break; }
                     Walk(goal, roamSpeed, dt);
+                    // No way through to that grove: go and stand in another one.
+                    float left = Flat(goal - transform.position);
+                    if (left < goalNear - 1) { goalNear = left; goalNearAt = Time.time; }
+                    else if (Time.time - goalNearAt > 10 && PickGrove(8, out var other)) { goal = other; goalNear = Flat(goal - transform.position); goalNearAt = Time.time; }
                     if (Flat(goal - transform.position) < .4f) { atHome = true; Become(Mood.Statue); }
-                    else if (MoodSeconds > 150) { atHome = false; Become(Mood.Statue); }
+                    else if (MoodSeconds > 240) { atHome = false; Become(Mood.Statue); }
                     break;
 
                 case Mood.Wake:
@@ -294,12 +299,19 @@ namespace DeliveryGame.Gameplay
             for (int i = 0; i < near; i++)
             {
                 if (touching[i] is TerrainCollider || !Blocks(touching[i])) continue;
-                var into = touching[i].bounds.center - transform.position; into.y = 0; into.Normalize();
+                var into = Towards(touching[i], transform.position + Vector3.up * 3.6f);
                 velocity -= into * Mathf.Max(0, Vector3.Dot(velocity, into));
             }
             var next = transform.position + velocity * dt;
             next.y = Mathf.Lerp(transform.position.y, Around(next), 1 - Mathf.Exp(-2.5f * dt));
             transform.position = next;
+        }
+        // The level direction from a point to the nearest bark. Trunks lean, so their middle can be somewhere else.
+        private static Vector3 Towards(Collider collider, Vector3 from)
+        {
+            bool simple = !(collider is MeshCollider mesh) || mesh.convex; var to = (simple ? collider.ClosestPoint(from) : collider.bounds.center) - from; to.y = 0;
+            if (to.sqrMagnitude < .0001f) { to = collider.bounds.center - from; to.y = 0; }
+            return to.normalized;
         }
         private void Face(Vector3 point, float speed, float dt)
         {
@@ -309,11 +321,18 @@ namespace DeliveryGame.Gameplay
         // The open direction closest to the wanted one. It steps over plants, rocks and logs, not through trunks or houses.
         private Vector3 Way(Vector3 wanted, float reach)
         {
-            for (int i = 0; i < 17; i++)
-            {
-                var way = Quaternion.Euler(0, (i + 1) / 2 * 18 * (i % 2 == 0 ? 1 : -1), 0) * wanted;
-                if (Open(way, reach)) return way;
-            }
+            if (Open(wanted, reach)) return wanted;
+            // Once it goes round something on one side it stays on that side for a while instead of dithering.
+            bool committed = Time.time < roundUntil;
+            for (int i = 1; i < 13; i++)
+                foreach (int side in new[] { round, -round })
+                {
+                    int step = side == round || !committed ? i : i - 4; if (step < 1 || step > 9) continue;
+                    var way = Quaternion.Euler(0, step * 18 * side, 0) * wanted;
+                    if (!Open(way, reach)) continue;
+                    if (side != round || !committed) roundUntil = Time.time + 4;
+                    round = side; return way;
+                }
             return wanted;
         }
         private bool Open(Vector3 way, float reach)
@@ -324,7 +343,7 @@ namespace DeliveryGame.Gameplay
             {
                 if (hits[i].collider is TerrainCollider || !Blocks(hits[i].collider)) continue;
                 // Already touching it: any way that does not lead further in will do.
-                if (hits[i].distance > 0 || Vector3.Dot(Vector3.ProjectOnPlane(hits[i].collider.bounds.center - from, Vector3.up), way) > 0) return false;
+                if (hits[i].distance > 0 || Vector3.Dot(Towards(hits[i].collider, from), way) > 0) return false;
             }
             // The front doors face away from the middle of the houses, so people there can still be reached.
             var at = transform.position + way * Mathf.Min(reach, 2.5f);
