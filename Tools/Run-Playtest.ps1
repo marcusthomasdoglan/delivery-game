@@ -2,9 +2,10 @@
 # coop: host, client and 3 extra players on the flat course. forestcoop: host and client in the rainforest.
 # boat: four players on the river boat, the whole river, getting in and out, New Run.
 # daynight: a whole day in seconds, with a player who joins at dusk.
+# lights: flashlights and lantern at night, seen by two players, with timing.
 # beach: rams the boat into the banks of four maps and checks it always gets away again.
 # forest: rainforest scene; run it alone so its frame rate is meaningful. seeds: 48 random maps and 7 fixed ones. colors: ground color comparison.
-param([ValidateSet("coop","forest","forestcoop","seeds","colors","boat","beach","daynight")][string]$Mode = "coop", [int]$TimeoutSeconds = 300)
+param([ValidateSet("coop","forest","forestcoop","seeds","colors","boat","beach","daynight","lights")][string]$Mode = "coop", [int]$TimeoutSeconds = 300)
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $exe = Join-Path $root "Logs\PlaytestBuild\DeliveryPlaytest.exe"
@@ -15,13 +16,14 @@ $roles = @(switch ($Mode) {
     "coop" { "host", "client", "extra1", "extra2", "extra3" }
     "forestcoop" { "fhost", "fclient" }
     "daynight" { "nhost", "nclient", "nlate" }
+    "lights" { "lhost", "lclient" }
     "boat" { "bhost", "brider1", "brider2", "brider3" }
     "beach" { "beach1", "beach2", "beach3", "beach4", "beach5", "beach6", "beach7", "beach8" }
     "seeds" { "seeds1", "seeds2", "seeds3", "seeds4", "seeds5", "seeds6", "seeds7" }
     default { $Mode }
 })
 $players = foreach ($role in $roles) {
-    $graphics = if ($role -in "host", "forest", "fhost", "fclient", "colors", "bhost", "brider1", "nhost") { "" } else { "-nographics" }
+    $graphics = if ($role -in "host", "forest", "fhost", "fclient", "colors", "bhost", "brider1", "nhost", "lhost") { "" } else { "-nographics" }
     $p = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden -ArgumentList "-batchmode $graphics -ptrole $role -ptdir `"$out`" -logFile `"$out\$role.log`""
     $null = $p.Handle
     [pscustomobject]@{ Role = $role; Process = $p }

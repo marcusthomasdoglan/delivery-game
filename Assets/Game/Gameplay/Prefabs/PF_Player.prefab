@@ -107,6 +107,7 @@ GameObject:
   - component: {fileID: 7742311976945488169}
   - component: {fileID: 903000001}
   - component: {fileID: 903000002}
+  - component: {fileID: 1801972395640146828}
   m_Layer: 0
   m_Name: PF_Player
   m_TagString: Untagged
@@ -305,6 +306,29 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.DeliveryDebugPrompt
   showPrompt: 1
   feedbackSeconds: 2
+--- !u!114 &1801972395640146828
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3625121360551823657}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5cea3ea425b35574f99ddac6c68db3e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.HandLight
+  ShowTopMostFoldoutHeaderGroup: 1
+  levels:
+  - {fileID: 1962429557304515518, guid: 69263d7883f1fdc4a9ee3be4560ad7b5, type: 3}
+  - {fileID: 4695160043906563281, guid: a46f2e8a24a086c42a3cf654050074c5, type: 3}
+  - {fileID: 5955401032548026765, guid: 3d6e426c54689b346844d023067e931b, type: 3}
+  - {fileID: 46202003204227228, guid: e0f19336de24fda4b8712168432d7b4d, type: 3}
+  ownFlashlight: {x: 0.2, y: -0.17, z: 0.36}
+  ownLantern: {x: -0.3, y: -0.02, z: 0.6}
+  whileCarrying: {x: 0.08, y: 0.16, z: 0.16}
+  otherFlashlight: {x: 0.36, y: 0.74, z: 0.34}
+  otherLantern: {x: -0.5, y: 0.76, z: 0.42}
 --- !u!1 &3740551737297988453
 GameObject:
   m_ObjectHideFlags: 0

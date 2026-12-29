@@ -98,6 +98,8 @@ namespace DeliveryGame.Testing
             else if (role.StartsWith("brider")) yield return BoatRider();
             else if (role == "nhost") yield return NightHost();
             else if (role == "nclient" || role == "nlate") yield return NightClient();
+            else if (role == "lhost") yield return LightHost();
+            else if (role == "lclient") yield return LightClient();
             else if (role == "colors") yield return Colors();
             else if (role.StartsWith("seeds")) yield return Seeds();
             else
@@ -131,7 +133,7 @@ namespace DeliveryGame.Testing
         private void Begin(bool host)
         {
             // Separate ports let different test modes run at the same time.
-            int port = role.StartsWith("beach") ? 7790 + role[role.Length - 1] - '0' : role.StartsWith("b") ? 7781 : role.StartsWith("f") ? 7782 : role.StartsWith("n") ? 7783 : 7777;
+            int port = role.StartsWith("beach") ? 7790 + role[role.Length - 1] - '0' : role.StartsWith("b") ? 7781 : role.StartsWith("f") ? 7782 : role.StartsWith("n") ? 7783 : role.StartsWith("l") ? 7784 : 7777;
             typeof(CoopSession).GetField("port", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(session, (ushort)port);
             typeof(CoopSession)
             .GetMethod("StartSession", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(session, new object[] { host });
@@ -526,7 +528,7 @@ namespace DeliveryGame.Testing
             File.WriteAllBytes(Path.Combine(dir, name + ".png"), image.EncodeToPNG());
             var colors = image.GetPixels32();
             brightness = colors.Average(c => (c.r + c.g + c.b) / 3f);
-            Check("picture " + name + " is not blank", colors.Select(c => c.r / 16 * 256 + c.g / 16 * 16 + c.b / 16).Distinct().Count() > 20);
+            Check("picture " + name + " is not blank", colors.Select(c => c.r / 16 * 256 + c.g / 16 * 16 + c.b / 16).Distinct().Count() > (name.EndsWith("dark") ? 3 : 20)); // Night without a light is almost black.
         }
         // Times drawing plus a readback that waits for the graphics card, so this is a cautious estimate.
         private IEnumerator Speed(string place, Camera camera)

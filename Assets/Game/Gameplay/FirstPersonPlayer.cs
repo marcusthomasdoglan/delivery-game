@@ -76,6 +76,7 @@ namespace DeliveryGame.Gameplay
         public float StaminaFraction => stamina / Mathf.Max(0.01f, staminaSeconds);
         public bool MenuOpen { get; private set; }
         public Camera PlayerCamera => playerCamera;
+        public float StandingEye => standingEye;
         public bool IsReadyForInteraction => IsSpawned && runs != null && runs.CurrentLayout != null && appliedRun == runs.RunNumber;
         [SerializeField, Min(0)] private float carriedWeightSlowdown = 0.08f;
 

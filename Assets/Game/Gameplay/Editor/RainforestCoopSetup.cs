@@ -40,6 +40,7 @@ namespace DeliveryGame.Gameplay.Editor
             // The forest only draws its trees and plants for Camera.main.
             using (var edit = new PrefabUtility.EditPrefabContentsScope(GameplayTestSetup.PrefabPath))
                 edit.prefabContentsRoot.GetComponentInChildren<Camera>(true).gameObject.tag = "MainCamera";
+            HandLightSetup.Ensure();
 
             // An existing scene keeps its identity and any hand-made additions.
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null &&

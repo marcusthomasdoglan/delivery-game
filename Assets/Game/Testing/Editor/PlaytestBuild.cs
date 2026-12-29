@@ -11,6 +11,7 @@ namespace DeliveryGame.Testing.EditorTools
         public static void SetupAndBuild()
         {
             if (Environment.GetEnvironmentVariable("REBUILD_BOAT") == "1") Gameplay.Editor.RiverBoatSetup.Rebuild();
+            if (Environment.GetEnvironmentVariable("REBUILD_LIGHTS") == "1") Gameplay.Editor.HandLightSetup.Rebuild();
             Gameplay.Editor.RainforestCoopSetup.Apply();
             Build();
         }
