@@ -18,8 +18,9 @@ namespace DeliveryGame.World
         private const float HeadRoom = 2.3f, TrailRoom = 3.4f, BoatRoom = 3.3f, Hanging = .4f, Aside = 1.1f;
         private readonly List<Liana> lianas = new List<Liana>();
         private readonly List<(int Shape, Matrix4x4 Matrix)> lianaDrops = new List<(int,Matrix4x4)>();
-        private Mesh[] ropes, drops;
+        private Mesh[] ropes, drops, coils;
         private Material[] lianaMaterials;
+        private long coilTriangles;
 
         private void ReadLianas()
         {
@@ -29,6 +30,10 @@ namespace DeliveryGame.World
             {
                 var copy = owner.Own(new Material(s.LianaMaterial) { enableInstancing = true });
                 copy.SetColor("_BaseColor",copy.GetColor("_BaseColor")*s.NightTint);
+                // A faint share of the texture, as on the low plants, keeps bark and moss visible against the fog.
+                copy.SetTexture("_EmissionMap",copy.GetTexture("_BaseMap"));
+                copy.SetColor("_EmissionColor",new Color(.1f,.13f,.09f));
+                GroundCoverKit.EnableGlow(copy);
                 lianaMaterials = new[] { copy };
             }
             else
@@ -48,13 +53,15 @@ namespace DeliveryGame.World
             for (int i = 0; i < ropes.Length; i++) ropes[i] = owner.Own(LianaKit.Rope(piece,length,i));
             drops = new Mesh[LianaKit.Drops.Length];
             for (int i = 0; i < drops.Length; i++) drops[i] = owner.Own(LianaKit.Drop(piece,length,i));
+            coils = new Mesh[LianaKit.Coils.Length];
+            for (int i = 0; i < coils.Length; i++) coils[i] = owner.Own(LianaKit.Coil(piece,length,i));
         }
 
         private void Lianas()
         {
             ReadLianas();
             var parts = new Dictionary<Mesh,ForestRenderer.Part[]>();
-            foreach (var set in new[] { ropes,drops })
+            foreach (var set in new[] { ropes,drops,coils })
             foreach (var mesh in set)
             {
                 var list = parts[mesh] = new ForestRenderer.Part[Mathf.Min(mesh.subMeshCount,lianaMaterials.Length)];
@@ -97,6 +104,8 @@ namespace DeliveryGame.World
                     Mix(Mathf.RoundToInt(p.z*1000));
                 }
                 Mix(Mathf.RoundToInt(liana.Sag*1000));
+                Wrap(i,liana.A,liana.B-liana.A,Draw);
+                Wrap(j,liana.B,liana.A-liana.B,Draw);
                 LooseEnds(rng,liana,Draw);
                 return true;
             }
@@ -133,10 +142,22 @@ namespace DeliveryGame.World
             }
         }
 
-        // The trunk's own axis at a height above its foot, including the tree's lean.
-        private Vector3 TrunkAt(Placement tree, float height)
+        // The middle of the wood at a height above the tree's foot, including curve and lean.
+        private Vector3 TrunkAt(Placement tree, float height) => TrunkAt(tree,height,out _);
+        private Vector3 TrunkAt(Placement tree, float height, out float radius)
         {
             var c = kit[tree.Id].Trunk.center*tree.Scale;
+            radius = tree.Girth;
+            foreach (var shape in s.TrunkShapes)
+            {
+                if (shape.Slot != tree.Id) continue;
+                float at = Mathf.Clamp01(height/(shape.Height*tree.Scale))*(shape.Rings.Length-1);
+                int i = Mathf.Min((int)at,shape.Rings.Length-2);
+                var ring = Vector3.Lerp(shape.Rings[i],shape.Rings[i+1],at-i)*tree.Scale;
+                c = new Vector3(ring.x,0,ring.y);
+                radius = ring.z;
+                break;
+            }
             return tree.Point+Quaternion.Euler(tree.Pitch,tree.Yaw,tree.Roll)*new Vector3(c.x,height,c.z);
         }
 
@@ -223,6 +244,21 @@ namespace DeliveryGame.World
             return true;
         }
 
+        // A turn of vine around the trunk hides where the liana enters the wood.
+        private void Wrap(int index, Vector3 end, Vector3 towards, System.Action<Mesh,Vector3,Matrix4x4> draw)
+        {
+            var tree = trees[index];
+            var center = TrunkAt(tree,end.y-tree.Point.y,out float radius);
+            radius += .05f;
+            int shape = 0;
+            for (int k = 1; k < coils.Length; k++)
+                if (Mathf.Abs(LianaKit.Coils[k]-radius) < Mathf.Abs(LianaKit.Coils[shape]-radius)) shape = k;
+            towards.y = 0;
+            float scale = radius/LianaKit.Coils[shape];
+            for (int k = 0; k < coils[shape].subMeshCount; k++) coilTriangles += coils[shape].GetIndexCount(k)/3;
+            draw(coils[shape],center,Matrix4x4.TRS(center,Quaternion.LookRotation(towards),new Vector3(scale,1,scale)));
+        }
+
         private void LooseEnds(LayoutRandom rng, Liana liana, System.Action<Mesh,Vector3,Matrix4x4> draw)
         {
             for (int k = rng.Unit() < .5f ? rng.Range(1,3) : 0; k > 0; k--)
@@ -247,7 +283,7 @@ namespace DeliveryGame.World
         private void ValidateLianas(RainforestValidationResult result)
         {
             int loose = 0, low = 0, over = 0, joined = 0;
-            long triangles = 0;
+            long triangles = coilTriangles;
             string where = "";
             float worst = float.MaxValue, boat = float.MaxValue;
             var linked = new HashSet<int>();
@@ -279,7 +315,7 @@ namespace DeliveryGame.World
                 {
                     var tree = trees[index];
                     float height = point.y-tree.Point.y;
-                    if (LayoutGeometry.Distance(point,TrunkAt(tree,height)) > tree.Girth ||
+                    if (LayoutGeometry.Distance(point,TrunkAt(tree,height,out float wood)) > wood*.6f ||
                         height > kit[tree.Id].Trunk.max.y*tree.Scale+.5f) loose++;
                     linked.Add(index);
                 }

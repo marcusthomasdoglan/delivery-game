@@ -36,6 +36,17 @@ namespace DeliveryGame.World
                 .09f*Mathf.Sin(5*t+index)-.09f*Mathf.Sin(index),-length*t,.07f*Mathf.Sin(4*t)),.35f);
         }
 
+        // Trunk radii of the coils that hold each end. The coil passes +Z, where the liana leaves, at half its turns.
+        internal static readonly float[] Coils = { .4f, .75f, 1.05f, 1.45f };
+        internal static Mesh Coil(Mesh piece, float pieceLength, int index)
+        {
+            float radius = Coils[index];
+            return Sweep(piece,pieceLength,"LianaCoil_"+index,t => {
+                float a = (t-.5f)*2.5f*Mathf.PI;
+                return new Vector3(radius*Mathf.Sin(a),.55f*(t-.5f)+.06f*Mathf.Sin(3*a),radius*Mathf.Cos(a));
+            },.7f);
+        }
+
         private static Mesh Sweep(Mesh piece, float length, string name, Func<float,Vector3> curve, float tip)
         {
             const int steps = 96;

@@ -26,11 +26,11 @@ KneePlants (6500 candidates, stream 115) adds art plants at 0.55 to 0.95 scale b
 
 ## Lianas
 
-ForestDressing.Lianas.cs strings lianas from trunk to trunk after everything else is placed (stream 116), so it never moves other props. River spans come first, then every tree tries up to two neighbours 4 to 15.5 m away. LianaKit bends one straight piece into eleven sagging ropes and two loose ends when the map is built, and each gap uses the nearest shape, stretched to fit. Both ends sit on the trunk axis.
+ForestDressing.Lianas.cs strings lianas from trunk to trunk after everything else is placed (stream 116), so it never moves other props. River spans come first, then every tree tries up to two neighbours 4 to 15.5 m away. LianaKit bends one straight piece into eleven sagging ropes and two loose ends when the map is built, and each gap uses the nearest shape, stretched to fit. Both ends sit in the middle of the wood, with a turn of vine around the trunk. TrunkShapes holds the measured trunk of each tree model, because the trunks curve.
 
 Lianas have no colliders. They keep 2.3 m above the ground, 3.4 m above tracks, van routes and bridges, and 3.3 m above the water, and stay out of the start clearing and house pockets. ValidateLianas measures the bent meshes against those limits and writes the counts. LianaChance, RiverLianaSpacing and LianaDistance in the settings control the amount and draw distance.
 
-LianaPiece is empty for now, so a built-in twisted vine is used. To replace it, assign a readable mesh that runs along +Z from 0 to LianaPieceLength metres with its core on the axis, and LianaMaterial. Keep it near 1,500 triangles, because long spans repeat it up to about fourteen times.
+The model is LianaPiece_A, made with Tripo HD v3.1 (source and settings in ArtSource/Environment/Rainforest/blender/process_liana.py). After changing it or any tree model, run process_liana.py in Blender if needed, then "Delivery Game > World > Set up liana model", which bakes the piece, its material and TrunkShapes. A replacement runs along +Z from 0 to LianaPieceLength metres with its core on the axis. Keep it light (2,400 triangles now), because long spans repeat it up to about sixteen times. An empty slot uses a built-in twisted vine.
 
 ## Replacement slots
 

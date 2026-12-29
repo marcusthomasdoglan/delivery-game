@@ -1,5 +1,5 @@
 Rainforest dressing, seed 1
-First generation 4136.1 ms
+First generation 3866.4 ms
 PASS seed: 1
 PASS houses: 6
 PASS track length: 615.46 m
@@ -26,8 +26,8 @@ PASS house 4 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True
 PASS house 5 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
 PASS navigation colliders: terrain/ford=True, bridge=True, houses=True, foot=True
 PASS boundary walls: four enabled perimeter box colliders
-PASS generation budget: 3831.2 ms (includes runtime object construction)
-PASS repeat layout and dressing: 5dd4dc01e78caf9e/045AB8F62099E9E6 and 5dd4dc01e78caf9e/045AB8F62099E9E6
+PASS generation budget: 3702.1 ms (includes runtime object construction)
+PASS repeat layout and dressing: 5dd4dc01e78caf9e/E83CEE8161BE50B5 and 5dd4dc01e78caf9e/E83CEE8161BE50B5
 PASS forest across 64 tiles and four boundary bands: minimum trees=11, west=91, east=93, south=115, north=107
 PASS mean nearest trunk distance: overall=8.26 m, dark=7.68 m
 PASS dressed forest foot access: 6/6 drop-offs, 0.39 m courier radius
@@ -76,16 +76,16 @@ PASS house walls and delivery pockets: intersections=0
 PASS dark zones: estimated overhead cover: area=37.9 %, dark=64.2 %, ordinary=32.3 %
 PASS clearing sightlines at 1.02 m: visible=0/120
 PASS no plant colliders: unexpected dressing colliders=0
-PASS ground carpet instances: 632810, spacing=0.48 m, 95.0M triangles before culling, visible to 68 m, built in 573 ms
+PASS ground carpet instances: 632810, spacing=0.48 m, 95.0M triangles before culling, visible to 68 m, built in 530 ms
 PASS ground carpet coverage: 100.00 % of land sample points, bare=3/142901
 PASS ground carpet heights: 0.30-0.65 m=628374, out of range=0, tall in clearing=0, tall in doorways=0
 PASS ground carpet exclusions: river=0, bridge=0, house walls=0
 PASS ground carpet shade glow: parts without emission=0/12
 PASS ground carpet clump size: largest clump=152 triangles
 PASS ground carpet colliders: 0
-PASS lianas between trees: 779 lianas join 702/1242 trees, 21 across the river, 432 loose ends, 4.0M triangles before culling, stand-in piece
+PASS lianas between trees: 790 lianas join 706/1242 trees, 21 across the river, 431 loose ends, 31.0M triangles before culling, LianaPiece_A
 PASS lianas held at both ends: loose ends=0
-PASS lianas above heads, trails and boats: too low=0, least spare height=0.16 m, lowest over water=3.51 m
+PASS lianas above heads, trails and boats: too low=0, least spare height=0.09 m, lowest over water=3.48 m
 PASS five ground layers: 5
 PASS trunk colliders: capsules=1242
 PASS fog: density=0.034
@@ -111,6 +111,6 @@ Docs/Terrain/dressing-eye-house-seed1.png at (123.81, 9.07, 344.77)
 Docs/Terrain/dressing-eye-hobbit-seed1.png at (56.25, 13.67, 197.54)
 Docs/Terrain/dressing-eye-treehouse-seed1.png at (58.02, 13.22, 58.35)
 Docs/Terrain/dressing-eye-river-seed1.png at (107.71, 10.06, 193.06)
-Docs/Terrain/dressing-eye-lianas-seed1.png at (197.27, 11.62, 33.00)
-Docs/Terrain/dressing-eye-lianas-river-seed1.png at (55.53, 8.89, 290.01)
+Docs/Terrain/dressing-eye-lianas-seed1.png at (173.42, 11.02, 37.95)
+Docs/Terrain/dressing-eye-lianas-river-seed1.png at (236.83, 8.93, 245.66)
 OVERALL PASS

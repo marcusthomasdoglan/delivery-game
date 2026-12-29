@@ -2,6 +2,14 @@ using UnityEngine;
 
 namespace DeliveryGame.World
 {
+    // The trunk of one tree model from its foot to the crown. Each ring is x, z and radius in metres.
+    [System.Serializable]
+    public sealed class TrunkShape
+    {
+        public int Slot;
+        public float Height;
+        public Vector3[] Rings;
+    }
     [CreateAssetMenu(menuName = "Delivery Game/World/Rainforest settings")]
     public sealed class RainforestMapSettings : ScriptableObject
     {
@@ -66,6 +74,8 @@ namespace DeliveryGame.World
         [Range(0,1)] public float LianaChance = .72f;
         [Min(4)] public float RiverLianaSpacing = 9;
         public float LianaDistance = 80;
+        [Tooltip("Measured from the tree models by Set up liana model. Run it again after changing a tree.")]
+        public TrunkShape[] TrunkShapes = new TrunkShape[0];
         [Min(.5f)] public float BankPlantSpacing = 1.6f;
         [Tooltip("ThicketPlants is the main density control. Each real plant is about 20k triangles.")]
         [Min(0)] public int ForestLogAttempts = 210, ThicketPlants = 8600;
