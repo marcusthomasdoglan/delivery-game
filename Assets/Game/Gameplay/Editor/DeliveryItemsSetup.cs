@@ -150,8 +150,8 @@ namespace DeliveryGame.Gameplay.Editor
             PrefabUtility.SavePrefabAsset(prefab);
             return prefab;
         }
-        private static long Hash(NetworkObject obj) => new SerializedObject(obj).FindProperty("GlobalObjectIdHash").longValue;
-        private static void RefreshIdentity(NetworkObject obj)
+        internal static long Hash(NetworkObject obj) => new SerializedObject(obj).FindProperty("GlobalObjectIdHash").longValue;
+        internal static void RefreshIdentity(NetworkObject obj)
         {
             // Use NGO's own hash routine for the saved asset/scene identity. Do not SendMessage
             // OnValidate: that dispatch on persistent assets can log ShouldRunBehaviour assertions.

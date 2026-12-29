@@ -93,6 +93,9 @@ namespace DeliveryGame.Testing
             if (role == "forest") yield return Forest();
             else if (role == "fhost") yield return ForestHost();
             else if (role == "fclient") yield return ForestClient();
+            else if (role == "bhost") yield return BoatHost();
+            else if (role.StartsWith("beach")) yield return Beach();
+            else if (role.StartsWith("brider")) yield return BoatRider();
             else if (role == "colors") yield return Colors();
             else if (role.StartsWith("seeds")) yield return Seeds();
             else
@@ -110,8 +113,8 @@ namespace DeliveryGame.Testing
 
         private IEnumerator Watchdog()
         {
-            yield return new WaitForSecondsRealtime(280);
-            Check("finished in time", false, "watchdog stopped the run at 280s");
+            yield return new WaitForSecondsRealtime(role.StartsWith("b") || role.StartsWith("f") ? 400 : 280);
+            Check("finished in time", false, "watchdog stopped the run");
             Application.Quit();
         }
 
@@ -123,8 +126,14 @@ namespace DeliveryGame.Testing
         private static bool Playing => Me != null && Me.IsReadyForInteraction;
         private static List<DeliveryItem> Items => DeliveryItem.Active.Where(i => i != null && i.IsSpawned).ToList();
         // Same private method the Host and Join buttons call.
-        private void Begin(bool host) => typeof(CoopSession)
+        private void Begin(bool host)
+        {
+            // Separate ports let different test modes run at the same time.
+            int port = role.StartsWith("beach") ? 7790 + role[role.Length - 1] - '0' : role.StartsWith("b") ? 7781 : role.StartsWith("f") ? 7782 : 7777;
+            typeof(CoopSession).GetField("port", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(session, (ushort)port);
+            typeof(CoopSession)
             .GetMethod("StartSession", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(session, new object[] { host });
+        }
         private string Status => (string)typeof(CoopSession)
             .GetField("status", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(session);
         private string LayoutText()

@@ -563,7 +563,7 @@ MonoBehaviour:
   mapGenerator: {fileID: 722217912}
   forceSeed: 0
   fixedSeed: 1
-  seedPool: 9f11698079ad2b8a3fe94a8a9b6d6f8fb57e4f9a7f35eea0e9efc3ae412a2cb1f5c78cb21757deb5c07d59b6025ab9c56b472cd078c262e0559f38f1dc1f6ff5c974f4f7f9ffffff01000000020000002a0000005a43c3039f9d5a13f67dcb19f5946c1a449bcf24a4cda32cfd8c1d380fbaa555def6495f7e67f161c348736303d8f4660b26bf78c14c2c7af36d0a7ei
+  seedPool: 9f116980c83bb48579ad2b8a3fe94a8a72a3c18d9b6d6f8f7f35eea059e2a6a2e9efc3ae412a2cb1f5c78cb2c07d59b6025ab9c56b472cd078ec57d725de90d9edb57ddc78c262e0daf818f1559f38f1dc1f6ff5c974f4f7fb1023fcf9ffffff0100000002000000030000000400000005000000090300005a43c303ffc578099f9d5a13f67dcb19f5946c1a449bcf24a4cda32c63c9d735eacfb84c4563bd53def6495f7e67f161c34873637f6bed740b26bf78f36d0a7ei
   logLayouts: 1
   readyTimeout: 20
   spawnSpacing: 2
@@ -614,6 +614,7 @@ MonoBehaviour:
   runs: {fileID: 1842200004}
   packagePrefab: {fileID: 1005, guid: 38d958a53e664a5d825aa287ea3d800b, type: 3}
   spawnPoint: {fileID: 0}
+  boatPrefab: {fileID: 7049856726865235608, guid: 88fbb657c523b8c4a91fe62c7e9bc58e, type: 3}
   followPlayerSpawn: 1
   playerSpawnOffset: {x: 0, y: 0, z: 3.5}
   autoSpawn: 1

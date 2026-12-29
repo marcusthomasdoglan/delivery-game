@@ -28,6 +28,14 @@ namespace DeliveryGame.World
             {
                 if (LayoutGeometry.PadDistance(p, h) < radius) return false;
             }
+            // Bridges have rails and a drop beside them, ramps included: walk on at the ends, never over the side.
+            foreach (var c in plan.Crossings)
+            {
+                if (c.Type != CrossingType.Bridge) continue;
+                var q = Quaternion.Inverse(c.Rotation) * (p - c.Center);
+                float side = Mathf.Abs(q.x);
+                if (Mathf.Abs(q.z) <= c.Length / 2 + .5f && side > c.Width / 2 - radius && side < c.Width / 2 + radius + .3f) return false;
+            }
             for (int i = 0; i < plan.Rivers.Count; i++)
             {
                 var river = plan.Rivers[i]; float distance = LayoutGeometry.Distance(p, river.Centerline, out _);

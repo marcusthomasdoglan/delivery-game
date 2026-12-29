@@ -104,7 +104,7 @@ namespace DeliveryGame.Gameplay
                 GUI.Label(new Rect(Screen.width / 2f - 4, Screen.height / 2f - 12, 20, 24), "+");
                 return;
             }
-            GUILayout.BeginArea(new Rect(20, 20, 360, 350), "Co-op delivery test", GUI.skin.window);
+            GUILayout.BeginArea(new Rect(20, 20, 360, 370), "Co-op delivery test", GUI.skin.window);
             GUILayout.Label(status);
             bool active = manager.IsListening || starting || manager.ShutdownInProgress;
             GUI.enabled = !active;
@@ -124,7 +124,7 @@ namespace DeliveryGame.Gameplay
             GUI.enabled = true;
             if (player != null && GUILayout.Button("Resume")) player.SetMenu(false);
             if (manager.IsServer) GUILayout.Label($"Players: {manager.ConnectedClientsIds.Count}/{Capacity}");
-            GUILayout.Label("WASD: move | Mouse: look | Space: jump\nShift: sprint | Ctrl: crouch | Esc: menu");
+            GUILayout.Label("WASD: move | Mouse: look | Space: jump\nShift: sprint | Ctrl: crouch | Esc: menu\nE: pick up, load, deliver | G: put down | F: boat in / out");
             GUILayout.EndArea();
         }
 

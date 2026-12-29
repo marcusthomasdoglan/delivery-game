@@ -18,15 +18,16 @@ namespace DeliveryGame.Gameplay.Editor
             "TEST_MovingCargoHolder", "PackageSpawnPoint"
         };
 
-        // Maps that passed every rainforest check, including walking access to all six houses.
-        // About a third of random seeds fail one. Recheck with Run-Playtest.ps1 -Mode seeds when
+        // Maps that passed every rainforest check: walking access to all six houses and a clear river for the boat.
+        // About one in five random seeds fails one. Recheck with Run-Playtest.ps1 -Mode seeds when
         // RainforestMapGenerator.GeneratorVersion changes.
         private static readonly int[] CheckedSeeds = {
-            -2140597857, -1976849031, -1974802113, -1888522853, -1706066251, -1595001473, -1362890775,
-            -1322505663, -1299396619, -1243719913, -1235649088, -977708542, -802404501, -530398600, -247947435,
-            -177266724, -134974263, -7, 1, 2, 42, 63128410, 324705695, 432766454, 443323637, 617585476,
-            748932516, 941460733, 1436924431, 1598682846, 1643210622, 1668499651, 1727322115, 2025793035,
-            2049723585, 2114612723
+            -2140597857, -2051785784, -1976849031, -1974802113, -1916689550, -1888522853, -1595001473,
+            -1566121383, -1362890775, -1322505663, -1299396619, -1235649088, -977708542, -802404501,
+            -682103688, -644817371, -595741203, -530398600, -250021670, -247947435, -177266724, -134974263,
+            -64810757, -7, 1, 2, 3, 4, 5, 777, 63128410, 158909951, 324705695, 432766454, 443323637, 617585476,
+            748932516, 903334243, 1287180266, 1404920645, 1598682846, 1643210622, 1668499651, 1961716607,
+            2025793035, 2114612723
         };
 
         [MenuItem("Delivery Game/Set up rainforest co-op scene")]
@@ -69,6 +70,7 @@ namespace DeliveryGame.Gameplay.Editor
             var spawner = new SerializedObject(GameplaySceneObjects.First<PackageSpawner>());
             spawner.FindProperty("spawnPoint").objectReferenceValue = null;
             spawner.FindProperty("followPlayerSpawn").boolValue = true;
+            spawner.FindProperty("boatPrefab").objectReferenceValue = RiverBoatSetup.Ensure();
             spawner.FindProperty("groundRayHeight").floatValue = 1.5f;
             spawner.FindProperty("groundRayDistance").floatValue = 6;
             spawner.ApplyModifiedPropertiesWithoutUndo();

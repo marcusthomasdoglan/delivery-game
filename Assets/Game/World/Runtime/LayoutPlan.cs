@@ -15,7 +15,7 @@ namespace DeliveryGame.World
         public readonly List<Pose> Monsters = new List<Pose>();
         public readonly List<string> Warnings = new List<string>();
         public Vector3 Start;
-        public Pose Player, Vehicle;
+        public Pose Player, Vehicle, Boat;
         public float[,] Heights;
         public LayoutMask[] Masks;
         private readonly int turn;
@@ -111,39 +111,95 @@ namespace DeliveryGame.World
             Player = new Pose(Start - right * (Settings.SpawnSeparation / 2) + Vector3.up * .05f, facing);
             Vehicle = new Pose(Start + right * (Settings.SpawnSeparation / 2) + Vector3.up * .05f, facing);
         }
+        // The main river snakes across the map: a chain of round bends joined at the bridge, where one bend tops out.
+        // Each bend is a sine-generated curve, the shape natural meanders settle into.
+        private const float BendSpan = 70, LeftBendLimit = 190;
         private void PlanRivers()
         {
             var r = new LayoutRandom(Seed, 5);
-            riverX = Mathf.Round(r.Range(226f, 238f) / Settings.GridCellSize) * Settings.GridCellSize;
-            float amplitude = r.Range(19f, 25f), phase = r.Range(0f, 6.28f);
+            float cell = Settings.GridCellSize;
+            riverX = Mathf.Round(r.Range(292f, 304f) / cell) * cell;
+            var bends = new List<Vector2>();
+            var up = Meander(r, 1, bends); var down = Meander(r, -1, bends);
             var main = new List<Vector3>();
-            for (int z = 0; z <= 400; z += 4)
-            {
-                float envelope = LayoutGeometry.Smooth((Mathf.Abs(z - CrossingZ) - 24) / 50);
-                Vector3 p = Orient(riverX + amplitude * Mathf.Sin(z / 31f + phase + .52f * Mathf.Sin(z / 21f)) * envelope, z);
-                p.y = Settings.WaterLevel; main.Add(p);
-            }
+            for (int i = down.Count - 1; i > 0; i--) main.Add(River(down[i]));
+            main.Add(River(new Vector2(riverX, CrossingZ)));
+            for (int i = 1; i < up.Count; i++) main.Add(River(up[i]));
             Rivers.Add(new RiverLayout(new LayoutPolyline(main, r.Range(Settings.MainRiverWidth.x, Settings.MainRiverWidth.y)), true, Settings.WaterLevel, r.Range(Settings.MainDepth.x, Settings.MainDepth.y)));
+            PlanArrival(main);
             Vector3 center = Orient(riverX, CrossingZ); center.y = Settings.LowlandHeight;
             float deckLength = Mathf.Ceil((Rivers[0].Centerline.Width + Settings.BankWidth * 2 + 4) / 4) * 4;
             Crossings.Add(new CrossingLayout(CrossingType.Bridge, center, Quaternion.Euler(0, 90 - turn * 90, 0), Settings.BridgeWidth, deckLength + 8, 0));
-            int count = r.Range(0, Mathf.Clamp(Settings.MaxTributaries, 0, 2) + 1);
+            // A side stream joins at the outside of a left bend. One bend always stays free for houses.
+            int count = r.Range(0, Mathf.Clamp(Settings.MaxTributaries, 0, 1) + 1);
+            int side = r.Range(0, 2);
             for (int i = 0; i < count; i++)
             {
-                float z0 = i == 0 ? 124 : 288;
+                Vector2 mouth = bends[side];
+                float wave = 5 + ((LayoutRandom.Mix(unchecked((uint)Seed) + (uint)i) >> 16) % 4);
                 var points = new List<Vector3>();
-                for (int x = 216; x <= 400; x += 4)
+                for (float x = mouth.x; x < 404; x += 4)
                 {
-                    float envelope = LayoutGeometry.Smooth((Mathf.Abs(x - 316) - 16) / 40);
-                    var p = Orient(x, z0 + Mathf.Sin((x - 216) / 40f) * rWidth(i) * envelope);
-                    p.y = Settings.WaterLevel; points.Add(p);
+                    float at = Mathf.Min(x, 400);
+                    float envelope = LayoutGeometry.Smooth((Mathf.Abs(at - 316) - 16) / 40);
+                    points.Add(River(new Vector2(at, mouth.y + Mathf.Sin((at - mouth.x) / 40f) * wave * envelope)));
                 }
                 Rivers.Add(new RiverLayout(new LayoutPolyline(points, r.Range(Settings.TributaryWidth.x, Settings.TributaryWidth.y)), false, Settings.WaterLevel, r.Range(Settings.TributaryDepth.x, Settings.TributaryDepth.y)));
-                var c = Orient(316, z0); c.y = Settings.WaterLevel - Settings.FordDepth;
+                var c = Orient(316, mouth.y); c.y = Settings.WaterLevel - Settings.FordDepth;
                 Crossings.Add(new CrossingLayout(CrossingType.Ford, c, Quaternion.Euler(0, -turn * 90, 0), Settings.BridgeWidth, Settings.FordLength, Rivers.Count - 1));
             }
-            float rWidth(int i) => 5 + ((LayoutRandom.Mix(unchecked((uint)Seed) + (uint)i) >> 16) % 4);
         }
+        private Vector3 River(Vector2 canonical)
+        { var p = Orient(canonical.x, canonical.y); p.y = Settings.WaterLevel; return p; }
+        // Follows the river from the bridge to the map edge. The first bend reached is recorded for side streams.
+        private List<Vector2> Meander(LayoutRandom r, int direction, List<Vector2> bends)
+        {
+            const float step = .25f;
+            var points = new List<Vector2> { new Vector2(riverX, CrossingZ) };
+            float x = riverX, z = CrossingZ, sinceLast = 0;
+            for (int bend = 0; bend < 6; bend++)
+            {
+                float swing = r.Range(1.36f, 1.52f), span = BendSpan + r.Range(-3f, 3f);
+                float forward = 0, sideways = 0;
+                for (int i = 0; i < 64; i++)
+                {
+                    float angle = swing * Mathf.Sin(Mathf.PI * (i + .5f) / 64);
+                    forward += Mathf.Cos(angle) / 64; sideways += Mathf.Sin(angle) / 64;
+                }
+                float length = span / forward;
+                // Bends to the left stay clear of the trails.
+                if (bend % 2 == 0 && x - length * sideways < LeftBendLimit) length = (x - LeftBendLimit) / sideways;
+                int side = bend % 2 == 0 ? -1 : 1, steps = Mathf.RoundToInt(length / step);
+                for (int i = 0; i < steps; i++)
+                {
+                    float angle = swing * Mathf.Sin(Mathf.PI * (i + .5f) / steps);
+                    float nextX = x + side * Mathf.Sin(angle) * step, nextZ = z + direction * Mathf.Cos(angle) * step;
+                    float edge = direction > 0 ? 400 : 0;
+                    if (direction > 0 ? nextZ >= edge : nextZ <= edge)
+                    { points.Add(new Vector2(Mathf.Lerp(x, nextX, (edge - z) / (nextZ - z)), edge)); return points; }
+                    x = nextX; z = nextZ; sinceLast += step;
+                    if (sinceLast >= 4) { points.Add(new Vector2(x, z)); sinceLast = 0; }
+                }
+                if (bend == 0) bends.Add(new Vector2(x, z));
+            }
+            throw new InvalidOperationException($"Seed {Seed}: the main river never reached the map edge.");
+        }
+        // Boats come in where the river cuts through the ridge.
+        private void PlanArrival(List<Vector3> main)
+        {
+            float travelled = 0;
+            for (int i = 1; i < main.Count; i++)
+            {
+                float length = LayoutGeometry.Distance(main[i - 1], main[i]);
+                if (travelled + length >= ArrivalDistance)
+                {
+                    var p = Vector3.Lerp(main[i - 1], main[i], (ArrivalDistance - travelled) / length);
+                    Boat = new Pose(p, Quaternion.LookRotation(main[i] - main[i - 1])); return;
+                }
+                travelled += length;
+            }
+        }
+        private const float ArrivalDistance = 14;
         private void PlanTracks()
         {
             var r = new LayoutRandom(Seed, 7);

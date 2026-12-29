@@ -195,8 +195,21 @@ namespace DeliveryGame.Gameplay
                 Release(transform.position, transform.forward, 0, 0, client, false);
         }
         private void PublishPose() => motion.Value = new Motion { Position = transform.position, Rotation = transform.rotation };
+        // Packages float, so one that falls overboard can be fished out.
+        private void Float()
+        {
+            var layout = runs != null ? runs.CurrentLayout : null;
+            if (layout == null || layout.Rivers.Count == 0 || Body.position.y > layout.Rivers[0].Level || !layout.WaterAt(Body.position, out float level)) return;
+            float depth = level - 0.15f - Body.position.y;
+            if (depth < -0.1f) return;
+            var v = Body.linearVelocity * Mathf.Exp(-1.8f * Time.fixedDeltaTime);
+            v.y = Mathf.MoveTowards(v.y, Mathf.Clamp(depth * 4, -0.4f, 1.6f), 32 * Time.fixedDeltaTime);
+            Body.linearVelocity = v;
+            Body.angularVelocity *= Mathf.Exp(-3 * Time.fixedDeltaTime);
+        }
         private void FixedUpdate()
         {
+            if (IsSpawned && IsServer && Mode == ItemMode.Loose) Float();
             if (!IsSpawned || !IsServer || Mode != ItemMode.Loose || Time.unscaledTime < nextSnapshot) return;
             nextSnapshot = Time.unscaledTime + 1f / snapshotsPerSecond;
             PublishPose();

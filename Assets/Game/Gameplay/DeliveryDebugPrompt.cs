@@ -19,6 +19,7 @@ namespace DeliveryGame.Gameplay
             if (!showPrompt || !player.IsSpawned || !player.IsOwner || player.Player.MenuOpen) return;
             string text = Time.unscaledTime < until ? feedback : player.HasInteractionPrompt ? "E - " + player.InteractionPromptText : "";
             if (text.Length > 0) GUI.Box(new Rect(Screen.width / 2f - 160, Screen.height - 90, 320, 35), text);
+            if (player.BoatHint.Length > 0) GUI.Box(new Rect(Screen.width / 2f - 210, Screen.height - 50, 420, 28), player.BoatHint);
         }
     }
 }

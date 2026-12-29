@@ -51,6 +51,8 @@ namespace DeliveryGame.World
                     float shelf = LayoutGeometry.Smooth((shore + 2) / 2);
                     float bank = LayoutGeometry.Smooth(shore / (s.BankWidth + 5));
                     float bed = Mathf.Lerp(r.WaterLevel - Mathf.Lerp(r.Depth, .08f, shelf), p.Heights[z, x], bank);
+                    // A side stream must not fill in the main channel where they meet.
+                    if (!r.Main && LayoutGeometry.Distance(new Vector3(x * cell, 0, z * cell), p.Rivers[0].Centerline, out _) < p.Rivers[0].Centerline.Width / 2 + 1) bed = Mathf.Min(bed, p.Heights[z, x]);
                     p.Heights[z, x] = Mathf.Lerp(p.Heights[z, x], bed, close);
                 });
             Disc(p, p.Start, s.StartRadius, 5);

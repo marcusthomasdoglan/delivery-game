@@ -7,7 +7,7 @@ namespace DeliveryGame.World
 {
     public sealed class RainforestMapGenerator : MonoBehaviour, IMapGenerator
     {
-        public const int GeneratorVersion = 3;
+        public const int GeneratorVersion = 4;
         public RainforestMapSettings Settings;
         [Tooltip("Test scene seed only. Gameplay must call Generate with the host's seed.")]
         public int TestSeed = 1;
@@ -67,6 +67,8 @@ namespace DeliveryGame.World
                 for (int i = 0; i < Plan.Houses.Count; i++)
                     output.DeliveryPoints.Add(new DeliveryPoint { Id = i, DropOff = Plan.Houses[i].DropOff, HouseLabel = Plan.Houses[i].Label });
                 output.MonsterSpawns.AddRange(Plan.Monsters);
+                foreach (var river in Plan.Rivers) output.Rivers.Add(new Waterway(river.Centerline.Points, river.Centerline.Width, river.WaterLevel));
+                output.ArrivesByRiver = true; output.BoatSpawn = Plan.Boat;
                 CurrentLayout = output; LayoutHash = RainforestHash.Compute(LayoutData, output);
                 stopwatch.Stop(); LastGenerationMilliseconds = stopwatch.Elapsed.TotalMilliseconds;
                 MapReady?.Invoke(output); return output;

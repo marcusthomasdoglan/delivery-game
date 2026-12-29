@@ -63,7 +63,7 @@ namespace DeliveryGame.World
                 foreach (var q in LayoutGeometry.Resample(line.Points, s.SampleSpacing)) reachable &= grid.Clear(q, i, line.Width / 2);
             }
             result.Check("foot routes", reachable && routeGrade <= s.MaxGrade + .1f && routeCross <= s.RouteCrossSlope + .1f, $"{d.VanRoutes.Count}/{d.HousePads.Count} routes; grade {F(routeGrade)}, cross-slope {F(routeCross)} degrees");
-            float maxStep = 0;
+            float maxStep = 0; Vector3 worst = default;
             void MeasureSteps(LayoutPolyline line)
             {
                 var points = LayoutGeometry.Resample(line.Points, .25f);
@@ -71,13 +71,13 @@ namespace DeliveryGame.World
                 for (int i = 1; i < points.Count; i++)
                 {
                     float current = p.Surface(points[i]);
-                    maxStep = Mathf.Max(maxStep, Mathf.Abs(current - previous));
+                    if (Mathf.Abs(current - previous) > maxStep) { maxStep = Mathf.Abs(current - previous); worst = points[i]; }
                     previous = current;
                 }
             }
             foreach (var line in d.Tracks) MeasureSteps(line);
             foreach (var line in d.VanRoutes) MeasureSteps(line);
-            result.Check("trail and route steps", maxStep <= s.SurfaceStepLimit, $"max {F(maxStep)} m per 0.25 m");
+            result.Check("trail and route steps", maxStep <= s.SurfaceStepLimit, $"max {F(maxStep)} m per 0.25 m at {F(worst.x)}, {F(worst.z)}");
             bool riverWidths = true; int main = 0; var riverText = new List<string>();
             foreach (var river in d.Rivers)
             {
@@ -86,6 +86,7 @@ namespace DeliveryGame.World
                 riverText.Add($"{(river.Main ? "main" : "tributary")} {F(river.Centerline.Width)} m, depth {F(river.Depth)} m");
             }
             result.Check("rivers", main == 1 && riverWidths, string.Join("; ", riverText));
+            CheckBoatWay(result, p, layout);
             int bridges = 0, fords = 0; bool crossingValid = true; float fordDepth = 0;
             foreach (var c in d.Crossings)
             {
@@ -146,6 +147,32 @@ namespace DeliveryGame.World
             result.Check("boundary walls", boundary, "four enabled perimeter box colliders");
             result.Check("generation budget", generator.LastGenerationMilliseconds <= 15000, generator.LastGenerationMilliseconds.ToString("F1", CultureInfo.InvariantCulture) + " ms (includes runtime object construction)");
             return result;
+        }
+        // The main river must snake, and a boat must be able to follow it from the arrival point to the far side.
+        private static void CheckBoatWay(RainforestValidationResult result, LayoutPlan p, DeliveryGame.Shared.MapLayout layout)
+        {
+            var points = p.Rivers[0].Centerline.Points;
+            float winding = LayoutGeometry.Length(p.Rivers[0].Centerline) / LayoutGeometry.Distance(points[0], points[points.Count - 1]);
+            int bends = 0; float turned = 0;
+            for (int i = 2; i < points.Count; i++)
+            {
+                float angle = Vector3.SignedAngle(points[i - 1] - points[i - 2], points[i] - points[i - 1], Vector3.up);
+                if (angle * turned < 0) { if (Mathf.Abs(turned) > 60) bends++; turned = 0; }
+                turned += angle;
+            }
+            if (Mathf.Abs(turned) > 60) bends++;
+            result.Check("snaking river", winding >= 1.5f && bends >= 4, $"{F(winding)} times the straight distance, {bends} bends");
+            float shallowest = float.MaxValue, headroom = float.MaxValue, level = layout.BoatSpawn.position.y;
+            var samples = LayoutGeometry.Resample(points, 1);
+            for (int i = 1; i < samples.Count; i++)
+            {
+                if (p.Edge(samples[i]) < 8) continue;
+                var across = Vector3.Cross(Vector3.up, (samples[i] - samples[i - 1]).normalized) * 2;
+                for (int side = -1; side <= 1; side++) shallowest = Mathf.Min(shallowest, level - p.Height(samples[i] + across * side));
+                foreach (var c in p.Crossings)
+                    if (c.Type == CrossingType.Bridge && LayoutGeometry.Distance(samples[i], c.Center) < c.Width) headroom = Mathf.Min(headroom, c.Center.y - .3f - level);
+            }
+            result.Check("boat way", layout.ArrivesByRiver && shallowest >= .7f && headroom >= 2, $"shallowest {F(shallowest)} m, bridge headroom {F(headroom)} m, arrival {F(p.Edge(layout.BoatSpawn.position))} m from the edge");
         }
         private static void Measure(LayoutPlan p, LayoutPolyline line, out float grade, out float cross, out float bump)
         {

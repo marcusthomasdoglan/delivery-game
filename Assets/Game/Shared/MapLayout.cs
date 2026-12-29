@@ -12,6 +12,17 @@ namespace DeliveryGame.Shared
         public Pose VehicleSpawn;
         public List<DeliveryPoint> DeliveryPoints = new List<DeliveryPoint>();
         public List<Pose> MonsterSpawns = new List<Pose>();
+        // Optional water. When ArrivesByRiver is set, BoatSpawn is on the water, facing into the map.
+        public List<Waterway> Rivers = new List<Waterway>();
+        public bool ArrivesByRiver;
+        public Pose BoatSpawn;
+
+        public bool WaterAt(Vector3 point, out float level)
+        {
+            foreach (var river in Rivers)
+                if (river.Distance(point, out _, out _) <= river.Width / 2) { level = river.Level; return true; }
+            level = 0; return false;
+        }
     }
 
     [Serializable]

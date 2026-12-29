@@ -10,6 +10,8 @@ namespace DeliveryGame.Gameplay
         [SerializeField] private RunSession runs;
         [SerializeField] private DeliveryItem packagePrefab = null;
         [SerializeField] private Transform spawnPoint;
+        [Tooltip("Maps entered by river start with this boat, packages aboard.")]
+        [SerializeField] private RiverBoat boatPrefab = null;
         [Tooltip("For generated maps: place packages relative to the run's player spawn instead of a fixed point.")]
         [SerializeField] private bool followPlayerSpawn = false;
         [SerializeField] private Vector3 playerSpawnOffset = new Vector3(0, 0, 3.5f);
@@ -28,6 +30,7 @@ namespace DeliveryGame.Gameplay
         private readonly List<DeliveryItem> packages = new List<DeliveryItem>();
         private readonly List<GameObject> generated = new List<GameObject>();
         private readonly HashSet<int> loggedMissingSigns = new HashSet<int>();
+        private RiverBoat boat;
         private bool bound, hadRun;
         public Transform SpawnPoint { get => spawnPoint; set => spawnPoint = value; }
         public IReadOnlyList<DeliveryItem> Packages => packages.AsReadOnly();
@@ -47,7 +50,7 @@ namespace DeliveryGame.Gameplay
             Bind();
             if (hadRun && runs != null && !runs.IsSpawned) { ClearGenerated(); hadRun = false; }
         }
-        private void RunStarting() { ClearPackages(); ClearGenerated(); }
+        private void RunStarting() { ClearPackages(); ClearBoat(); ClearGenerated(); }
         private void LayoutReady(MapLayout layout)
         {
             ClearGenerated();
@@ -60,7 +63,20 @@ namespace DeliveryGame.Gameplay
                 generated.Add(zone);
                 CreateSign(point);
             }
+            if (runs.IsServer) SpawnBoat(layout);
             if (autoSpawn && runs.IsServer) SpawnPackages(packageCount);
+        }
+        private void SpawnBoat(MapLayout layout)
+        {
+            ClearBoat();
+            if (boatPrefab == null || !layout.ArrivesByRiver) return;
+            boat = Instantiate(boatPrefab, layout.BoatSpawn.position, layout.BoatSpawn.rotation);
+            boat.NetworkObject.Spawn();
+        }
+        private void ClearBoat()
+        {
+            if (runs != null && runs.IsServer && boat != null && boat.IsSpawned) boat.NetworkObject.Despawn();
+            boat = null;
         }
         private void CreateSign(DeliveryPoint point)
         {
@@ -102,7 +118,8 @@ namespace DeliveryGame.Gameplay
                 int j = random.Next(i + 1); var point = points[i]; points[i] = points[j]; points[j] = point;
             }
             Pose origin;
-            if (followPlayerSpawn)
+            if (boat != null) origin = new Pose(boat.Cargo.transform.position + Vector3.up * 0.3f, boat.transform.rotation);
+            else if (followPlayerSpawn)
             {
                 var player = runs.CurrentLayout.PlayerSpawn;
                 origin = new Pose(player.position + player.rotation * playerSpawnOffset, player.rotation);
@@ -127,12 +144,14 @@ namespace DeliveryGame.Gameplay
                 foreach (var hit in hits)
                 {
                     if (hit.collider.GetComponentInParent<DeliveryItem>() != null || hit.collider.GetComponentInParent<FirstPersonPlayer>() != null) continue;
+                    if (boat != null) break; // Stowed in the cargo area below.
                     position.y = hit.point.y + 0.015f; break;
                 }
                 var item = Instantiate(packagePrefab, position, origin.rotation);
                 item.Target.Reset(points[i % points.Count].Id);
                 item.NetworkObject.Spawn();
                 packages.Add(item);
+                if (boat != null) boat.Cargo.Attach(item);
             }
         }
         public void ClearPackages()
@@ -150,7 +169,7 @@ namespace DeliveryGame.Gameplay
         {
             if (bound && runs != null) { runs.RunStarting -= RunStarting; runs.LayoutReady -= LayoutReady; }
             bound = false;
-            ClearPackages(); ClearGenerated();
+            ClearPackages(); ClearBoat(); ClearGenerated();
         }
     }
 }

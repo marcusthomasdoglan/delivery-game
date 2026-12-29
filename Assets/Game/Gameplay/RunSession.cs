@@ -157,7 +157,8 @@ namespace DeliveryGame.Gameplay
 
             // After timeout, slow clients stay frozen and are placed by their own ready RPC.
             released = true;
-            foreach (var id in ready)
+            var order = new List<ulong>(ready); order.Sort(); // The host gets the wheel.
+            foreach (var id in order)
                 if (clients.TryGetValue(id, out var client) && client.PlayerObject != null)
                     Place(client.PlayerObject);
         }
@@ -165,6 +166,14 @@ namespace DeliveryGame.Gameplay
         private void Place(NetworkObject obj)
         {
             var player = obj.GetComponent<FirstPersonPlayer>();
+            // Maps entered by river start aboard. Late players join their friends, wherever the boat is by then.
+            var boat = CurrentLayout.ArrivesByRiver ? RiverBoat.Find(NetworkManager) : null;
+            if (boat != null && boat.TryBoard(player))
+            {
+                var seat = boat.SeatPose(player.Seat.Index);
+                player.Place(RunNumber, seat.position, seat.rotation);
+                return;
+            }
             int slot = player.Slot.Value;
             var offset = new Vector3(slot % 2 - 0.5f, 0, slot / 2 - 0.5f) * spawnSpacing;
             var spawn = CurrentLayout.PlayerSpawn;

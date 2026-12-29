@@ -24,7 +24,7 @@ namespace DeliveryGame.World
             for (int z = 0; z < data.HeightResolution; z++) for (int x = 0; x < data.HeightResolution; x++) h.Float(data.HeightAtIndex(x, z), 1000);
             h.Int(data.PlacedObjects.Count);
             foreach (var o in data.PlacedObjects) { h.Int((int)o.Type); h.Int(o.SlotIndex); h.Vector(o.Position, 1000); h.Rotation(o.Rotation); h.Vector(o.Scale, 1000); }
-            h.Int(layout.Seed); h.Pose(layout.PlayerSpawn); h.Pose(layout.VehicleSpawn); h.Int(layout.DeliveryPoints.Count);
+            h.Int(layout.Seed); h.Pose(layout.PlayerSpawn); h.Pose(layout.VehicleSpawn); h.Pose(layout.BoatSpawn); h.Int(layout.DeliveryPoints.Count);
             foreach (var pad in data.HousePads) h.Int((int)pad.Kind);
             foreach (var d in layout.DeliveryPoints) { h.Int(d.Id); h.Pose(d.DropOff); h.Text(d.HouseLabel); }
             h.Int(layout.MonsterSpawns.Count); foreach (var p in layout.MonsterSpawns) h.Pose(p);
