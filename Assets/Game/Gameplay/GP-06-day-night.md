@@ -11,7 +11,7 @@ Every run starts by day. If the players take too long, night falls.
 
 - `DayNightClock` sits next to `RunSession` in the RainforestCoop scene. Change the four lengths there. The flat test map has no clock.
 - The host stores when the day began; everyone reads the shared network clock, so late joiners see the right time. Time waits until the players are placed, and New Run starts a new day.
-- `PhaseChanged` is raised on every machine and `IsNight` can be read at any time. **Monsters do not exist yet**: a host-side spawner should start on `DayPhase.Night` and use `MapLayout.MonsterSpawns`.
+- `PhaseChanged` is raised on every machine and `IsNight` can be read at any time. `MonsterDirector` uses it to send out a second bamboo stalker (see GP-08).
 - The host can press Esc and use "Skip ahead" to jump to the next part of the day.
 - Colors, light, fog and stars for each look are in `RainforestMapSettings` (Day, Golden, Dusk, Night, Dawn). `ForestRenderer.Sky.cs` blends them; `ForestSky.shader` draws the sky.
 - Test: `Tools/Run-Playtest.ps1 -Mode daynight`.

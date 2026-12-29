@@ -50,7 +50,7 @@ namespace DeliveryGame.World
         public float FordLength = 8, FordOverallWidth = 10, FordDepth = .25f, MaxFordDepth = .3f;
         public float CameraHeight = 1.02f, GridCellSize = 4, SampleSpacing = 2;
         public int AttemptLimit = 50;
-        public string[] HouseLabels = { "Casa Roja", "Casa Verde", "Casa Azul", "Casa Amarilla", "Casa Blanca", "Casa Negra", "Casa Naranja", "Casa Morada" };
+        public string[] HouseLabels = { "Red House", "Green House", "Blue House", "Yellow House", "White House", "Black House", "Orange House", "Purple House" };
         public GameObject[] HobbitHousePrefabs = new GameObject[0];
         public GameObject[] TreehousePrefabs = new GameObject[0];
         public GameObject[] Houses = new GameObject[0];

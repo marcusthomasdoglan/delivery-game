@@ -149,7 +149,7 @@ namespace DeliveryGame.Gameplay
         }
         private bool Validate(int run, RpcParams rpc)
         {
-            if (!IsServer || rpc.Receive.SenderClientId != OwnerClientId || runs == null ||
+            if (!IsServer || rpc.Receive.SenderClientId != OwnerClientId || runs == null || !Player.IsAlive ||
                 runs.CurrentLayout == null || runs.RunNumber != run ||
                 !NetworkManager.ConnectedClients.TryGetValue(OwnerClientId, out var client) || client.PlayerObject != NetworkObject ||
                 Time.unscaledTimeAsDouble < nextRequest) return false;

@@ -66,6 +66,9 @@ namespace DeliveryGame.Gameplay.Editor
             GameplayTestSetup.Assign(runs, "mapGenerator", generator);
             if (runs.GetComponent<DayNightClock>() == null) runs.gameObject.AddComponent<DayNightClock>();
             if (runs.GetComponent<CrewWallet>() == null) runs.gameObject.AddComponent<CrewWallet>();
+            var director = runs.GetComponent<MonsterDirector>();
+            if (director == null) director = runs.gameObject.AddComponent<MonsterDirector>();
+            GameplayTestSetup.Assign(director, "stalkerPrefab", BambooStalkerSetup.Ensure());
             var session = new SerializedObject(runs);
             var pool = session.FindProperty("seedPool");
             pool.arraySize = CheckedSeeds.Length;

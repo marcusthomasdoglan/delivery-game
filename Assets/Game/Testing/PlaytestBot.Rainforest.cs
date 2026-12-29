@@ -36,6 +36,8 @@ namespace DeliveryGame.Testing
             yield return Open(2);
             session = FindAnyObjectByType<CoopSession>();
             runs = FindAnyObjectByType<RunSession>();
+            // The other tests are about something else, and their robots do not run away.
+            if (role != "shost" && role != "sclient") runs.GetComponent<MonsterDirector>().enabled = false;
             yield return new WaitForSeconds(0.5f);
         }
         private void CheckSpawn(string who)
@@ -50,6 +52,9 @@ namespace DeliveryGame.Testing
             int delivered = 0;
             DeliveryEvents.Delivered += (item, value, target, actor) => delivered++;
             yield return OpenCoop();
+            string wanted = Arg("-ptseeds"); // One given map instead of a random one.
+            if (wanted != null) foreach (var (field, value) in new (string, object)[] { ("forceSeed", true), ("fixedSeed", int.Parse(wanted, CultureInfo.InvariantCulture)) })
+                typeof(RunSession).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(runs, value);
             Begin(true);
             yield return Until(() => Playing, 40);
             Check("host starts in the rainforest", ok, Status);
@@ -75,6 +80,7 @@ namespace DeliveryGame.Testing
             yield return Await("f_delivered", 200);
             Check("delivery in the rainforest counted once", delivered == 1, delivered);
             Check("the delivery paid the crew", CrewWallet.Find(Net) != null && CrewWallet.Find(Net).Money == 25 * delivered && delivered > 0, CrewWallet.Find(Net)?.Money);
+            if (wanted != null) typeof(RunSession).GetField("forceSeed", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(runs, false);
             string before = LayoutText();
             runs.StartNewRun();
             yield return Until(() => Playing && LayoutText() != before && Items.Count == 3, 40);
@@ -110,7 +116,8 @@ namespace DeliveryGame.Testing
             Check("putting it down stows it in the boat", ok && taken != null && taken.Mode == DeliveryItem.ItemMode.Cargo);
             yield return new WaitForSeconds(0.3f);
             yield return GetOut();
-            Check("client gets out at the bank", !Me.IsSeated, V(Me.transform.position));
+            float bankSide = Vector3.Dot(Me.transform.position - Boat.transform.position, V(Received("f_parked")) - Boat.transform.position), deep = River.Level - Me.transform.position.y;
+            Check("client gets out at the bank", !Me.IsSeated, FormattableString.Invariant($"{V(Me.transform.position)}, boat {V(Boat.transform.position)} heading {Boat.transform.eulerAngles.y:F0}, {deep:F2} m of water, {(bankSide > 0 ? "house" : "river")} side"));
             for (int i = 0; i < 5 && !Hands.IsHoldingPackage; i++)
             {
                 yield return WalkTo(() => nearest.transform.position, 1.5f, 3, false, false);
@@ -183,12 +190,12 @@ namespace DeliveryGame.Testing
                     var n = c + new Vector2Int(dx, dz);
                     if (n == c || done.Contains(n)) continue;
                     float step = Mathf.Sqrt(dx * dx + dz * dz);
-                    if (!Physics.Raycast(new Vector3(n.x, height[c] + 1.2f, n.y), Vector3.down, out var hit, 3, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (!Physics.Raycast(new Vector3(n.x, height[c] + 1.2f, n.y), Vector3.down, out var hit, 3, ~0, QueryTriggerInteraction.Ignore) || hit.collider.GetComponentInParent<RiverBoat>() != null) continue;
                     if (Mathf.Abs(hit.point.y - height[c]) > 0.65f * step || hit.normal.y < 0.75f) continue;
                     int count = Physics.OverlapCapsuleNonAlloc(hit.point + Vector3.up * 0.75f, hit.point + Vector3.up * 0.95f, 0.5f, touching, ~0, QueryTriggerInteraction.Ignore);
                     bool blocked = false;
                     for (int i = 0; i < count; i++)
-                        if (!(touching[i] is TerrainCollider) && touching[i] != hit.collider && touching[i].GetComponentInParent<NetworkObject>() == null) blocked = true;
+                        if (!(touching[i] is TerrainCollider) && touching[i] != hit.collider && (touching[i].GetComponentInParent<NetworkObject>() == null || touching[i].GetComponentInParent<RiverBoat>() != null)) blocked = true;
                     if (blocked) continue;
                     float total = cost[c] + step * ((data.MaskAt(hit.point) & LayoutMask.Water) != 0 && hit.point.y < data.Rivers[0].WaterLevel ? 6 : 1);
                     if (cost.TryGetValue(n, out float known) && known <= total) continue;

@@ -1,15 +1,15 @@
-Rainforest generator version 5
+Rainforest generator version 6
 Unity 6000.7.1f1; all measurements below were generated in this editor process.
 Restart/play-mode comparison uses the saved hash baseline on subsequent Validate invocations.
 
-SEED 1 HASH ce0f4f0bebb64fac PASS
+SEED 1 HASH 5e0a917caec47c19 PASS
 PASS seed: 1
 PASS houses: 6
 PASS track length: 615.46 m
 PASS track width: 2.50 m
 PASS track grade / cross-slope / sample bump: 10.50 / 1.42 degrees, 0.13 m second difference (2 m samples)
 PASS house distances / quadrants: min spacing 96.39 m; quadrants 3
-PASS labels: Casa Azul, Casa Negra, Casa Roja, Casa Naranja, Casa Blanca, Casa Verde
+PASS labels: Blue House, Black House, Red House, Orange House, White House, Green House
 PASS track setbacks and dead-end direction: approaches=0, minimum 25 m beyond footprint, terminal cone 15 degrees
 PASS door yaw independent stream: matches seeded yaw stream 62
 PASS foot routes: 6/6 routes; grade 23.11, cross-slope 16.76 degrees
@@ -30,11 +30,11 @@ PASS house 4 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True
 PASS house 5 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
 PASS navigation colliders: terrain/ford=True, bridge=True, houses=True, foot=True
 PASS boundary walls: four enabled perimeter box colliders
-PASS generation budget: 4615.3 ms (includes runtime object construction)
+PASS generation budget: 4843.0 ms (includes runtime object construction)
 PASS MapReady exactly once: 1
-PASS distinct seed hash: ce0f4f0bebb64fac
+PASS distinct seed hash: 5e0a917caec47c19
 GROUND PREVIEW SKIPPED: no graphics device (-nographics); top-down PNGs are generated from layout data.
-DETERMINISM 1: ce0f4f0bebb64fac / ce0f4f0bebb64fac PASS
+DETERMINISM 1: 5e0a917caec47c19 / 5e0a917caec47c19 PASS
 Restart the editor and rerun Validate; then use the inspector's play-mode baseline check. A same-process check cannot prove restart stability.
 
 OVERALL PASS

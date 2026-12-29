@@ -742,7 +742,7 @@ namespace DeliveryGame.World
             // Only live dressing belongs here. Layout colliders are siblings and templates are inactive.
             foreach (var collider in Renderer.GetComponentsInChildren<Collider>())
             {
-                if (collider.transform == Renderer.transform && collider is CapsuleCollider) continue;
+                if (collider is CapsuleCollider && (collider.transform == Renderer.transform || collider.name == "Bamboo")) continue;
                 if (collider.name == "Stone" && collider is BoxCollider) stoneBoxes++;
                 else if (collider.name=="Log" && collider is BoxCollider) logBoxes++;
                 else unexpected++;
@@ -751,6 +751,7 @@ namespace DeliveryGame.World
             result.Check("no plant colliders",unexpected == 0,$"unexpected dressing colliders={unexpected}");
             ValidateCarpet(result);
             ValidateLianas(result);
+            ValidateBamboo(result);
             result.Check("five ground layers",data.Terrain.terrainData.alphamapLayers == 5,data.Terrain.terrainData.alphamapLayers.ToString());
             int capsules = Renderer.GetComponents<CapsuleCollider>().Length;
             result.Check("trunk colliders",capsules == trees.Count,$"capsules={capsules}");

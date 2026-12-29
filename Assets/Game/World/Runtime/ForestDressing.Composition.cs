@@ -30,6 +30,7 @@ namespace DeliveryGame.World
             Undercover();
             Carpet();
             Lianas();
+            Bamboo();
         }
 
         private static float Size(LayoutRandom rng, int id)

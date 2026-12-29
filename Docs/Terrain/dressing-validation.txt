@@ -1,12 +1,12 @@
 Rainforest dressing, seed 1
-First generation 4845.1 ms
+First generation 4890.5 ms
 PASS seed: 1
 PASS houses: 6
 PASS track length: 615.46 m
 PASS track width: 2.50 m
 PASS track grade / cross-slope / sample bump: 10.50 / 1.42 degrees, 0.13 m second difference (2 m samples)
 PASS house distances / quadrants: min spacing 96.39 m; quadrants 3
-PASS labels: Casa Azul, Casa Negra, Casa Roja, Casa Naranja, Casa Blanca, Casa Verde
+PASS labels: Blue House, Black House, Red House, Orange House, White House, Green House
 PASS track setbacks and dead-end direction: approaches=0, minimum 25 m beyond footprint, terminal cone 15 degrees
 PASS door yaw independent stream: matches seeded yaw stream 62
 PASS foot routes: 6/6 routes; grade 23.11, cross-slope 16.76 degrees
@@ -27,8 +27,8 @@ PASS house 4 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True
 PASS house 5 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
 PASS navigation colliders: terrain/ford=True, bridge=True, houses=True, foot=True
 PASS boundary walls: four enabled perimeter box colliders
-PASS generation budget: 4304.3 ms (includes runtime object construction)
-PASS repeat layout and dressing: ce0f4f0bebb64fac/B94FC260EDA1E2C1 and ce0f4f0bebb64fac/B94FC260EDA1E2C1
+PASS generation budget: 4628.6 ms (includes runtime object construction)
+PASS repeat layout and dressing: 5e0a917caec47c19/B03B1FD6E7A5FB83 and 5e0a917caec47c19/B03B1FD6E7A5FB83
 PASS forest across 64 tiles and four boundary bands: minimum trees=11, west=91, east=93, south=115, north=107
 PASS mean nearest trunk distance: overall=8.26 m, dark=7.68 m
 PASS dressed forest foot access: 6/6 drop-offs, 0.39 m courier radius
@@ -77,7 +77,7 @@ PASS house walls and delivery pockets: intersections=0
 PASS dark zones: estimated overhead cover: area=37.8 %, dark=64.0 %, ordinary=32.2 %
 PASS clearing sightlines at 1.02 m: visible=0/120
 PASS no plant colliders: unexpected dressing colliders=0
-PASS ground carpet instances: 632810, spacing=0.48 m, 95.0M triangles before culling, visible to 68 m, built in 558 ms
+PASS ground carpet instances: 632810, spacing=0.48 m, 95.0M triangles before culling, visible to 68 m, built in 580 ms
 PASS ground carpet coverage: 100.00 % of land sample points, bare=3/142901
 PASS ground carpet heights: 0.30-0.65 m=628374, out of range=0, tall in clearing=0, tall in doorways=0
 PASS ground carpet exclusions: river=0, bridge=0, house walls=0
@@ -87,6 +87,7 @@ PASS ground carpet colliders: 0
 PASS lianas between trees: 946 lianas join 764/1242 trees, 18 across the river, 561 loose ends, 36.9M triangles before culling, LianaPiece_A
 PASS lianas held at both ends: loose ends=0
 PASS lianas above heads, trails and boats: too low=0, least spare height=0.10 m, lowest over water=3.56 m
+PASS bamboo groves: 16 groves, 256 canes, blocking a way=0, nearest trunk=6.8 m
 PASS five ground layers: 5
 PASS trunk colliders: capsules=1242
 PASS fog: density=0.019
@@ -114,6 +115,7 @@ Docs/Terrain/dressing-eye-treehouse-seed1.png at (58.02, 13.22, 58.35)
 Docs/Terrain/dressing-eye-river-seed1.png at (107.71, 10.22, 193.06)
 Docs/Terrain/dressing-eye-lianas-seed1.png at (100.68, 16.23, 50.91)
 Docs/Terrain/dressing-eye-lianas-river-seed1.png at (292.92, 8.99, 214.24)
+Docs/Terrain/dressing-eye-bamboo-seed1.png at (162.24, 13.69, 109.14)
 Docs/Terrain/dressing-time-day-river-seed1.png at (390.25, 8.89, 194.43)
 Docs/Terrain/dressing-time-day-house-seed1.png at (128.58, 10.04, 337.10)
 Docs/Terrain/dressing-time-day-forest-seed1.png at (170.91, 13.47, 113.68)

@@ -8,7 +8,7 @@ namespace DeliveryGame.Gameplay
 {
     // Seated players are positioned before packages follow their hands in LateUpdate.
     [DefaultExecutionOrder(-10), RequireComponent(typeof(CharacterController))]
-    public sealed class FirstPersonPlayer : NetworkBehaviour
+    public sealed partial class FirstPersonPlayer : NetworkBehaviour
     {
         [SerializeField] private Camera playerCamera;
         [SerializeField] private AudioListener playerListener;
@@ -50,6 +50,16 @@ namespace DeliveryGame.Gameplay
             public Vector3 Exit;
         }
         private readonly NetworkVariable<SeatState> seat = new NetworkVariable<SeatState>();
+        // Written by the host. A grabbed player hangs from the monster named by By.
+        public enum LifeStage { Alive, Grabbed, Dead }
+        public struct LifeState : INetworkSerializeByMemcpy
+        {
+            public LifeStage Stage;
+            public ulong By;
+        }
+        private readonly NetworkVariable<LifeState> life = new NetworkVariable<LifeState>();
+        public LifeStage Life => life.Value.Stage;
+        public bool IsAlive => Life == LifeStage.Alive;
         private readonly NetworkVariable<Vector2> steering = new NetworkVariable<Vector2>(default,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private static readonly HashSet<FirstPersonPlayer> active = new HashSet<FirstPersonPlayer>();
@@ -77,14 +87,27 @@ namespace DeliveryGame.Gameplay
         public bool MenuOpen { get; private set; }
         public Camera PlayerCamera => playerCamera;
         public float StandingEye => standingEye;
-        public bool IsReadyForInteraction => IsSpawned && runs != null && runs.CurrentLayout != null && appliedRun == runs.RunNumber;
+        public bool IsReadyForInteraction => IsSpawned && runs != null && runs.CurrentLayout != null && appliedRun == runs.RunNumber && IsAlive;
         [SerializeField, Min(0)] private float carriedWeightSlowdown = 0.08f;
 
         internal void Place(int number, Vector3 position, Quaternion rotation)
         {
+            Revive();
             if (IsServer && placement.Value.Run != number)
                 placement.Value = new Placement { Run = number, Position = position, Rotation = rotation };
         }
+
+        internal void Grab(NetworkObject by)
+        {
+            if (!IsServer || !IsAlive) return;
+            StandUp(transform.position);
+            var hands = GetComponent<PlayerInteraction>();
+            var item = hands != null ? hands.HeldPackage : null;
+            if (item != null) item.Release(transform.position + Vector3.up * 0.6f, transform.forward, 0, 0, OwnerClientId, false);
+            life.Value = new LifeState { Stage = LifeStage.Grabbed, By = by.NetworkObjectId };
+        }
+        internal void Kill() { if (IsServer) life.Value = new LifeState { Stage = LifeStage.Dead }; }
+        internal void Revive() { if (IsServer && !IsAlive) life.Value = default; }
 
         internal void SitDown(RiverBoat boat, int index)
         {
@@ -109,6 +132,7 @@ namespace DeliveryGame.Gameplay
                 controller.enabled = false;
                 return false;
             }
+            if (!IsAlive) { controller.enabled = false; return false; }
             if (appliedRun != runs.RunNumber)
             {
                 var target = placement.Value;
@@ -186,6 +210,7 @@ namespace DeliveryGame.Gameplay
             }
             bool low = crouched.Value || IsSeated;
             float height = low ? crouchingHeight : standingHeight;
+            if (visual.gameObject.activeSelf == (Life == LifeStage.Dead)) visual.gameObject.SetActive(Life != LifeStage.Dead);
             visual.localScale = new Vector3(1, height / standingHeight, 1);
             playerCamera.transform.localPosition = new Vector3(0, IsSeated ? SeatedEye : crouched.Value ? crouchingEye : standingEye, 0);
         }
@@ -209,6 +234,8 @@ namespace DeliveryGame.Gameplay
         // Every copy of the game keeps seated players exactly on their seat, however late their own position arrives.
         private void LateUpdate()
         {
+            if (!IsSpawned) return;
+            if (!IsAlive) { Taken(); return; }
             var boat = Boat;
             if (boat == null) return;
             var pose = boat.SeatPose(seat.Value.Index);
@@ -225,6 +252,7 @@ namespace DeliveryGame.Gameplay
                 exit = null;
                 controller.enabled = true;
             }
+            if (!controller.enabled) controller.enabled = true;
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (!MenuOpen)
             {

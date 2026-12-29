@@ -97,7 +97,9 @@ namespace DeliveryGame.Testing
                 $"average brightness of 255: no light {dark:F1}, lantern {seen[0]:F1}, flashlights {seen[1]:F1}, {seen[2]:F1}, {seen[3]:F1}; on the boat {boatDark:F1}");
             yield return LookAt(() => OtherLight.transform.position + Vector3.up * .7f); yield return new WaitForSeconds(.5f); yield return PlayerShot("close-up");
             Check("the beam eases off on a player up close", MyLight.Bulb.intensity < 50, MyLight.Bulb.intensity);
-            yield return LookAt(() => HousePoint(6)); yield return new WaitForSeconds(.6f); float far = MyLight.Bulb.intensity;
+            // Any direction with nothing close by.
+            var eye = Me.PlayerCamera.transform.position; var clearWay = Enumerable.Range(0, 48).Select(k => Quaternion.Euler(-20 - k / 24 * 25, k * 15, 0) * Vector3.forward).FirstOrDefault(w => !Physics.SphereCast(eye, .6f, w, out _, 12, ~0, QueryTriggerInteraction.Ignore));
+            yield return LookAt(() => eye + clearWay * 12); yield return new WaitForSeconds(.6f); float far = MyLight.Bulb.intensity;
             yield return LookAt(() => Me.transform.position + Me.transform.forward * 1.5f); yield return new WaitForSeconds(.6f);
             Check("and on the ground at your feet, not in the distance", MyLight.Bulb.intensity < 50 && far > 100, $"{MyLight.Bulb.intensity:F0} against {far:F0}");
             yield return LookAt(() => HousePoint(1.2f));

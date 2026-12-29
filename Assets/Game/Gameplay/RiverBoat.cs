@@ -105,6 +105,9 @@ namespace DeliveryGame.Gameplay
                     var p = position + heading * local;
                     float score = Vector3.Distance(p, seat) + out_ * 2;
                     if (score >= best || Taken(p) || !DryGround(p, out var ground)) continue;
+                    // The bank rather than the shallows on the river side, where the boat would be in the way.
+                    if (runs?.CurrentLayout != null && runs.CurrentLayout.WaterAt(ground, out float level)) score += Mathf.Max(0, level - ground.y) * 15;
+                    if (score >= best) continue;
                     best = score; spot = ground + Vector3.up * 0.05f;
                 }
             }

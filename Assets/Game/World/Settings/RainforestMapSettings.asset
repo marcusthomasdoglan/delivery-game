@@ -80,14 +80,14 @@ MonoBehaviour:
   SampleSpacing: 2
   AttemptLimit: 50
   HouseLabels:
-  - Casa Roja
-  - Casa Verde
-  - Casa Azul
-  - Casa Amarilla
-  - Casa Blanca
-  - Casa Negra
-  - Casa Naranja
-  - Casa Morada
+  - Red House
+  - Green House
+  - Blue House
+  - Yellow House
+  - White House
+  - Black House
+  - Orange House
+  - Purple House
   HobbitHousePrefabs:
   - {fileID: 9125052161243939942, guid: d2ec53927a99a4f438d24c497091cc77, type: 3}
   - {fileID: 8136130094586692786, guid: 52fcd03ba1e1ed74a875f9f9076aad96, type: 3}

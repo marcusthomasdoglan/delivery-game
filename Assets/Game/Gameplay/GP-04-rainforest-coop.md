@@ -23,4 +23,4 @@ Build with `DeliveryGame.Testing.EditorTools.PlaytestBuild.SetupAndBuild`, then 
 
 - Play over the internet and on slower PCs has not been tested.
 - The game freezes for 3 to 4 seconds while a map generates; there is no loading screen.
-- Entering by land (the truck), monsters and the courier model are not in the game yet.
+- Entering by land (the truck) and the courier model are not in the game yet.

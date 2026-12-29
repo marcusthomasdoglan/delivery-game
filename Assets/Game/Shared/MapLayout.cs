@@ -12,6 +12,9 @@ namespace DeliveryGame.Shared
         public Pose VehicleSpawn;
         public List<DeliveryPoint> DeliveryPoints = new List<DeliveryPoint>();
         public List<Pose> MonsterSpawns = new List<Pose>();
+        // Groves where the bamboo stalker can pass for bamboo, and leafy tops that hide players from it (radius in w).
+        public List<Pose> AmbushSpots = new List<Pose>();
+        public List<Vector4> LowCrowns = new List<Vector4>();
         // Optional water. When ArrivesByRiver is set, BoatSpawn is on the water, facing into the map.
         public List<Waterway> Rivers = new List<Waterway>();
         public bool ArrivesByRiver;

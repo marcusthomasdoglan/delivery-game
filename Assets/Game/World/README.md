@@ -1,6 +1,6 @@
 # World 01d rainforest
 
-Use seed 1. Generator version 4 (the snaking river) changes the layout hash. The 400 x 400 m terrain uses a 513 by 513 height grid, a 25 m boundary ridge, an 18 m start clearing, six houses and twelve monster candidates. The 480 to 720 m trail target includes two branches. Tracks are 2.5 m wide. Sites reserve at least 25 m between house footprints and trail influence and exclude the forward 15-degree cone of each dead end. There are no house approaches. Foot routes are calculated after relief from the clearing and never painted, cleared or smoothed into terrain. Crossing lanes retain their 6 m geometry and the previous 4 m bridge modules. The legacy VehicleSpawn and VanRoutes names remain for compatibility. Route checks now measure walking access.
+Use seed 1. Generator version 6 (walkable riverbanks, English house names) changes the layout hash. The 400 x 400 m terrain uses a 513 by 513 height grid, a 25 m boundary ridge, an 18 m start clearing, six houses and twelve monster candidates. The 480 to 720 m trail target includes two branches. Tracks are 2.5 m wide. Sites reserve at least 25 m between house footprints and trail influence and exclude the forward 15-degree cone of each dead end. There are no house approaches. Foot routes are calculated after relief from the clearing and never painted, cleared or smoothed into terrain. Crossing lanes retain their 6 m geometry and the previous 4 m bridge modules. The legacy VehicleSpawn and VanRoutes names remain for compatibility. Route checks now measure walking access.
 
 ## House setup and terrain
 
@@ -67,12 +67,16 @@ Run separate Unity sessions with the project closed elsewhere. Use the prefix De
 
 1. Generate rebuilds the standalone Scenes/RainforestGeneratorTest.unity and supplies missing 01a assets. Skip this step if the test scene already exists.
 2. GenerateDressing creates missing placeholder assets and wires the shared settings into the test scene. Enter Play for WASD, Q/E, right mouse look and Shift acceleration.
-3. Validate runs seed 1 layout checks and writes Docs/Terrain/validation.txt, seed-1.png, seed-1-start.png and a versioned determinism-baseline-v5.txt after success. Rerun in a fresh process for a persisted comparison.
+3. Validate runs seed 1 layout checks and writes Docs/Terrain/validation.txt, seed-1.png, seed-1-start.png and a versioned determinism-baseline-v6.txt after success. Rerun in a fresh process for a persisted comparison.
 4. ValidateDressing generates twice and writes Docs/Terrain/dressing-validation.txt with hashes, generation times, counts and clearance checks. Use a graphics device for the nine 1920 x 1080 renders. With -nographics the report records the skip. The editor menu is Delivery Game > World > Validate rainforest dressing.
 
 Images in Docs/Terrain use dressing-topdown-seed1.png, dressing-aerial-seed1.png and dressing-eye-{clearing,trail,darkzone,house,hobbit,treehouse,river}-seed1.png. Eye height is 1.02 m. Hobbit and treehouse cameras look from 14 and 12 m away. The trail view looks toward house 0 from 20 m in the forest. Each chooses a front angle within 30 degrees without changing vegetation. Only the top-down PNG gets a shadow lift.
 
 Validation checks tree presence in every 50 m square and all four boundary bands, plus mean horizontal nearest-neighbor spacing across the map and in dark zones. The collider audit scans the active ForestDressing subtree for trunk capsules and large stone and log boxes. Layout objects are siblings and inactive fallback templates are excluded.
+
+## Bamboo
+
+`ForestDressing.Bamboo.cs` plants up to 16 groves (at least 8) near trails and routes, at least 34 m apart, from cane meshes made in `Shared/BambooKit.cs`. Their middles are kept free and are listed in `MapLayout.AmbushSpots`, where the bamboo stalker stands (see `Gameplay/GP-08-bamboo-stalker.md`). `MapLayout.LowCrowns` lists the palm and understory crowns that hide a player from it. Groves are not part of the layout hash.
 
 ## Limits
 

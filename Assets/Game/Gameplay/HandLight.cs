@@ -104,7 +104,7 @@ namespace DeliveryGame.Gameplay
         private void LateUpdate()
         {
             if (!IsSpawned) return;
-            var prefab = lit.Value && levels.Length > 0 ? levels[Mathf.Min(level.Value, levels.Length - 1)] : null;
+            var prefab = lit.Value && player.Life != FirstPersonPlayer.LifeStage.Dead && levels.Length > 0 ? levels[Mathf.Min(level.Value, levels.Length - 1)] : null;
             if (prefab != shownPrefab) Show(prefab);
             if (shown == null) return;
 
