@@ -19,15 +19,17 @@ namespace DeliveryGame.Gameplay.Editor
         };
 
         // Maps that passed every rainforest check: walking access to all six houses and a clear river for the boat.
-        // About one in five random seeds fails one. Recheck with Run-Playtest.ps1 -Mode seeds when
+        // About two in five random seeds fail one, mostly on a steep riverbank. Recheck with Run-Playtest.ps1 -Mode pool when
         // RainforestMapGenerator.GeneratorVersion changes.
         private static readonly int[] CheckedSeeds = {
-            -2140597857, -2051785784, -1976849031, -1974802113, -1916689550, -1888522853, -1595001473,
-            -1566121383, -1362890775, -1322505663, -1299396619, -1235649088, -977708542, -802404501,
-            -682103688, -644817371, -595741203, -530398600, -250021670, -247947435, -177266724, -134974263,
-            -64810757, -7, 1, 2, 3, 4, 5, 777, 63128410, 158909951, 324705695, 432766454, 443323637, 617585476,
-            748932516, 903334243, 1287180266, 1404920645, 1598682846, 1643210622, 1668499651, 1961716607,
-            2025793035, 2114612723
+            -2140597857, -2051785784, -2027522854, -2014793139, -1993798178, -1974802113, -1948446009,
+            -1916689550, -1888522853, -1707984037, -1656906490, -1629260261, -1566121383, -1362890775,
+            -1322505663, -1299396619, -1116398129, -1012136036, -956385366, -876771548, -802404501,
+            -766055955, -682103688, -595741203, -530398600, -250021670, -247947435, -192304911, -177266724,
+            -134974263, -64810757, -7, 1, 2, 4, 63128410, 158909951, 324705695, 348343114, 398066425,
+            432766454, 471209683, 639039360, 748932516, 882796150, 903334243, 1021719828, 1101800178,
+            1287180266, 1404920645, 1499141987, 1569217627, 1598682846, 1660702855, 1668499651, 1754241826,
+            1806401511, 1961716607, 2007324078, 2012723816, 2114612723
         };
 
         [MenuItem("Delivery Game/Set up rainforest co-op scene")]
@@ -63,6 +65,7 @@ namespace DeliveryGame.Gameplay.Editor
             var runs = GameplaySceneObjects.First<RunSession>();
             GameplayTestSetup.Assign(runs, "mapGenerator", generator);
             if (runs.GetComponent<DayNightClock>() == null) runs.gameObject.AddComponent<DayNightClock>();
+            if (runs.GetComponent<CrewWallet>() == null) runs.gameObject.AddComponent<CrewWallet>();
             var session = new SerializedObject(runs);
             var pool = session.FindProperty("seedPool");
             pool.arraySize = CheckedSeeds.Length;

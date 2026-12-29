@@ -27,7 +27,7 @@ namespace DeliveryGame.Gameplay
             if (!player.IsServer || player.HeldPackage == null) return;
             var item = player.HeldPackage;
             if (item.TargetId != TargetId) { player.Refuse(item, "hud.feedback.wrong_house", "Wrong house"); return; }
-            if (item.Deliver(player.OwnerClientId, removeDelivered)) player.DeliveredFeedback();
+            if (item.Deliver(player.OwnerClientId, removeDelivered)) player.DeliveredFeedback(item.Definition.Value);
         }
         private void FixedUpdate()
         {
@@ -49,7 +49,7 @@ namespace DeliveryGame.Gameplay
                     player = client.PlayerObject.GetComponent<PlayerInteraction>();
                 if (item.TargetId == TargetId)
                 {
-                    if (item.Deliver(actor, removeDelivered) && player != null) player.DeliveredFeedback();
+                    if (item.Deliver(actor, removeDelivered) && player != null) player.DeliveredFeedback(item.Definition.Value);
                     resting.Remove(item);
                 }
                 else if (refused.Add(item))

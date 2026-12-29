@@ -87,6 +87,7 @@ namespace DeliveryGame.World
             }
             result.Check("rivers", main == 1 && riverWidths, string.Join("; ", riverText));
             CheckBoatWay(result, p, layout);
+            CheckBanks(result, p);
             int bridges = 0, fords = 0; bool crossingValid = true; float fordDepth = 0;
             foreach (var c in d.Crossings)
             {
@@ -173,6 +174,29 @@ namespace DeliveryGame.World
                     if (c.Type == CrossingType.Bridge && LayoutGeometry.Distance(samples[i], c.Center) < c.Width) headroom = Mathf.Min(headroom, c.Center.y - .3f - level);
             }
             result.Check("boat way", layout.ArrivesByRiver && shallowest >= .7f && headroom >= 2, $"shallowest {F(shallowest)} m, bridge headroom {F(headroom)} m, arrival {F(p.Edge(layout.BoatSpawn.position))} m from the edge");
+        }
+        // Players get in and out of the boat anywhere, so every bank must be easy to walk up. The gorges at the map edge don't count.
+        private static void CheckBanks(RainforestValidationResult result, LayoutPlan p)
+        {
+            var river = p.Rivers[0]; float steepest = 0, lowest = float.MaxValue, half = river.Centerline.Width / 2; Vector3 worst = default; int count = 0;
+            var line = LayoutGeometry.Resample(river.Centerline.Points, 2);
+            for (int i = 1; i < line.Count; i++)
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var out_ = Vector3.Cross(Vector3.up, (line[i] - line[i - 1]).normalized) * side;
+                for (float t = 0; t < 14; t += .5f)
+                {
+                    var a = line[i] + out_ * (half + t); var b = a + out_;
+                    if (p.Edge(a) < p.Settings.BoundaryBand + 17 || LayoutGeometry.Distance(a, river.Centerline, out _) < half + t - .3f) break;
+                    bool other = p.Rivers.Count > 1 && LayoutGeometry.Distance(a, p.Rivers[1].Centerline, out _) < p.Rivers[1].Centerline.Width / 2 + 2;
+                    foreach (var c in p.Crossings) other |= LayoutGeometry.Distance(a, c.Center) < c.Length / 2 + 8;
+                    if (other) continue;
+                    float angle = Mathf.Atan(Mathf.Abs(p.Height(b) - p.Height(a))) * Mathf.Rad2Deg; count++;
+                    if (angle > steepest) { steepest = angle; worst = a; }
+                    if (t >= 1) lowest = Mathf.Min(lowest, p.Height(a) - river.WaterLevel);
+                }
+            }
+            result.Check("walkable riverbanks", steepest <= 32 && lowest >= 0, $"steepest {F(steepest)} degrees at {F(worst.x)}, {F(worst.z)}, lowest {F(lowest)} m above the water, {count} places");
         }
         private static void Measure(LayoutPlan p, LayoutPolyline line, out float grade, out float cross, out float bump)
         {

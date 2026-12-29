@@ -101,7 +101,8 @@ namespace DeliveryGame.Gameplay
             if (player != null && !player.MenuOpen)
             {
                 GUI.Label(new Rect(16, 16, 360, 30), $"Stamina: {player.StaminaFraction:P0}    Esc: session menu");
-                GUI.Label(new Rect(16, 36, 360, 30), "Q: light");
+                var wallet = CrewWallet.Find(manager);
+                GUI.Label(new Rect(16, 36, 360, 30), wallet != null ? $"Crew money: ${wallet.Money}    Q: light" : "Q: light");
                 GUI.Label(new Rect(Screen.width / 2f - 4, Screen.height / 2f - 12, 20, 24), "+");
                 return;
             }
@@ -118,7 +119,7 @@ namespace DeliveryGame.Gameplay
             var clock = runs != null ? runs.GetComponent<DayNightClock>() : null;
             if (clock != null && manager.IsHost && GUILayout.Button($"It is {clock.Phase.ToString().ToLower()}. Skip ahead")) clock.SkipAhead();
             var torch = player != null ? player.GetComponent<HandLight>() : null;
-            if (torch != null && manager.IsHost && GUILayout.Button($"Lights: level {torch.Level + 1} of {torch.LevelCount}. Change"))
+            if (torch != null && manager.IsHost && GUILayout.Button($"Test: lights level {torch.Level + 1} of {torch.LevelCount}. Change"))
             {
                 int next = (torch.Level + 1) % Mathf.Max(1, torch.LevelCount);
                 foreach (var other in FirstPersonPlayer.Active)
@@ -134,7 +135,7 @@ namespace DeliveryGame.Gameplay
             GUI.enabled = true;
             if (player != null && GUILayout.Button("Resume")) player.SetMenu(false);
             if (manager.IsServer) GUILayout.Label($"Players: {manager.ConnectedClientsIds.Count}/{Capacity}");
-            GUILayout.Label("WASD: move | Mouse: look | Space: jump\nShift: sprint | Ctrl: crouch | Esc: menu\nE: pick up, load, deliver | G: put down | F: boat in / out\nQ: light on / off");
+            GUILayout.Label("WASD: move | Mouse: look | Space: jump\nShift: sprint | Ctrl: crouch | Esc: menu\nE: pick up, load, deliver | G: put down | F: boat in / out\nQ: light on / off | B: buy a better light at the boat");
             GUILayout.EndArea();
         }
 

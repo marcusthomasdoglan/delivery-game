@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using DeliveryGame.Gameplay;
 using DeliveryGame.World;
@@ -73,6 +74,7 @@ namespace DeliveryGame.Testing
             StartCoroutine(Trace("other player as seen by host", () => Net.ConnectedClientsList.Where(c => c.ClientId != Net.LocalClientId && c.PlayerObject != null).Select(c => c.PlayerObject.transform.position).FirstOrDefault()));
             yield return Await("f_delivered", 200);
             Check("delivery in the rainforest counted once", delivered == 1, delivered);
+            Check("the delivery paid the crew", CrewWallet.Find(Net) != null && CrewWallet.Find(Net).Money == 25 * delivered && delivered > 0, CrewWallet.Find(Net)?.Money);
             string before = LayoutText();
             runs.StartNewRun();
             yield return Until(() => Playing && LayoutText() != before && Items.Count == 3, 40);
@@ -149,6 +151,7 @@ namespace DeliveryGame.Testing
             Check("client follows to the new rainforest", ok, $"seed {runs.CurrentLayout?.Seed}");
             yield return new WaitForSeconds(1);
             if (ok) CheckSpawn("client after New Run");
+            Check("money is shared and kept for the next run", CrewWallet.Find(Net) != null && CrewWallet.Find(Net).Money == 25, CrewWallet.Find(Net)?.Money);
             Signal("f_client_done");
         }
 
@@ -219,7 +222,9 @@ namespace DeliveryGame.Testing
             yield return Open(1);
             yield return Until(() => Forests != null && Forests.CurrentLayout != null, 60);
             var generator = Forests; var random = new System.Random(role[role.Length - 1] * 7919);
-            var picked = new[] { 1, 2, 3, 4, 5, -7, 777 }; bool chosen = role == "seeds7";
+            var picked = new[] { 1, 2, 4, -7, -1322505663, -1299396619, -1362890775 }; bool chosen = role == "seeds7";
+            // Run-Playtest.ps1 -Mode pool hands out its own list.
+            string list = Arg("-ptseeds"); if (list != null) { picked = list.Split(',').Select(x => int.Parse(x, CultureInfo.InvariantCulture)).ToArray(); chosen = true; }
             int good = 0, broken = 0, total = chosen ? picked.Length : 8; double slowest = 0;
             for (int i = 0; i < total; i++)
             {

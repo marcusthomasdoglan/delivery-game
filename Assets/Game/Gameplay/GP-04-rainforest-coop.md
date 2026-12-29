@@ -5,9 +5,10 @@ copy of the game joins with the host's IP address (UDP 7777). `GameplayTest` sta
 the flat test course.
 
 - **Delivery Game > Set up rainforest co-op scene** builds or refreshes the scene.
-- `RunSession.seedPool` holds 46 maps that passed every rainforest check. About one in
-  five random seeds fails one (steep steps, thin tree cover, or houses that cannot be reached on
-  foot), so New Run does not use arbitrary seeds.
+- `RunSession.seedPool` holds 61 maps that passed every rainforest check. About two in
+  five random seeds fail one (a steep riverbank, steep steps, thin tree cover, or houses that cannot be reached on
+  foot), so New Run does not use arbitrary seeds. After a terrain change, check maps with
+  `-Mode pool -Seeds 1,2,3` and put the GOOD ones in `RainforestCoopSetup.CheckedSeeds`.
 - `PackageSpawner.followPlayerSpawn` places packages in front of the start point.
 - The forest draws for `Camera.main`, so player cameras are tagged MainCamera.
 - The host checks reach against the newest received player position, because the
@@ -16,7 +17,7 @@ the flat test course.
 ## Automated playtest
 
 Build with `DeliveryGame.Testing.EditorTools.PlaytestBuild.SetupAndBuild`, then run
-`Tools/Run-Playtest.ps1 -Mode coop | forestcoop | boat | beach | forest | seeds | colors`.
+`Tools/Run-Playtest.ps1 -Mode coop | forestcoop | boat | beach | forest | seeds | colors | daynight | lights | pool`.
 
 ## Still open
 

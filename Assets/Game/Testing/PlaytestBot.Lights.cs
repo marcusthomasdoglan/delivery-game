@@ -63,11 +63,23 @@ namespace DeliveryGame.Testing
             yield return Tap(Key.Q); yield return null;
             Check("the same key puts it away", Dark(MyLight));
 
+            var wallet = CrewWallet.Find(Net);
+            Check("the boat offers the next light and the crew starts poor", wallet != null && wallet.Money == 0 && MyLight.Offer.Contains("Old flashlight: $40"), MyLight.Offer);
+            yield return Tap(Key.B); yield return new WaitForSeconds(.3f);
+            Check("nothing is sold without money", MyLight.Level == 0 && wallet.Money == 0, wallet.Money);
+            wallet.Add(130); yield return null; yield return null;
+            Check("the offer changes once there is enough", MyLight.Offer == "B: buy Old flashlight for $40", MyLight.Offer);
+            yield return Tap(Key.B); yield return new WaitForSeconds(.3f);
+            Check("B buys one level and takes the money", MyLight.Level == 1 && wallet.Money == 90, $"level {MyLight.Level}, ${wallet.Money} left");
+            Signal("l_buy"); yield return Await("l_bought", 20);
+            Check("another player buys from the same money", OtherLight.Level == 1 && MyLight.Level == 1 && wallet.Money == 50, $"${wallet.Money} left");
+            MyLight.SetLevel(0); OtherLight.SetLevel(0); wallet.Add(500);
             Signal("l_walk"); yield return Await("l_out", 30);
             foreach (var p in FirstPersonPlayer.Active.ToArray()) if (p.IsSeated) p.GetType().GetMethod("StandUp", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(p, new object[] { p.transform.position });
             yield return new WaitForSeconds(.5f);
             bool open = FindOpenSpot(out var mine, out var beside); Check("found open ground by a house", open, V(mine)); if (!open) yield break;
-            yield return PutAt(mine); Signal("l_stand", V(beside)); yield return Await("l_stood", 20);
+            yield return PutAt(mine); Check("no shopping away from the boat", MyLight.Offer == "", MyLight.Offer); yield return Tap(Key.B); yield return new WaitForSeconds(.3f); Check("B does nothing there", MyLight.Level == 0 && wallet.Money == 550, wallet.Money);
+            Signal("l_stand", V(beside)); yield return Await("l_stood", 20);
             yield return LookAt(() => HousePoint(1.2f));
             yield return PlayerShot("walk-dark"); float dark = brightness;
             yield return Speed("night, no light", Me.PlayerCamera); Me.PlayerCamera.enabled = true;
@@ -111,6 +123,9 @@ namespace DeliveryGame.Testing
             yield return OpenCoop(); yield return Await("l_up", 40); Begin(false);
             yield return Until(() => Playing && OtherLight != null, 40); Check("client joins", ok, Status); if (!ok) yield break;
             yield return new WaitForSeconds(.5f); Signal("l_joined");
+            yield return Await("l_buy", 60); yield return new WaitForSeconds(.3f);
+            Check("client sees the crew's money", CrewWallet.Find(Net).Money == 90, CrewWallet.Find(Net).Money);
+            yield return Tap(Key.B); yield return Until(() => MyLight.Level == 1, 3); Check("client buys a light", ok, MyLight.Level); Signal("l_bought");
             yield return Await("l_walk", 60); Signal("l_out"); yield return Await("l_stand", 30);
             yield return PutAt(V(Received("l_stand"))); Signal("l_stood");
             yield return Await("l_best", 90); yield return new WaitForSeconds(.4f);

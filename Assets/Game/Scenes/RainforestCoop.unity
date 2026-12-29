@@ -495,6 +495,7 @@ GameObject:
   - component: {fileID: 1842200003}
   - component: {fileID: 1842200004}
   - component: {fileID: 1842200005}
+  - component: {fileID: 1842200006}
   m_Layer: 0
   m_Name: RunSession
   m_TagString: Untagged
@@ -564,7 +565,7 @@ MonoBehaviour:
   mapGenerator: {fileID: 722217912}
   forceSeed: 0
   fixedSeed: 1
-  seedPool: 9f116980c83bb48579ad2b8a3fe94a8a72a3c18d9b6d6f8f7f35eea059e2a6a2e9efc3ae412a2cb1f5c78cb2c07d59b6025ab9c56b472cd078ec57d725de90d9edb57ddc78c262e0daf818f1559f38f1dc1f6ff5c974f4f7fb1023fcf9ffffff0100000002000000030000000400000005000000090300005a43c303ffc578099f9d5a13f67dcb19f5946c1a449bcf24a4cda32c63c9d735eacfb84c4563bd53def6495f7e67f161c34873637f6bed740b26bf78f36d0a7ei
+  seedPool: 9f116980c83bb485da7426874db2e887de0d29893fe94a8ac712dd8b72a3c18d9b6d6f8f5b3b329a069d3d9d1b76e39e59e2a6a2e9efc3ae412a2cb1f5c78cb2cf1d75bd9c07acc3aab7fec62487bdcb6b472cd0ede956d278ec57d7edb57ddc78c262e0daf818f1559f38f1f1a889f4dc1f6ff5c974f4f7fb1023fcf9ffffff0100000002000000040000005a43c303ffc578099f9d5a134a4bc314f902ba17f67dcb19d316161c80f71626a4cda32c76669e3463c9d7351435e63cf222ac41eacfb84c4563bd5363175b595b5c885ddef6495f8750fc62c3487363229b8f68e77fab6b7f6bed74ae55a57768baf777f36d0a7ei
   logLayouts: 1
   readyTimeout: 20
   spawnSpacing: 2
@@ -586,6 +587,19 @@ MonoBehaviour:
   night: 360
   dawn: 60
   messageSeconds: 6
+--- !u!114 &1842200006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1842200001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fbe173d84669a84788ccb807f375ed5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.CrewWallet
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &1900300010
 GameObject:
   m_ObjectHideFlags: 0

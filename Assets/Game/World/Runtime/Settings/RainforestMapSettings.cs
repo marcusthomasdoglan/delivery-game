@@ -38,6 +38,9 @@ namespace DeliveryGame.World
         public Vector2 MainDepth = new Vector2(1, 1.8f), TributaryDepth = new Vector2(.5f, 1);
         public int MaxTributaries = 2;
         public float WaterLevel = 9, BankWidth = 2;
+        [Tooltip("Riverbanks: a nearly flat beach, then a slope up to the hills. Shallows are the sloping part of the riverbed.")]
+        [Min(0)] public float BeachWidth = 3, BeachRise = .55f, Shallows = 3.5f;
+        [Range(10, 28)] public float ValleySlope = 20;
         public float TrackWidth = 2.5f, TrackShoulder = 2, RouteWidth = 2.5f;
         public float MaxGrade = 28, TrackTargetGrade = 8, TrackCrossSlope = 20, RouteCrossSlope = 25;
         public Vector2 TrackLengthRange = new Vector2(480, 720);

@@ -34,12 +34,18 @@ namespace DeliveryGame.World
         {
             var s = p.Settings; int n = s.HeightmapResolution; p.Heights = new float[n, n];
             float cell = s.MapSize.x / (n - 1); var rng = new LayoutRandom(p.Seed, 3); float rise = rng.Range(s.BoundaryRise.x, s.BoundaryRise.y);
+            // Same result as BaseHeight everywhere, without measuring the distance to the river for every sample.
+            var land = new float[n, n];
+            for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) land[z, x] = p.Natural(new Vector3(x * cell, 0, z * cell));
+            foreach (var r in p.Rivers)
+                Stroke(p, r.Centerline, r.Centerline.Width / 2 + LayoutPlan.ValleyReach, (x, z, d, y) =>
+                    land[z, x] = p.Valley(land[z, x], d - r.Centerline.Width / 2, p.Edge(new Vector3(x * cell, 0, z * cell)), r.WaterLevel));
             for (int z = 0; z < n; z++) for (int x = 0; x < n; x++)
             {
                 var point = new Vector3(x * cell, 0, z * cell);
                 // A narrow inner ridge face is deliberately steeper than 35 degrees.
                 float ridge = LayoutGeometry.Smooth((s.BoundaryBand - p.Edge(point)) / 9);
-                p.Heights[z, x] = p.BaseHeight(point) + rise * ridge;
+                p.Heights[z, x] = land[z, x] + rise * ridge;
             }
             foreach (var r in p.Rivers)
                 Stroke(p, r.Centerline, r.Centerline.Width / 2 + s.BankWidth + 5, (x, z, d, y) =>
@@ -48,9 +54,11 @@ namespace DeliveryGame.World
                     // Close the last 4 m of each bed against the perimeter ridge.
                     float close = LayoutGeometry.Smooth(edge / 4);
                     float shore = d - r.Centerline.Width / 2;
-                    float shelf = LayoutGeometry.Smooth((shore + 2) / 2);
+                    // The bed comes up gradually and breaks the surface just inside the water's edge.
+                    float shallows = Mathf.Min(s.Shallows, r.Centerline.Width * .3f);
+                    float shelf = LayoutGeometry.Smooth((shore + shallows) / shallows);
                     float bank = LayoutGeometry.Smooth(shore / (s.BankWidth + 5));
-                    float bed = Mathf.Lerp(r.WaterLevel - Mathf.Lerp(r.Depth, .08f, shelf), p.Heights[z, x], bank);
+                    float bed = Mathf.Lerp(r.WaterLevel - Mathf.Lerp(r.Depth, -.03f, shelf), p.Heights[z, x], bank);
                     // A side stream must not fill in the main channel where they meet.
                     if (!r.Main && LayoutGeometry.Distance(new Vector3(x * cell, 0, z * cell), p.Rivers[0].Centerline, out _) < p.Rivers[0].Centerline.Width / 2 + 1) bed = Mathf.Min(bed, p.Heights[z, x]);
                     p.Heights[z, x] = Mathf.Lerp(p.Heights[z, x], bed, close);
@@ -122,6 +130,13 @@ namespace DeliveryGame.World
             }
             foreach (var line in p.Tracks) Protect(line, 2);
             foreach (var river in p.Rivers) Protect(river.Centerline, s.BankWidth + 5);
+            // Bumps may not dig hollows below the water beside the river.
+            foreach (var river in p.Rivers)
+                Stroke(p, river.Centerline, river.Centerline.Width / 2 + LayoutPlan.ValleyReach, (x, z, d, y) =>
+                {
+                    float shore = d - river.Centerline.Width / 2, room = Mathf.Min(0, river.WaterLevel + .35f - p.Heights[z, x]);
+                    if (relief[z, x] < room) relief[z, x] = Mathf.Lerp(room, relief[z, x], LayoutGeometry.Smooth((shore - 15) / 17));
+                });
             for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) p.Heights[z,x] += relief[z,x];
         }
 

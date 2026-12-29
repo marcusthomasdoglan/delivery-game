@@ -223,7 +223,7 @@ namespace DeliveryGame.Gameplay
             DeliveryEvents.Refuse(item, OwnerClientId, key);
             FeedbackRpc(key, text);
         }
-        internal void DeliveredFeedback() { if (IsServer) FeedbackRpc("hud.feedback.delivered", "Package delivered"); }
+        internal void DeliveredFeedback(int value) { if (IsServer) FeedbackRpc("hud.feedback.delivered", $"Package delivered: +${value}"); }
         [Rpc(SendTo.Owner)]
         private void FeedbackRpc(string key, string text) => LocalFeedback?.Invoke(key, text);
         public override void OnNetworkDespawn()

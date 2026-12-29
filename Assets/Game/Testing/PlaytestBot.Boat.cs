@@ -181,13 +181,13 @@ namespace DeliveryGame.Testing
             yield return OpenCoop();
             var hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             void Set(object on, string field, object value) => on.GetType().GetField(field, hidden).SetValue(on, value);
-            Set(runs, "forceSeed", true); Set(runs, "fixedSeed", new[] { 748932516, 1, 443323637, 2025793035 }[(me - 1) % 4]);
+            Set(runs, "forceSeed", true); Set(runs, "fixedSeed", new[] { 748932516, 1, -2027522854, 639039360, -1322505663, -1299396619, -1362890775, 1806401511 }[(me - 1) % 8]);
             Begin(true);
             yield return Until(() => Playing && Boat != null && Me.IsSeated, 40);
             if (!ok) { Check("started", false, Status); yield break; }
             Application.targetFrameRate = 200; Time.timeScale = 4;
             var random = new System.Random(me); var points = River.Points;
-            int stuck = 0, noExit = 0, landings = 0, tries = 18;
+            int stuck = 0, noExit = 0, trips = 0, slips = 0, stranded = 0, landings = 0, tries = 18;
             for (int t = 0; t < tries; t++)
             {
                 // A third of the tries go to each closed end of the river, where there is least room.
@@ -205,6 +205,24 @@ namespace DeliveryGame.Testing
                 // The bow or a side is at the bank when the hull is this far off the middle.
                 bool landed = t % 3 == 2 && Flat(rest, center) > River.Width / 2 - 3; if (landed) landings++;
                 if (!Boat.CanLeave(Me)) { if (landed) noExit++; Note($"no way out at {V(rest)} heading {heading:F0}, {Flat(rest, center):F1} m from the middle, end or gorge {t % 3 != 2}"); }
+                // Out, up the bank, back and in again, twice, wherever it stopped.
+                if (landed && Boat.CanLeave(Me))
+                    for (int trip = 0; trip < 2 && Me.IsSeated; trip++)
+                    {
+                        trips++;
+                        // The host drops requests that come faster than a person can press keys, and time runs four times faster here.
+                        yield return new WaitForSecondsRealtime(.4f);
+                        yield return GetOut(); yield return new WaitForSeconds(1);
+                        var stood = Me.transform.position;
+                        if (Me.IsSeated || Me.IsSwimming || stood.y < River.Level - .3f) { slips++; Note($"slipped at {V(stood)}, swimming {Me.IsSwimming}, seated {Me.IsSeated}, boat {V(rest)}"); }
+                        River.Distance(stood, out var bankSide, out _); var inland = stood + Vector3.ProjectOnPlane(stood - bankSide, Vector3.up).normalized * 5;
+                        yield return WalkTo(() => inland, 1, 4, false);
+                        float climbed = Me.transform.position.y - stood.y, walked = Flat(stood, Me.transform.position);
+                        yield return WalkTo(() => stood, .8f, 5, false);
+                        yield return Board();
+                        if (!ok) { stranded++; Note($"could not get back in from {V(Me.transform.position)}, boat {V(rest)}, had walked {walked:F1} m and climbed {climbed:F1} m"); break; }
+                    }
+                if (!Me.IsSeated) { Boat.TryBoard(Me); yield return Until(() => Me.IsSeated, 2); }
                 // Leave like a player would: back off, then turn for the middle and go.
                 float best = 0;
                 for (int round = 0; round < 3 && best < 8; round++)
@@ -226,6 +244,7 @@ namespace DeliveryGame.Testing
             Time.timeScale = 1;
             Check("boat always gets away from the bank", stuck == 0, $"{tries - stuck} of {tries}");
             Check("players can get out wherever it lands along the river", noExit == 0, $"{landings - noExit} of {landings} landings, not counting the gorges at both ends");
+            Check("getting out and back in works at every bank", trips > 0 && slips == 0 && stranded == 0, $"{trips} round trips, {slips} slipped into the water, {stranded} could not get back in");
         }
 
         private IEnumerator BoatRider()

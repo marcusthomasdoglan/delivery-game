@@ -3,9 +3,10 @@
 # boat: four players on the river boat, the whole river, getting in and out, New Run.
 # daynight: a whole day in seconds, with a player who joins at dusk.
 # lights: flashlights and lantern at night, seen by two players, with timing.
-# beach: rams the boat into the banks of four maps and checks it always gets away again.
+# pool: full check of the maps given with -Seeds, spread over 12 processes. GOOD lines are safe for RainforestCoopSetup.CheckedSeeds.
+# beach: rams the boat into the banks of eight maps, gets out and back in, and checks it always gets away again.
 # forest: rainforest scene; run it alone so its frame rate is meaningful. seeds: 48 random maps and 7 fixed ones. colors: ground color comparison.
-param([ValidateSet("coop","forest","forestcoop","seeds","colors","boat","beach","daynight","lights")][string]$Mode = "coop", [int]$TimeoutSeconds = 300)
+param([ValidateSet("coop","forest","forestcoop","seeds","colors","boat","beach","daynight","lights","pool")][string]$Mode = "coop", [int]$TimeoutSeconds = 300, [int[]]$Seeds = @())
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $exe = Join-Path $root "Logs\PlaytestBuild\DeliveryPlaytest.exe"
@@ -17,14 +18,22 @@ $roles = @(switch ($Mode) {
     "forestcoop" { "fhost", "fclient" }
     "daynight" { "nhost", "nclient", "nlate" }
     "lights" { "lhost", "lclient" }
+    "pool" { 1..12 | ForEach-Object { "seeds$_" } }
     "boat" { "bhost", "brider1", "brider2", "brider3" }
     "beach" { "beach1", "beach2", "beach3", "beach4", "beach5", "beach6", "beach7", "beach8" }
     "seeds" { "seeds1", "seeds2", "seeds3", "seeds4", "seeds5", "seeds6", "seeds7" }
     default { $Mode }
 })
 $players = foreach ($role in $roles) {
+    $extra = ""
+    if ($Mode -eq "pool") {
+        $first = [int]$role.Substring(5) - 1
+        $mine = for ($i = $first; $i -lt $Seeds.Count; $i += 12) { $Seeds[$i] }
+        if (!$mine) { continue }
+        $extra = " -ptseeds " + ($mine -join ",")
+    }
     $graphics = if ($role -in "host", "forest", "fhost", "fclient", "colors", "bhost", "brider1", "nhost", "lhost") { "" } else { "-nographics" }
-    $p = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden -ArgumentList "-batchmode $graphics -ptrole $role -ptdir `"$out`" -logFile `"$out\$role.log`""
+    $p = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden -ArgumentList "-batchmode $graphics -ptrole $role -ptdir `"$out`" -logFile `"$out\$role.log`"$extra"
     $null = $p.Handle
     [pscustomobject]@{ Role = $role; Process = $p }
 }

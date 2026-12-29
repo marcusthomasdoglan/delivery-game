@@ -13,6 +13,10 @@ namespace DeliveryGame.Gameplay
     {
         [Tooltip("Worst to best. Every player starts with the first. One with a spot light is held like a flashlight, any other hangs like a lantern.")]
         [SerializeField] private GameObject[] levels = new GameObject[0];
+        [SerializeField] private string[] names = { "Oil lantern", "Old flashlight", "Work flashlight", "Expedition flashlight" };
+        [Tooltip("Paid from the crew's shared money, at the boat.")]
+        [SerializeField] private int[] prices = { 0, 40, 80, 160 };
+        [SerializeField, Min(0)] private float shopReach = 5;
         [Header("Where it is held")]
         [Tooltip("In the player's own view, from the camera.")]
         [SerializeField] private Vector3 ownFlashlight = new Vector3(.2f, -.17f, .36f);
@@ -33,7 +37,7 @@ namespace DeliveryGame.Gameplay
         private static readonly RaycastHit[] ahead = new RaycastHit[16];
         private FirstPersonPlayer player;
         private PlayerInteraction hands;
-        private InputAction toggle;
+        private InputAction toggle, buy;
         private GameObject shown, shownPrefab;
         private Light bulb;
         private float strength, pitch, seed, ease;
@@ -51,6 +55,8 @@ namespace DeliveryGame.Gameplay
             if (!IsOwner) return;
             toggle = new InputAction("Light", InputActionType.Button, "<Keyboard>/q");
             toggle.Enable();
+            buy = new InputAction("BuyLight", InputActionType.Button, "<Keyboard>/b");
+            buy.Enable();
         }
 
         // Host only. For upgrades: 0 is the lantern everyone starts with.
@@ -61,8 +67,37 @@ namespace DeliveryGame.Gameplay
 
         private void Update()
         {
-            if (!IsSpawned || !IsOwner || player.MenuOpen || !player.IsReadyForInteraction) return;
+            if (!IsSpawned || !IsOwner) return;
+            Offer = "";
+            if (player.MenuOpen || !player.IsReadyForInteraction) return;
             if (toggle.WasPressedThisFrame()) lit.Value = !lit.Value;
+            if (!CanShop(transform.position, out var wallet)) return;
+            int price = prices[level.Value + 1];
+            Offer = wallet.Money >= price ? $"B: buy {names[level.Value + 1]} for ${price}" : $"{names[level.Value + 1]}: ${price}  (crew has ${wallet.Money})";
+            if (buy.WasPressedThisFrame()) BuyRpc(level.Value + 1);
+        }
+
+        // What the boat has to sell this player right now, or nothing.
+        public string Offer { get; private set; } = "";
+        private bool CanShop(Vector3 from, out CrewWallet wallet)
+        {
+            wallet = null;
+            int next = level.Value + 1;
+            if (next >= levels.Length || next >= prices.Length || next >= names.Length) return false;
+            var boat = RiverBoat.Find(NetworkManager);
+            if (boat == null || !(player.IsSeated || Vector3.Distance(from, boat.transform.position) <= shopReach)) return false;
+            wallet = CrewWallet.Find(NetworkManager);
+            return wallet != null;
+        }
+        [Rpc(SendTo.Server)]
+        private void BuyRpc(int next, RpcParams rpc = default)
+        {
+            // Naming the level keeps a double press from buying two.
+            if (rpc.Receive.SenderClientId != OwnerClientId || next != level.Value + 1 ||
+                !CanShop(GetComponent<OwnerNetworkTransform>().GetSpaceRelativePosition(true), out var wallet)) return;
+            if (!wallet.Spend(prices[next])) { hands.Tell("hud.feedback.no_money", "Not enough money yet"); return; }
+            SetLevel(next);
+            hands.Tell("hud.feedback.light_bought", names[next] + " bought");
         }
 
         // After the player and any boat seat have moved.
@@ -140,7 +175,7 @@ namespace DeliveryGame.Gameplay
 
         public override void OnNetworkDespawn()
         {
-            toggle?.Dispose(); toggle = null;
+            toggle?.Dispose(); buy?.Dispose(); toggle = buy = null; Offer = "";
             Show(null);
             base.OnNetworkDespawn();
         }

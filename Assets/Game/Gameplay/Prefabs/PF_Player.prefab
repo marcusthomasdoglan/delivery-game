@@ -324,6 +324,13 @@ MonoBehaviour:
   - {fileID: 4695160043906563281, guid: a46f2e8a24a086c42a3cf654050074c5, type: 3}
   - {fileID: 5955401032548026765, guid: 3d6e426c54689b346844d023067e931b, type: 3}
   - {fileID: 46202003204227228, guid: e0f19336de24fda4b8712168432d7b4d, type: 3}
+  names:
+  - Oil lantern
+  - Old flashlight
+  - Work flashlight
+  - Expedition flashlight
+  prices: 000000002800000050000000a0000000i
+  shopReach: 5
   ownFlashlight: {x: 0.2, y: -0.17, z: 0.36}
   ownLantern: {x: -0.3, y: -0.02, z: 0.6}
   whileCarrying: {x: 0.08, y: 0.16, z: 0.16}

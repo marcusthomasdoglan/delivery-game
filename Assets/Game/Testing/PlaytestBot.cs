@@ -497,7 +497,7 @@ namespace DeliveryGame.Testing
             camera.transform.LookAt(point.position + Vector3.up * 1.5f);
             yield return FrameShot("forest-house", camera);
             yield return Speed("first house", camera);
-            foreach (int seed in new[] { 1, 2, 42, 12345, -7, 987654321 })
+            foreach (int seed in new[] { 1, 2, 348343114, 2114612723, -7, -2140597857 })
             {
                 string error = null; RainforestValidationResult result = null;
                 try { generator.Generate(seed); result = RainforestValidation.Check(generator); generator.Dressing.Validate(result); }

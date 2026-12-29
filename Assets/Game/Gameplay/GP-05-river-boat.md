@@ -19,7 +19,8 @@ the packages aboard. Drive in, park at any bank, walk to the house. The land cle
   so a player who disconnects frees theirs.
 - There are no water physics. The hull follows the river's level, may rest on the bank, and is
   blocked by ground, trees, rocks and logs. If steering or reversing moves nothing for a second,
-  the boat works itself free. `Run-Playtest.ps1 -Mode beach` rams the banks of four maps to check this.
+  the boat works itself free. `Run-Playtest.ps1 -Mode beach` rams the banks of eight maps to check
+  this, and gets out, up the bank and back in at every landing.
 - `CargoHolder` sits on `CargoArea` at the bow, the end that touches the bank.
 - `MapLayout.Rivers`, `ArrivesByRiver` and `BoatSpawn` describe the water. Maps without them,
   such as the flat test course, start on foot as before.

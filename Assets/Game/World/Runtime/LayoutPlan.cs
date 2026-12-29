@@ -36,7 +36,29 @@ namespace DeliveryGame.World
             switch (turn) { case 1: return new Vector3(size - z, 0, x); case 2: return new Vector3(size - x, 0, size - z); case 3: return new Vector3(z, 0, size - x); default: return new Vector3(x, 0, z); }
         }
         public Vector3 Ground(Vector3 p) { p.y = BaseHeight(p); return p; }
+        // The land before roads, houses and the channel itself: hills that settle into a valley along each river.
         public float BaseHeight(Vector3 p)
+        {
+            float land = Natural(p), edge = Edge(p);
+            foreach (var river in Rivers)
+                land = Valley(land, LayoutGeometry.Distance(p, river.Centerline, out _) - river.Centerline.Width / 2, edge, river.WaterLevel);
+            return land;
+        }
+        // A beach that is almost flat, then a slope anyone can walk up. Hills only start behind it, and hollows are
+        // filled so the ground never drops below the water. The gorges at the map edge keep their walls.
+        internal const float ValleyReach = 32;
+        internal float Valley(float land, float shore, float edge, float level)
+        {
+            if (shore >= ValleyReach) return land;
+            float t = Mathf.Max(0, shore), climb = Mathf.Max(0, t - Settings.BeachWidth);
+            float beach = level + Settings.BeachRise * LayoutGeometry.Smooth(t / (Settings.BeachWidth + 1));
+            float slope = beach + Mathf.Tan(Settings.ValleySlope * Mathf.Deg2Rad) * climb * climb / (climb + 4) + 3 * LayoutGeometry.Smooth((t - 20) / 12);
+            float near = Mathf.Clamp01(.5f + (slope - land) / 2); // Rounded where slope and hill meet.
+            float valley = Mathf.Lerp(slope, land, near) - near * (1 - near);
+            valley = Mathf.Max(valley, Mathf.Lerp(beach, Mathf.Min(land, beach), LayoutGeometry.Smooth((t - 15) / 17)));
+            return Mathf.Lerp(land, valley, LayoutGeometry.Smooth((edge - Settings.BoundaryBand) / 15));
+        }
+        internal float Natural(Vector3 p)
         {
             float sum = 0, weight = 1, total = 0, frequency = 1 / Settings.HillWavelength;
             for (int o = 0; o < Settings.NoiseOctaves; o++)
