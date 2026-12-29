@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using DeliveryGame.Shared;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -359,7 +360,7 @@ namespace DeliveryGame.World.EditorTools
             var camera = new GameObject("Seed 1 camera").AddComponent<Camera>();
             camera.enabled = false;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = generator.Settings.Fog;
+            camera.backgroundColor = generator.Settings.Day.Horizon;
             camera.nearClipPlane = .08f;
             camera.farClipPlane = 1100;
             camera.fieldOfView = 67;
@@ -370,6 +371,7 @@ namespace DeliveryGame.World.EditorTools
             void View(string name, Vector3 point, Vector3 direction, bool aerial = false)
             {
                 RenderSettings.fog = !aerial;
+                if (aerial) camera.clearFlags = CameraClearFlags.SolidColor; else forest.Renderer.ShowSky(camera);
                 if (!aerial) point.y = forest.Ground(point)+1.02f;
                 camera.transform.SetPositionAndRotation(point,Quaternion.LookRotation(direction,
                     name == "topdown" ? Vector3.forward : Vector3.up));
@@ -442,6 +444,16 @@ namespace DeliveryGame.World.EditorTools
                 var lianaShots = new System.Collections.Generic.List<(string,Vector3,Vector3)>();
                 forest.PreviewLianas(lianaShots);
                 foreach (var (name,eye,look) in lianaShots) View(name,eye,look);
+                var riverEye = d.Rivers[0].Centerline.Points[3]; var riverLook = d.Rivers[0].Centerline.Points[14]-riverEye; riverLook.y = 0;
+                foreach (var (time,phase,progress) in new[] { ("day",DayPhase.Day,.25f), ("golden",DayPhase.Day,1f),
+                    ("dusk",DayPhase.Dusk,.55f), ("nightfall",DayPhase.Dusk,.85f), ("night",DayPhase.Night,.5f), ("dawn",DayPhase.Dawn,.5f) })
+                {
+                    generator.ShowTime(phase,progress);
+                    View("time-"+time+"-river",riverEye,riverLook.normalized+Vector3.up*.12f);
+                    Front("time-"+time+"-house",nearby,14,.1f);
+                    View("time-"+time+"-forest",path[path.Count/2],path[path.Count/2+4]-path[path.Count/2]+Vector3.up*.6f);
+                }
+                generator.ShowTime(DayPhase.Day,.25f);
             }
             finally
             {

@@ -114,6 +114,8 @@ namespace DeliveryGame.Gameplay
             if (GUILayout.Button("Join")) StartSession(false);
             GUI.enabled = active && !manager.ShutdownInProgress;
             if (manager.IsHost && GUILayout.Button("New Run")) runs.StartNewRun();
+            var clock = runs != null ? runs.GetComponent<DayNightClock>() : null;
+            if (clock != null && manager.IsHost && GUILayout.Button($"It is {clock.Phase.ToString().ToLower()}. Skip ahead")) clock.SkipAhead();
             if (GUILayout.Button("Leave"))
             {
                 manager.Shutdown();

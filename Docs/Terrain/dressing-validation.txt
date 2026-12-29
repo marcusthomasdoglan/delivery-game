@@ -1,5 +1,5 @@
 Rainforest dressing, seed 1
-First generation 3986.5 ms
+First generation 4679.0 ms
 PASS seed: 1
 PASS houses: 6
 PASS track length: 615.46 m
@@ -26,7 +26,7 @@ PASS house 4 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True
 PASS house 5 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
 PASS navigation colliders: terrain/ford=True, bridge=True, houses=True, foot=True
 PASS boundary walls: four enabled perimeter box colliders
-PASS generation budget: 3786.4 ms (includes runtime object construction)
+PASS generation budget: 4868.9 ms (includes runtime object construction)
 PASS repeat layout and dressing: 5dd4dc01e78caf9e/504474CA95A98BF5 and 5dd4dc01e78caf9e/504474CA95A98BF5
 PASS forest across 64 tiles and four boundary bands: minimum trees=11, west=91, east=93, south=115, north=107
 PASS mean nearest trunk distance: overall=8.26 m, dark=7.68 m
@@ -76,7 +76,7 @@ PASS house walls and delivery pockets: intersections=0
 PASS dark zones: estimated overhead cover: area=37.9 %, dark=64.2 %, ordinary=32.3 %
 PASS clearing sightlines at 1.02 m: visible=0/120
 PASS no plant colliders: unexpected dressing colliders=0
-PASS ground carpet instances: 632810, spacing=0.48 m, 95.0M triangles before culling, visible to 68 m, built in 541 ms
+PASS ground carpet instances: 632810, spacing=0.48 m, 95.0M triangles before culling, visible to 68 m, built in 723 ms
 PASS ground carpet coverage: 100.00 % of land sample points, bare=3/142901
 PASS ground carpet heights: 0.30-0.65 m=628374, out of range=0, tall in clearing=0, tall in doorways=0
 PASS ground carpet exclusions: river=0, bridge=0, house walls=0
@@ -88,7 +88,7 @@ PASS lianas held at both ends: loose ends=0
 PASS lianas above heads, trails and boats: too low=0, least spare height=0.13 m, lowest over water=3.56 m
 PASS five ground layers: 5
 PASS trunk colliders: capsules=1242
-PASS fog: density=0.034
+PASS fog: density=0.019
 PASS TL_RainforestLeafLitterPlaceholder: weighted pixels=143286
 PASS TL_RainforestDirtPathPlaceholder: weighted pixels=453
 PASS TL_RainforestMudPlaceholder: weighted pixels=95942
@@ -113,4 +113,22 @@ Docs/Terrain/dressing-eye-treehouse-seed1.png at (58.02, 13.22, 58.35)
 Docs/Terrain/dressing-eye-river-seed1.png at (107.71, 10.06, 193.06)
 Docs/Terrain/dressing-eye-lianas-seed1.png at (89.29, 15.18, 26.85)
 Docs/Terrain/dressing-eye-lianas-river-seed1.png at (342.34, 8.89, 273.55)
+Docs/Terrain/dressing-time-day-river-seed1.png at (390.25, 8.89, 194.43)
+Docs/Terrain/dressing-time-day-house-seed1.png at (128.58, 10.04, 337.10)
+Docs/Terrain/dressing-time-day-forest-seed1.png at (170.91, 13.47, 113.68)
+Docs/Terrain/dressing-time-golden-river-seed1.png at (390.25, 8.89, 194.43)
+Docs/Terrain/dressing-time-golden-house-seed1.png at (128.58, 10.04, 337.10)
+Docs/Terrain/dressing-time-golden-forest-seed1.png at (170.91, 13.47, 113.68)
+Docs/Terrain/dressing-time-dusk-river-seed1.png at (390.25, 8.89, 194.43)
+Docs/Terrain/dressing-time-dusk-house-seed1.png at (128.58, 10.04, 337.10)
+Docs/Terrain/dressing-time-dusk-forest-seed1.png at (170.91, 13.47, 113.68)
+Docs/Terrain/dressing-time-nightfall-river-seed1.png at (390.25, 8.89, 194.43)
+Docs/Terrain/dressing-time-nightfall-house-seed1.png at (128.58, 10.04, 337.10)
+Docs/Terrain/dressing-time-nightfall-forest-seed1.png at (170.91, 13.47, 113.68)
+Docs/Terrain/dressing-time-night-river-seed1.png at (390.25, 8.89, 194.43)
+Docs/Terrain/dressing-time-night-house-seed1.png at (128.58, 10.04, 337.10)
+Docs/Terrain/dressing-time-night-forest-seed1.png at (170.91, 13.47, 113.68)
+Docs/Terrain/dressing-time-dawn-river-seed1.png at (390.25, 8.89, 194.43)
+Docs/Terrain/dressing-time-dawn-house-seed1.png at (128.58, 10.04, 337.10)
+Docs/Terrain/dressing-time-dawn-forest-seed1.png at (170.91, 13.47, 113.68)
 OVERALL PASS

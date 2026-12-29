@@ -61,6 +61,7 @@ namespace DeliveryGame.Gameplay.Editor
             generator.ShowOverlays = false;
             var runs = GameplaySceneObjects.First<RunSession>();
             GameplayTestSetup.Assign(runs, "mapGenerator", generator);
+            if (runs.GetComponent<DayNightClock>() == null) runs.gameObject.AddComponent<DayNightClock>();
             var session = new SerializedObject(runs);
             var pool = session.FindProperty("seedPool");
             pool.arraySize = CheckedSeeds.Length;
@@ -78,7 +79,7 @@ namespace DeliveryGame.Gameplay.Editor
             var lobby = GameplaySceneObjects.Named("LobbyCamera").GetComponent<Camera>();
             lobby.gameObject.tag = "MainCamera";
             lobby.clearFlags = CameraClearFlags.SolidColor;
-            lobby.backgroundColor = settings.Fog;
+            lobby.backgroundColor = settings.Dusk.Horizon;
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save " + ScenePath);

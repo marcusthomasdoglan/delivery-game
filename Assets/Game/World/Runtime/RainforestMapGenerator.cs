@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace DeliveryGame.World
 {
-    public sealed class RainforestMapGenerator : MonoBehaviour, IMapGenerator
+    public sealed class RainforestMapGenerator : MonoBehaviour, IMapGenerator, ISkyDisplay
     {
         public const int GeneratorVersion = 4;
         public RainforestMapSettings Settings;
@@ -23,6 +23,13 @@ namespace DeliveryGame.World
         private GameObject generated;
         private readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
         private bool generating;
+        private DayPhase phase;
+        private float progress = .25f;
+        public void ShowTime(DayPhase newPhase, float newProgress)
+        {
+            phase = newPhase; progress = newProgress;
+            if (Dressing?.Renderer) Dressing.Renderer.ShowTime(phase, progress);
+        }
         internal LayoutPlan Plan { get; private set; }
         private void Start() { if (GenerateOnPlay) Generate(TestSeed); }
         private void OnDestroy() { Clear(); }
@@ -59,7 +66,7 @@ namespace DeliveryGame.World
                 foreach (string warning in Plan.Warnings) Debug.LogWarning(warning, this);
                 LayoutData = new RainforestLayoutData(Plan, terrain, objects, Plan.Masks, Settings.HeightmapResolution);
                 Dressing = new ForestDressing(this);
-                Dressing.Dress(LayoutData);
+                Dressing.Dress(LayoutData); ShowTime(phase, progress);
                 if (Settings.DressingStage is IMapDressingStage assigned) assigned.Dress(LayoutData);
                 foreach (var component in GetComponents<MonoBehaviour>())
                     if (component != this && component is IMapDressingStage stage) stage.Dress(LayoutData);

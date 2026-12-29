@@ -88,7 +88,7 @@ namespace DeliveryGame.Testing
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) yield break;
             var camera = new GameObject("BoatShot").AddComponent<Camera>();
-            camera.fieldOfView = 60; camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = RenderSettings.fogColor; camera.farClipPlane = 300;
+            camera.fieldOfView = 60; Forests.Dressing.Renderer.ShowSky(camera); camera.farClipPlane = 300;
             var frame = Quaternion.Euler(0, Boat.transform.eulerAngles.y, 0);
             camera.transform.position = Boat.transform.position + frame * local; camera.transform.LookAt(Boat.transform.position + frame * look);
             yield return FrameShot(name, camera);

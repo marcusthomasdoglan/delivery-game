@@ -31,6 +31,9 @@ namespace DeliveryGame.Gameplay
         public MapLayout CurrentLayout { get; private set; }
         public event Action<MapLayout> LayoutReady;
         public event Action RunStarting;
+        // Host only: everyone is placed and the run is under way.
+        public event Action PlayersReleased;
+        public MonoBehaviour Map => mapGenerator;
 
         public override void OnNetworkSpawn()
         {
@@ -161,6 +164,7 @@ namespace DeliveryGame.Gameplay
             foreach (var id in order)
                 if (clients.TryGetValue(id, out var client) && client.PlayerObject != null)
                     Place(client.PlayerObject);
+            PlayersReleased?.Invoke();
         }
 
         private void Place(NetworkObject obj)

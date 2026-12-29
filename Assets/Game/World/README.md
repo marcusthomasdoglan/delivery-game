@@ -55,9 +55,9 @@ BankPlantSpacing sets the spacing of bank samples in meters (default 1.15). Fore
 
 BridgeDeck, BridgeRamp, Ford and StartDepot retain the 01a contracts. The five TerrainLayer fields supersede the original ground and track materials. Track paint and the vegetation clearing field are checked for a 25 m setback.
 
-## Night and performance
+## Light and performance
 
-The stage reuses an enabled scene directional light, preferring WorldSun. Defaults are flat ambient #0B1014, moon #B0CDE8 at 0.72 with soft shadows, and shadowless #D09A45 door lights on unlit houses. Exponential squared fog uses #5E6C72 at density 0.034. The main camera inside SafeZone_Warehouse blends to 20 percent density over one second. Warehouse lights are left alone. The trigger must exist when Generate runs.
+The stage reuses an enabled scene directional light, preferring WorldSun. The light, sky, ambient color and fog follow the time of day, see Gameplay/GP-06-day-night.md. Without a clock the map shows daytime. Unlit houses get shadowless #D09A45 door lights. The main camera inside SafeZone_Warehouse blends to 20 percent density over one second. Warehouse lights are left alone. The trigger must exist when Generate runs.
 
 ForestRenderer submits GPU instances in 24 m chunks to Camera.main. Default chunk-center ranges are 50 m for cover, 70 m for plants and 150 m for trees and large stones. Aerial captures draw all chunks without fog. Graphics hardware must support instancing. A null graphics device still allows CPU validation.
 

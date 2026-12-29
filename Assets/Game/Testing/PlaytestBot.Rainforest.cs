@@ -269,6 +269,7 @@ namespace DeliveryGame.Testing
             foreach (var (name, tint, glow) in options)
             {
                 foreach (var m in materials) { m.SetColor("_BaseColor", tint); m.SetColor("_EmissionColor", glow); }
+                Forests.Generate(1); // The map draws with copies of these materials.
                 camera.transform.SetPositionAndRotation(start.position, start.rotation);
                 yield return FrameShot("color-" + name + "-start", camera);
                 var eye = house.DropOff.position + house.Forward * 8 + Vector3.up * 3.2f;

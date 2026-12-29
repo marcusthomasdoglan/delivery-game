@@ -322,7 +322,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.36862746, g: 0.42352942, b: 0.44705883, a: 1}
+  m_BackGroundColor: {r: 0.2901961, g: 0.25882354, b: 0.22352941, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -494,6 +494,7 @@ GameObject:
   - component: {fileID: 1842200002}
   - component: {fileID: 1842200003}
   - component: {fileID: 1842200004}
+  - component: {fileID: 1842200005}
   m_Layer: 0
   m_Name: RunSession
   m_TagString: Untagged
@@ -567,6 +568,24 @@ MonoBehaviour:
   logLayouts: 1
   readyTimeout: 20
   spawnSpacing: 2
+--- !u!114 &1842200005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1842200001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d5a71f2f349e0941b1bdf74b7acef1e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.DayNightClock
+  ShowTopMostFoldoutHeaderGroup: 1
+  day: 480
+  dusk: 150
+  night: 360
+  dawn: 60
+  messageSeconds: 6
 --- !u!1 &1900300010
 GameObject:
   m_ObjectHideFlags: 0

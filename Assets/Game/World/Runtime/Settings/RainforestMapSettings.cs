@@ -90,9 +90,25 @@ namespace DeliveryGame.World
         [Tooltip("Multiplied into runtime copies of the environment materials. The art assets are never changed.")]
         public Color NightTint = new Color(.86f, .82f, 1);
         public TerrainLayer TL_RainforestLeafLitter, TL_RainforestDirtPath, TL_RainforestMud, TL_RiverbankMud, TL_Riverbed;
-        public Color Ambient = new Color32(11,16,20,255), Fog = new Color32(94,108,114,255);
-        public Color Moon = new Color32(176,205,232,255), DoorGlow = new Color32(208,154,69,255);
-        public float MoonIntensity = .72f, FogDensity = .034f, WarehouseFog = .2f, FogBlendSeconds = 1;
+        public Color MoonLight = new Color32(150,180,225,255), DoorGlow = new Color32(208,154,69,255);
+        public float WarehouseFog = .2f, FogBlendSeconds = 1;
+        [Header("Time of day")]
+        public SkyLook Day = new SkyLook { Top = new Color32(122,152,168,255), Horizon = new Color32(150,164,158,255),
+            Ambient = new Color32(112,122,112,255), Sun = new Color32(255,240,214,255), SunIntensity = 2.1f, SunPitch = 57,
+            FogDensity = .019f };
+        public SkyLook Golden = new SkyLook { Top = new Color32(112,112,118,255), Horizon = new Color32(190,142,96,255),
+            Ambient = new Color32(56,49,45,255), Sun = new Color32(255,168,92,255), SunIntensity = 1.3f, SunPitch = 17,
+            FogDensity = .022f, Glow = .7f, Reflections = .7f };
+        [Tooltip("Just before full night: a pale warm sky behind trees that are almost black.")]
+        public SkyLook Dusk = new SkyLook { Top = new Color32(92,89,86,255), Horizon = new Color32(74,66,57,255),
+            Ambient = new Color32(41,36,31,255), Sun = new Color32(168,138,116,255), SunIntensity = .14f, SunPitch = 8,
+            FogDensity = .019f, Glow = .35f, Reflections = .3f, Moon = 1, Stars = .1f };
+        public SkyLook Night = new SkyLook { Top = new Color32(7,9,15,255), Horizon = new Color32(5,6,9,255),
+            Ambient = new Color32(8,9,13,255), Sun = new Color32(168,138,116,255), SunPitch = 4, MoonIntensity = .07f,
+            FogDensity = .05f, Glow = .03f, Reflections = .05f, Moon = 1, Stars = 1 };
+        public SkyLook Dawn = new SkyLook { Top = new Color32(96,110,130,255), Horizon = new Color32(142,130,126,255),
+            Ambient = new Color32(48,52,58,255), Sun = new Color32(255,190,150,255), SunIntensity = .55f, SunPitch = 11,
+            FogDensity = .034f, Glow = .6f, Reflections = .5f, Moon = .2f };
         public float TreeDistance = 150, PlantDistance = 70, CoverDistance = 50;
     }
 }

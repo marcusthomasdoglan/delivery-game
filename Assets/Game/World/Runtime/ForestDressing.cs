@@ -61,7 +61,7 @@ namespace DeliveryGame.World
             var dressing = new GameObject("ForestDressing");
             dressing.transform.SetParent(root,false);
             Renderer = dressing.AddComponent<ForestRenderer>();
-            Renderer.Night(s);
+            Renderer.SetUpSky(s, owner.Plan.Boat.rotation.eulerAngles.y);
             // Newly placed houses have not had a physics step. Sync for non-box
             // replacements and measure placeholder geometry directly from local space.
             Physics.SyncTransforms();

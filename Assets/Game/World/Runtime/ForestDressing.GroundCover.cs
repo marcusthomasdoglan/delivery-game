@@ -141,7 +141,7 @@ namespace DeliveryGame.World
             for (int i = 0; i < tones; i++)
             {
                 var saved = s.GroundCoverMaterials != null && i < s.GroundCoverMaterials.Length ? s.GroundCoverMaterials[i] : null;
-                surfaces[i] = saved ? saved : owner.Own(GroundCoverKit.Surface(i,texture => owner.Own(texture)));
+                surfaces[i] = owner.Own(saved ? new Material(saved) : GroundCoverKit.Surface(i,texture => owner.Own(texture)));
             }
             carpetParts = new ForestRenderer.Part[kinds*tones];
             carpetHeight = new float[kinds];

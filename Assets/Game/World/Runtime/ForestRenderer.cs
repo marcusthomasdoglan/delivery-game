@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace DeliveryGame.World
 {
     [ExecuteAlways]
-    public sealed class ForestRenderer : MonoBehaviour
+    public sealed partial class ForestRenderer : MonoBehaviour
     {
         internal sealed class Part
         {
@@ -53,8 +53,7 @@ namespace DeliveryGame.World
             if (Application.isPlaying)
             {
                 var view = Camera.main;
-                // With no skybox the camera clears to this color, so the sky matches the fog.
-                if (view && settings) view.backgroundColor = settings.Fog;
+                ShowSky(view);
                 Draw(view, false);
             }
 #if UNITY_EDITOR
@@ -84,87 +83,5 @@ namespace DeliveryGame.World
             }
         }
 
-        private RainforestMapSettings settings;
-        private Collider warehouse;
-        private float blend;
-        private Light moon;
-        private Color oldMoon, oldAmbient, oldFog;
-        private float oldIntensity, oldDensity;
-        private Quaternion oldRotation;
-        private LightShadows oldShadows;
-        private bool oldEnabled;
-        private FogMode oldMode;
-        private AmbientMode oldAmbientMode;
-        private Material oldSkybox;
-        internal void Night(RainforestMapSettings s)
-        {
-            settings = s;
-            oldEnabled = RenderSettings.fog;
-            oldSkybox = RenderSettings.skybox;
-            RenderSettings.skybox = null;
-            oldMode = RenderSettings.fogMode;
-            oldFog = RenderSettings.fogColor;
-            oldDensity = RenderSettings.fogDensity;
-            oldAmbientMode = RenderSettings.ambientMode;
-            oldAmbient = RenderSettings.ambientLight;
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = s.Ambient;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = s.Fog;
-            RenderSettings.fogDensity = s.FogDensity;
-            RenderSettings.fog = true;
-            foreach (var light in FindObjectsByType<Light>())
-                if (light.type == LightType.Directional && light.enabled && light.gameObject.scene == gameObject.scene)
-                {
-                    moon = light;
-                    if (light.name == "WorldSun") break;
-                }
-            if (!moon)
-            {
-                moon = new GameObject("Rainforest Moon").AddComponent<Light>();
-                moon.transform.SetParent(transform, false);
-                moon.type = LightType.Directional;
-            }
-            oldIntensity = moon.intensity;
-            oldMoon = moon.color;
-            oldRotation = moon.transform.rotation;
-            oldShadows = moon.shadows;
-            moon.color = s.Moon;
-            moon.intensity = s.MoonIntensity;
-            moon.shadows = LightShadows.Soft;
-            moon.transform.rotation = Quaternion.Euler(57,-35,0);
-            var zone = GameObject.Find("SafeZone_Warehouse");
-            if (zone) warehouse = zone.GetComponent<Collider>();
-        }
-        private void Update()
-        {
-            if (!Application.isPlaying || !settings || !Camera.main) return;
-            if (!warehouse && blend <= 0) return;
-            var eye = Camera.main.transform.position;
-            bool inside = warehouse && warehouse.enabled && warehouse.ClosestPoint(eye) == eye;
-            float next = Mathf.MoveTowards(blend, inside ? 1 : 0, Time.deltaTime/Mathf.Max(.01f,settings.FogBlendSeconds));
-            if (next == blend) return;
-            blend = next;
-            RenderSettings.fogDensity = settings.FogDensity * Mathf.Lerp(1,settings.WarehouseFog,blend);
-        }
-        private void OnDisable()
-        {
-            if (!settings) return;
-            RenderSettings.fog = oldEnabled;
-            RenderSettings.skybox = oldSkybox;
-            RenderSettings.fogMode = oldMode;
-            RenderSettings.fogDensity = oldDensity;
-            RenderSettings.fogColor = oldFog;
-            RenderSettings.ambientMode = oldAmbientMode;
-            RenderSettings.ambientLight = oldAmbient;
-            if (moon)
-            {
-                moon.intensity = oldIntensity;
-                moon.color = oldMoon;
-                moon.shadows = oldShadows;
-                moon.transform.rotation = oldRotation;
-            }
-            settings = null;
-        }
     }
 }
