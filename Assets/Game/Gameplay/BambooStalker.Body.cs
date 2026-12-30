@@ -68,6 +68,8 @@ namespace DeliveryGame.Gameplay
         internal Vector3 Grip => tip;
         internal Vector3 Stare => trunk != null ? trunk.TransformPoint(new Vector3(0, -1.1f, .8f)) : Observer;
         internal bool Settled { get { foreach (var leg in legs) if (leg.Step < 1 || leg.Raise > .01f) return false; return shown == Mood.Statue; } }
+        // For the play tests: what keeps it from standing still.
+        internal string Restless() { string text = shown.ToString(); for (int i = 0; i < legs.Count; i++) if (legs[i].Step < 1 || legs[i].Raise > .01f) text += FormattableString.Invariant($" leg {i} step {legs[i].Step:F2} raise {legs[i].Raise:F2} from home {Flat(legs[i].To - Home(legs[i])):F2} from place {Flat(legs[i].To - Plant(Home(legs[i]))):F2}"); return text; }
         internal IEnumerable<Vector3> Feet { get { foreach (var leg in legs) yield return leg.Foot; } }
         internal float FootLift { get { float most = 0; foreach (var leg in legs) most = Mathf.Max(most, leg.Foot.y - Ground(leg.Foot)); return most; } }
 
@@ -256,6 +258,8 @@ namespace DeliveryGame.Gameplay
                 if (leg.Step >= 1)
                 {
                     bool beside = legs[(i + 1) % legs.Count].Step < 1 || legs[(i + legs.Count - 1) % legs.Count].Step < 1, urgent = behind[i] > stride * 1.6f;
+                    // Beside a log or a rock its place is taken: a statue rests next to it instead of trying again for ever.
+                    if (still && behind[i] >= stride && Flat(leg.Foot - Plant(home)) < stride) continue;
                     if (shown == Mood.Wake || behind[i] < stride || lifted >= (urgent ? 5 : fast ? 4 : 3) || (beside && !urgent)) continue;
                     leg.Seconds = fast ? Mathf.Lerp(.38f, .27f, pace.magnitude / 8) * (urgent ? .85f : 1) : .75f; leg.Step = 0; leg.From = leg.Foot; lifted++;
                     leg.To = Plant(still ? home : home + drift * (leg.Seconds + ahead));

@@ -177,6 +177,16 @@ namespace DeliveryGame.Testing
             // Night portrait: lit from below by the best flashlight.
             yield return StandWhere(grove, 12, false, s); s.StandAt(grove, 999); MyLight.SetLevel(3); yield return new WaitForSeconds(.5f); yield return StandWhere(grove, 7.5f, true, s);
             yield return Tap(Key.Q); yield return LookAt(() => s.Stare, .8f); yield return PlayerShot("night-look-up");
+            // A log or a rock where a leg belongs must not keep it shuffling.
+            int calm = 0; string restless = ""; Time.timeScale = 4;
+            foreach (var spot in spots)
+            {
+                if (Flat(Me.transform.position, spot.position) < 40) yield return PutAt(OnLand(spots.OrderByDescending(p => Flat(p.position, spot.position)).First().position + Vector3.right * 4), .3f);
+                s.StandAt(spot.position, 999); yield return new WaitForSeconds(3); float until = Time.time + 2; bool rests = true; string why = "";
+                while (Time.time < until) { if (!s.Settled) { rests = false; why = s.Restless(); } yield return null; }
+                if (rests) calm++; else restless += $" [{V(spot.position)} {why}, nearest player {FirstPersonPlayer.Active.Min(p => Flat(p.transform.position, spot.position)):F0} m]";
+            }
+            Time.timeScale = 1; Check("it can stand still in every grove", calm == spots.Count, $"{calm} of {spots.Count}{restless}");
             Signal("s_end"); yield return Await("s_end_ok", 20);
         }
 

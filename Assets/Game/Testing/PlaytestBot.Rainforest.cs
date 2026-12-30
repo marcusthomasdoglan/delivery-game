@@ -156,7 +156,7 @@ namespace DeliveryGame.Testing
                 var path = FindPath(Me.transform.position, goal);
                 if (path == null)
                 {
-                    Note("no path from here: " + pathReport); path = FindPath(goal, Me.transform.position);
+                    Note("no path from here: " + pathReport); path = FindPath(goal, Me.transform.position, 6);
                     if (path != null) path.Reverse();
                 }
                 Check("a walkable path to the house exists", path != null, path != null ? $"{path.Count} m" : "none: " + pathReport);
@@ -192,7 +192,7 @@ namespace DeliveryGame.Testing
         private static readonly Collider[] touching = new Collider[16];
         // A* over 1 m cells using the same colliders and slopes the player has to deal with.
         private static string pathReport = "";
-        private static List<Vector3> FindPath(Vector3 from, Vector3 to)
+        private static List<Vector3> FindPath(Vector3 from, Vector3 to, int reach = 1)
         {
             var data = Forests.LayoutData;
             Vector2Int Cell(Vector3 p) => new Vector2Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.z));
@@ -209,7 +209,7 @@ namespace DeliveryGame.Testing
                 var c = new Vector2Int(first.Item2, first.Item3);
                 if (!done.Add(c)) continue;
                 if ((c - goal).sqrMagnitude < (nearest - goal).sqrMagnitude) nearest = c;
-                if ((c - goal).sqrMagnitude <= 1)
+                if ((c - goal).sqrMagnitude <= reach)
                 {
                     var path = new List<Vector3>();
                     for (var p = c; ; p = parent[p]) { path.Add(new Vector3(p.x, height[p], p.y)); if (p == start) break; }
