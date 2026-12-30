@@ -115,8 +115,9 @@ namespace DeliveryGame.World
                 float yaw = rng.Unit()*360; int shape = rng.Range(0,3);
                 // About one group in three glows after dark.
                 if (Mathf.PerlinNoise(p.x*.09f+13,p.z*.09f+41) > .56f) shape += 3;
-                // Sorrel would hide them.
-                if (!Free(p) || Sorrel(p,.5f)) return;
+                // Sorrel would hide them, and on a cliff they would seem to float.
+                Floor(p.x,p.z,out float slopeX,out float slopeZ);
+                if (!Free(p) || Sorrel(p,.5f) || slopeX*slopeX+slopeZ*slopeZ > .4f) return;
                 var matrix = Lay(p,yaw,Vector3.one*size,.02f);
                 Renderer.Add(matrix.GetColumn(3),matrix,caps[shape]); mushrooms++;
                 Mix(shape); Mix(Mathf.RoundToInt(p.x*1000)); Mix(Mathf.RoundToInt(p.z*1000));
