@@ -255,6 +255,8 @@ GameObject:
   m_Component:
   - component: {fileID: 722217913}
   - component: {fileID: 722217912}
+  - component: {fileID: 722217915}
+  - component: {fileID: 722217914}
   m_Layer: 0
   m_Name: RainforestMap
   m_TagString: Untagged
@@ -276,7 +278,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.World.RainforestMapGenerator
   Settings: {fileID: 11400000, guid: 3a4fa1e7f5d8b8f41946d84dafa0f197, type: 2}
   TestSeed: 1
-  GenerateOnPlay: 0
+  GenerateOnPlay: 1
   ShowOverlays: 0
   ShowMasks: 0
 --- !u!4 &722217913
@@ -294,6 +296,42 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &722217914
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 722217911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5599732094f78854698f1bc0ff8dbbda, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.BellringerPatrol
+  Prefab: {fileID: 8436598261893807063, guid: 2d52442ca6a58f44983449c57f1627d1, type: 3}
+  Walk: {fileID: 7400000, guid: 2b4b5fce6532e2a42aec40d484c65225, type: 2}
+--- !u!114 &722217915
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 722217911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9a49b05916b6a84689d423434ba5b96, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.GnomeSquad
+  LobbyCamera: {fileID: 1306191587}
+  Members:
+  - {fileID: 6758159595857516386, guid: 349441ea310b3f142801f5a4eff7f524, type: 3}
+  - {fileID: 9059775060409420450, guid: c3a8437ba3bdf26469e672176a388207, type: 3}
+  - {fileID: 390049914951040926, guid: e1d5921824e7cf042b839f1a7fd56818, type: 3}
+  - {fileID: 856832070880093767, guid: 4cd62331c88733c4c80357eac8ae086a, type: 3}
+  - {fileID: 1626175876375043836, guid: d29d90982e613d9489062a4340227047, type: 3}
+  - {fileID: 6723086338933945187, guid: e0664e95062d9a847a77b101aa3dfe03, type: 3}
+  - {fileID: 489228368117732739, guid: 1831e1b6ab7400540bd67429ff325527, type: 3}
+  - {fileID: 7382004404605324333, guid: c4409b353b2725f4081b030c811a3e87, type: 3}
 --- !u!1 &1306191586
 GameObject:
   m_ObjectHideFlags: 0
@@ -497,6 +535,7 @@ GameObject:
   - component: {fileID: 1842200005}
   - component: {fileID: 1842200006}
   - component: {fileID: 1842200007}
+  - component: {fileID: 1842200008}
   m_Layer: 0
   m_Name: RunSession
   m_TagString: Untagged
@@ -618,6 +657,25 @@ MonoBehaviour:
   atNight: 2
   startDistance: 60
   restartSeconds: 10
+--- !u!114 &1842200008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1842200001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96f56232c9e845d1b41123b40f8e5ccd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.HedgegrinAmbush
+  ShowTopMostFoldoutHeaderGroup: 1
+  World: {fileID: 722217912}
+  Monster: {fileID: 132894724629548545, guid: 63e2d55f828fed9459d0839a31397f0d, type: 3}
+  Bush: {fileID: 1702994472026267924, guid: 4e6faf15a86dda347a9730eb00da67fa, type: 3}
+  Stump: {fileID: 8744614407695642010, guid: 0facc9df4c8839a4a9a5bd85227ce433, type: 3}
+  TriggerRadius: 4
+  Speed: 5
 --- !u!1 &1900300010
 GameObject:
   m_ObjectHideFlags: 0
