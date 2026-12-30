@@ -40,7 +40,7 @@ namespace DeliveryGame.World
             var shader = Resources.Load<Shader>("ForestSky");
             sky = shader ? new Material(shader) { hideFlags = HideFlags.DontSave } : null;
             RenderSettings.skybox = sky;
-            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fog = true;
             foreach (var light in FindObjectsByType<Light>())
@@ -92,7 +92,12 @@ namespace DeliveryGame.World
             // Moonlight falls a little steeper than the moon hangs, or no light would reach the ground.
             sun.transform.rotation = moonlit ? Quaternion.Euler(MoonShadowPitch, arrival + MoonYaw + 180, 0) : Quaternion.LookRotation(-sunDirection);
             ShowAir(sunDirection);
-            RenderSettings.ambientLight = look.Ambient;
+            // Shade is lit by the sky from above and by leaves from below.
+            float split = settings.Grading ? look.Split : 0; var shade = look.Ambient;
+            RenderSettings.ambientEquatorColor = shade;
+            RenderSettings.ambientSkyColor = Color.Lerp(shade,shade*new Color(1.02f,1.2f,1.38f),split);
+            RenderSettings.ambientGroundColor = Color.Lerp(shade,shade*new Color(.92f,.82f,.5f),split);
+            ShowPicture();
             RenderSettings.fogColor = look.Horizon;
             RenderSettings.reflectionIntensity = oldReflections * look.Reflections;
             SetFog();
@@ -122,6 +127,7 @@ namespace DeliveryGame.World
         public void ShowSky(Camera camera)
         {
             if (!camera || look == null) return;
+            Develop(camera);
             camera.clearFlags = sky ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
             camera.backgroundColor = look.Horizon;
         }
@@ -158,6 +164,7 @@ namespace DeliveryGame.World
                 sun.shadows = oldShadows;
                 sun.transform.rotation = oldRotation;
             }
+            ClosePicture();
             if (sky) { if (Application.isPlaying) Destroy(sky); else DestroyImmediate(sky); }
             settings = null; look = null;
         }

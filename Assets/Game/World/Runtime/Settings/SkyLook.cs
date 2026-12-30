@@ -16,6 +16,9 @@ namespace DeliveryGame.World
         [Tooltip("Low mist over the water, sun rays between the trees, fireflies, and the glow of the mushrooms.")]
         [Range(0, 1.5f)] public float Mist, Rays, Fireflies, Shine;
 
+        [Tooltip("The finished picture: brightness in stops, contrast and color in percent, glow around bright things, and how far shade turns cool and light turns warm.")]
+        public float Exposure, Contrast, Saturation, Bloom, Split;
+
         public static SkyLook Blend(SkyLook a, SkyLook b, float t)
         {
             float L(float x, float y) => Mathf.Lerp(x, y, t);
@@ -26,7 +29,9 @@ namespace DeliveryGame.World
                 MoonIntensity = L(a.MoonIntensity, b.MoonIntensity), FogDensity = L(a.FogDensity, b.FogDensity),
                 Glow = L(a.Glow, b.Glow), Reflections = L(a.Reflections, b.Reflections),
                 Moon = L(a.Moon, b.Moon), Stars = L(a.Stars, b.Stars),
-                Mist = L(a.Mist, b.Mist), Rays = L(a.Rays, b.Rays), Fireflies = L(a.Fireflies, b.Fireflies), Shine = L(a.Shine, b.Shine)
+                Mist = L(a.Mist, b.Mist), Rays = L(a.Rays, b.Rays), Fireflies = L(a.Fireflies, b.Fireflies), Shine = L(a.Shine, b.Shine),
+                Exposure = L(a.Exposure, b.Exposure), Contrast = L(a.Contrast, b.Contrast), Saturation = L(a.Saturation, b.Saturation),
+                Bloom = L(a.Bloom, b.Bloom), Split = L(a.Split, b.Split)
             };
         }
     }

@@ -59,7 +59,7 @@ namespace DeliveryGame.World
                 generated.hideFlags = HideFlags.DontSave;
                 Material structure = Resolve(Settings.StructureMaterial, "Structure", new Color(.36f, .29f, .23f));
                 Material door = Resolve(Settings.DoorMaterial, "Door", new Color(.79f, .59f, .29f));
-                Material water = Resolve(Settings.Water, "M_Env_RiverWaterPlaceholder", Settings.WaterColor);
+                Material water = RiverMaterial();
                 var terrain = BuildTerrain(); var objects = new List<PlacedLayoutObject>();
                 BuildWalls(); BuildHouses(objects, structure, door); BuildCrossings(objects, structure); BuildDepot(objects);
                 foreach (var river in Plan.Rivers) BuildWater(river, water);
@@ -91,6 +91,14 @@ namespace DeliveryGame.World
             if (shader == null) throw new InvalidOperationException("URP Lit shader missing.");
             var m = Own(new Material(shader) { name = name }); m.SetColor("_BaseColor", color); m.SetFloat("_Smoothness", .2f); return m;
         }
+        // The living river. Without its shader the plain material still works.
+        private Material RiverMaterial()
+        {
+            var shader = Resources.Load<Shader>("ForestRiver"); River = null;
+            if (!Settings.LivingRiver || shader == null || !shader.isSupported) return Resolve(Settings.Water, "M_Env_RiverWaterPlaceholder", Settings.WaterColor);
+            return River = Own(new Material(shader) { name = "M_River" });
+        }
+        internal Material River { get; private set; }
         private Terrain BuildTerrain()
         {
             int n = Settings.HeightmapResolution;
@@ -177,17 +185,20 @@ namespace DeliveryGame.World
         }
         private void BuildWater(RiverLayout river, Material material)
         {
-            var line = river.Centerline; int count = line.Points.Count; var vertices = new Vector3[count * 2]; var uv = new Vector2[count * 2]; var triangles = new int[(count - 1) * 6];
+            var line = river.Centerline; int count = line.Points.Count; var vertices = new Vector3[count * 2]; var uv = new Vector2[count * 2]; var course = new Vector2[count * 2]; float along = 0; var triangles = new int[(count - 1) * 6];
             for (int i = 0; i < count; i++)
             {
                 Vector3 tangent = line.Points[Mathf.Min(count - 1, i + 1)] - line.Points[Mathf.Max(0, i - 1)]; tangent.y = 0;
                 Vector3 right = Vector3.Cross(Vector3.up, tangent.normalized) * (line.Width / 2);
                 vertices[i * 2] = line.Points[i] - right; vertices[i * 2 + 1] = line.Points[i] + right;
-                uv[i * 2] = new Vector2(0, i); uv[i * 2 + 1] = new Vector2(1, i);
+                // Metres across and along, and which way the water runs.
+                if (i > 0) along += Vector3.Distance(line.Points[i], line.Points[i - 1]);
+                uv[i * 2] = new Vector2(-line.Width / 2, along); uv[i * 2 + 1] = new Vector2(line.Width / 2, along);
+                course[i * 2] = course[i * 2 + 1] = new Vector2(tangent.normalized.x, tangent.normalized.z);
                 if (i == count - 1) continue;
                 int k = i * 6, v = i * 2; triangles[k] = v; triangles[k + 1] = v + 2; triangles[k + 2] = v + 1; triangles[k + 3] = v + 1; triangles[k + 4] = v + 2; triangles[k + 5] = v + 3;
             }
-            var mesh = Own(new Mesh { name = "RiverWater", vertices = vertices, uv = uv, triangles = triangles }); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            var mesh = Own(new Mesh { name = "RiverWater", vertices = vertices, uv = uv, uv2 = course, triangles = triangles }); mesh.RecalculateNormals(); mesh.RecalculateBounds();
             var go = new GameObject(river.Main ? "MainRiverWater" : "TributaryWater"); go.transform.SetParent(generated.transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh; go.AddComponent<MeshRenderer>().sharedMaterial = material;
         }

@@ -29,6 +29,7 @@ Shader "Delivery Game/Forest Air"
             float4 _SunWay;
             float _Strength, _Kind;
             CBUFFER_END
+            float _ForestWater; // Height of the river, which does not show in the depth texture.
 
             struct Attributes
             {
@@ -91,6 +92,8 @@ Shader "Delivery Game/Forest Air"
                 float behind = LinearEyeDepth(SampleSceneDepth(i.position.xy / _ScaledScreenParams.xy), _ZBufferParams) - i.position.w;
                 if (_Kind < .5)
                 {
+                    float3 down = i.world - GetCameraPositionWS();
+                    if (down.y < 0) behind = min(behind, (i.world.y - _ForestWater) / -down.y * far);
                     // Torn, slowly rolling wisps. Thickest just above the water.
                     float2 q = float2(c.x * 1.5 + own * 50, i.world.y * 1.6 + own * 9);
                     float wisp = Noise(q + float2(t * .06, -t * .02)) * .65 + Noise(q * 2.7 - float2(t * .09, 0)) * .35;

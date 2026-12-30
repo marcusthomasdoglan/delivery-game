@@ -507,6 +507,12 @@ namespace DeliveryGame.Testing
             camera.transform.LookAt(point.position + Vector3.up * 1.5f);
             yield return FrameShot("forest-house", camera);
             yield return Speed("first house", camera);
+            // On the water, where the mirror costs the most; then a tiny picture, which leaves only the work of the processor.
+            var spawn = generator.CurrentLayout.BoatSpawn; camera.transform.SetPositionAndRotation(spawn.position + Vector3.up * 1.6f, spawn.rotation);
+            yield return FrameShot("forest-river", camera);
+            yield return Speed("on the river", camera); yield return Speed("on the river, tiny picture", camera, 320, 180);
+            var look = camera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(); if (look != null) look.renderPostProcessing = false;
+            yield return Speed("on the river without grading", camera); if (look != null) look.renderPostProcessing = true;
             foreach (int seed in new[] { 1, 2, 348343114, 2114612723, -7, -2140597857 })
             {
                 string error = null; RainforestValidationResult result = null;
@@ -541,9 +547,9 @@ namespace DeliveryGame.Testing
             Check("picture " + name + " is not blank", colors.Select(c => c.r / 16 * 256 + c.g / 16 * 16 + c.b / 16).Distinct().Count() > (name.EndsWith("dark") ? 3 : 20)); // Night without a light is almost black.
         }
         // Times drawing plus a readback that waits for the graphics card, so this is a cautious estimate.
-        private IEnumerator Speed(string place, Camera camera)
+        private IEnumerator Speed(string place, Camera camera, int width = 1920, int height = 1080)
         {
-            var target = new RenderTexture(1920, 1080, 24); var pixel = new Texture2D(1, 1); var times = new List<double>();
+            var target = new RenderTexture(width, height, 24); var pixel = new Texture2D(1, 1); var times = new List<double>();
             Application.targetFrameRate = -1;
             for (int i = 0; i < 180; i++)
             {
@@ -554,7 +560,7 @@ namespace DeliveryGame.Testing
                 if (i >= 60) times.Add(watch.Elapsed.TotalMilliseconds);
             }
             Application.targetFrameRate = 60; times.Sort();
-            Note(FormattableString.Invariant($"{place}: {times[60]:F1} ms per frame typical, {times[114]:F1} ms slow frames, 1920x1080, {SystemInfo.graphicsDeviceName}"));
+            Note(FormattableString.Invariant($"{place}: {times[60]:F1} ms per frame typical, {times[114]:F1} ms slow frames, {width}x{height}, {SystemInfo.graphicsDeviceName}"));
         }
 
         private void Shot(string name, Camera camera = null, float side = -3.5f)
