@@ -11,8 +11,8 @@ namespace DeliveryGame.Gameplay.Editor
         public const string Art = "Assets/Game/Art/Items/Rowboat/", ModelPath = Art + "PF_Rowboat_Model.prefab";
         // How deep the hull sits in the water, below the floor boards at .55.
         public const float Draught = .42f;
-        // Where the oars rest on the rim, beside the two pegs.
-        public static readonly Vector3 RightPeg = new Vector3(.82f, 1.15f, .17f), LeftPeg = new Vector3(-.82f, 1.15f, .17f);
+        // Where the oars rest on the rim, beside the pegs of the middle bench. The front bench has pegs too.
+        public static readonly Vector3 RightPeg = new Vector3(.83f, 1.16f, -.39f), LeftPeg = new Vector3(-.83f, 1.16f, -.39f);
 
         [MenuItem("Delivery Game/Set up rowboat model")]
         public static void Save()

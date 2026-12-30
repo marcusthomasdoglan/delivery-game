@@ -5,18 +5,24 @@
 Sources in ../source, both made with Tripo HD v3.1 (text to model, 2026-12-30):
   rowboat.glb  task 01a2c62f-cafa-7773-8204-7f1545bb0dcd
   oar.glb      task 01a2c62f-d637-7abf-b60d-c8174a19112b
+The source has two benches. lengthen() repeats the piece of hull with the rowing bench, which makes room for a third row
+without stretching planks or moss.
+
 In Unity the boat looks along +Z with its keel at y = 0 and its middle at the origin. The oar turns around its rope
 at the origin; the blade points along +X and lies flat.
 """
 import math
 import os
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-LENGTH, OAR = 3.0, 2.1
+LENGTH, OAR = 3.0, 2.1  # of the source boat; the finished boat is EXTRA longer
+CUT_BACK, CUT_FRONT = -.55, .58  # Unity z, on both sides of the rowing bench
+EXTRA = CUT_FRONT - CUT_BACK
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", "Assets", "Game", "Art", "Items", "Rowboat"))
 
@@ -40,7 +46,67 @@ def save(rgba, name, linear):
     image.save()
 
 
-for name, faces, texture in (("rowboat", 11000, 2048), ("oar", 1500, 1024)):
+def lengthen(obj):
+    """Slide the bow half forward and the stern half back; both keep the rowing bench, so it is there twice."""
+    mesh = obj.data
+    tree = BVHTree.FromPolygons([v.co for v in mesh.vertices], [f.vertices for f in mesh.polygons])
+    along, heights = np.arange(-1.15, 1.0, .05), np.array([.2, .6, .8, 1.0])
+
+    def curve(values):
+        good = ~np.isnan(values)
+        return np.polynomial.Polynomial.fit(along[good], values[good], 6)
+
+    def first(origin, direction, axis):
+        hit = tree.ray_cast(Vector(origin), Vector(direction))[0]
+        return np.nan if hit is None else abs(hit[axis])
+    width = [curve(np.array([first((3, -z, y), (-1, 0, 0), 0) for z in along])) for y in heights]
+    keel = curve(np.array([first((0, -z, -1), (0, 0, 1), 2) for z in along]))
+    # The rim without the pegs, which stand up from it.
+    rim = curve(np.array([y if (y := first((first((3, -z, 1), (-1, 0, 0), 0) - .06, -z, 5), (0, 0, -1), 2)) < 1.16 else np.nan for z in along]))
+    lip, tuck = .02, .005
+    parts = []
+    for front in (True, False):
+        part = bmesh.new()
+        part.from_mesh(mesh)
+        cuts = [CUT_BACK] if front else [CUT_FRONT, CUT_FRONT + lip]
+        for i, cut in enumerate(cuts):
+            last = i == len(cuts) - 1
+            bmesh.ops.bisect_plane(part, geom=part.verts[:] + part.edges[:] + part.faces[:], plane_co=(0, -cut, 0), plane_no=(0, -1, 0),
+                                   clear_inner=front, clear_outer=not front and last)
+        part.normal_update()
+        if not front:
+            # The end of the stern half slips just inside the bow half, so no gap can show.
+            for v in part.verts:
+                if -v.co.y > CUT_FRONT + .001:
+                    v.co -= v.normal * tuck
+        p = np.array([v.co for v in part.verts])
+        old = -p[:, 1]
+        new = old + (EXTRA / 2 if front else -EXTRA / 2)
+        # Same outline as the source: its ends are kept, its middle is drawn out over the longer hull.
+        t = np.clip(new / 1.35, -1, 1)
+        same = new - EXTRA / 2 * (3 * t - t ** 3) / 2
+        inside = (np.abs(t) < 1)
+        near = np.clip(p[:, 2], heights[0], heights[-1])
+        ratios = np.array([w(same) / w(old) for w in width])
+        grow = np.array([np.interp(h, heights, ratios[:, i]) for i, h in enumerate(near)])
+        up = (p[:, 2] - keel(old)) / (rim(old) - keel(old)) * (rim(same) - keel(same)) + keel(same)
+        p[:, 0] = np.where(inside, p[:, 0] * grow, p[:, 0])
+        p[:, 2] = np.where(inside, up, p[:, 2])
+        p[:, 1] = -new
+        for v, co in zip(part.verts, p):
+            v.co = co
+        done = bpy.data.meshes.new("part")
+        part.to_mesh(done)
+        part.free()
+        parts.append(done)
+    whole = bmesh.new()
+    for done in parts:
+        whole.from_mesh(done)
+    whole.to_mesh(mesh)
+    whole.free()
+
+
+for name, faces, texture in (("rowboat", 14500, 2048), ("oar", 1500, 1024)):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, "..", "source", name + ".glb"))
     obj = next(o for o in bpy.context.scene.objects if o.type == "MESH")
@@ -66,6 +132,8 @@ for name, faces, texture in (("rowboat", 11000, 2048), ("oar", 1500, 1024)):
     bpy.ops.object.mode_set(mode="OBJECT")
     if mesh.has_custom_normals:
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    if name == "rowboat":
+        lengthen(obj)
     light = obj.modifiers.new("Light", "DECIMATE")
     light.ratio = faces / len(mesh.polygons)
     light.use_collapse_triangulate = True
@@ -76,15 +144,15 @@ for name, faces, texture in (("rowboat", 11000, 2048), ("oar", 1500, 1024)):
           "x", (-p[:, 0].max()).round(3), (-p[:, 0].min()).round(3), "z", (-p[:, 1].max()).round(3), (-p[:, 1].min()).round(3))
     if name == "rowboat":
         tree = BVHTree.FromPolygons([v.co for v in mesh.vertices], [f.vertices for f in mesh.polygons])
-        for z in np.arange(-1.45, 1.5, .1):
+        for z in np.arange(-2.0, 2.05, .1):
             row = []
             for x in (0, .3, .5, .6, .7, .8, .9):
                 hit = tree.ray_cast(Vector((-x, -z, 5)), Vector((0, 0, -1)))[0]
                 row.append("  -  " if hit is None else f"{hit.z:5.2f}")
             print("TOP z", f"{z:5.2f}", *row)
-        pegs = p[(np.abs(p[:, 0]) > .7) & (p[:, 2] > 1.12) & (np.abs(p[:, 1]) < 1)]
-        for side in (-1, 1):
-            peg = pegs[pegs[:, 0] * side > 0]
+        pegs = p[(np.abs(p[:, 0]) > .7) & (p[:, 2] > 1.12) & (np.abs(p[:, 1]) < 1.1)]
+        for side, front in ((-1, True), (1, True), (-1, False), (1, False)):
+            peg = pegs[(pegs[:, 0] * side > 0) & ((pegs[:, 1] < 0) == front)]
             print("PEG unity x", (-peg[:, 0].mean()).round(3), "y", peg[:, 2].min().round(3), peg[:, 2].max().round(3), "z", (-peg[:, 1].mean()).round(3), len(peg))
     images = {i.name.split("_", 1)[0]: i for i in bpy.data.images}
 
