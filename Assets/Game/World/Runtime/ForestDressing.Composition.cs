@@ -38,6 +38,7 @@ namespace DeliveryGame.World
             Bamboo();
             Life();
             Atmosphere();
+            BuildRootBodies();
         }
 
         private static float Size(LayoutRandom rng, int id)
@@ -81,13 +82,15 @@ namespace DeliveryGame.World
             return pick < (wet ? .72f : .36f) ? Env.Palm : Env.Understory;
         }
 
+        private const float WalkUnder = 1.2f;
         private static float TreeSize(LayoutRandom rng, int id, float shade)
         {
             float size = rng.Range(.8f,1.25f);
             if (id == Env.Understory) return size;
             if (id == Env.Palm) return Mathf.Clamp(size,.85f,1.15f);
             size = Mathf.Clamp(Mathf.Lerp(size,1.25f,shade*.73f),.91f,1.13f);
-            return id == Env.Fig ? size*1.09f : size;
+            // Players walk under the first kind. Smaller ones have entrances that are too tight.
+            return id == Env.CanopyA ? Mathf.Max(size,1)*WalkUnder : id == Env.Fig ? size*1.09f : size;
         }
 
         // Vegetation above 1 adds plants between the ones that stand there at 1, which all stay.
@@ -312,6 +315,7 @@ namespace DeliveryGame.World
                     for (int i = 0; i < roots; i++)
                     {
                         float angle = rng.Unit()*360, scale = Size(rng,Env.Roots);
+                        if (Open(tree.Id)) continue; // They would stand in the way in.
                         TryPlace(new Placement { Id=Env.Roots, Yaw=angle, Scale=scale,
                             Point=tree.Axis+Heading(angle)*(tree.Girth+.3f*scale) },0);
                     }
@@ -446,7 +450,7 @@ namespace DeliveryGame.World
             float trunkReach = solid ? foot : .25f*radius;
             foreach (var trunk in axes)
             {
-                float x = trunk.Center.x-p.x, z = trunk.Center.z-p.z, limit = trunk.Radius+trunkReach;
+                float x = trunk.Center.x-p.x, z = trunk.Center.z-p.z, limit = (solid ? Mathf.Max(trunk.Radius,trunk.Clear) : trunk.Radius)+trunkReach;
                 if (x*x+z*z < limit*limit) return true;
             }
             foreach (var other in solids)
@@ -468,6 +472,8 @@ namespace DeliveryGame.World
             low = Mathf.Min(low,Ground(p-Vector3.forward*reach));
             return Mathf.Max(low,center-limit);
         }
+
+        private bool Open(int id) => roots.TryGetValue(id,out var shape) && shape.Open;
 
         private bool TryPlace(Placement item, float spacing)
         {
@@ -524,16 +530,22 @@ namespace DeliveryGame.World
             }
             else if (!item.Hang) p.y = Settle(p,Mathf.Min(foot,1.4f)*.7f,tree ? .6f : .22f*model.Height*item.Scale);
             var rotation = Quaternion.Euler(item.Pitch,item.Yaw,item.Roll);
-            bool roots = !item.Hang && !aquatic && rootTips.ContainsKey(id);
+            bool rooty = !item.Hang && !aquatic && roots.ContainsKey(id);
             Vector2 slant = Vector2.zero;
-            if (roots) p = SeatRoots(id,p,rotation,item.Scale,out slant);
+            if (rooty)
+            {
+                // Turn the tree until none of its roots lies on a path.
+                int turn = 0; while (turn < 8 && !RootsFit(id,p,rotation,item.Scale)) { turn++; item.Yaw += 45; rotation = Quaternion.Euler(item.Pitch,item.Yaw,item.Roll); }
+                if (turn == 8) return false;
+                p = SeatRoots(id,p,rotation,item.Scale,out slant);
+            }
             item.Point = p;
             var origin = item.Hang ? p-rotation*Vector3.up*(model.Height*item.Scale) : p;
             var matrix = Matrix4x4.TRS(origin,rotation,Vector3.one*item.Scale);
-            if (roots)
+            if (rooty)
             {
                 matrix = Matrix4x4.Translate(origin)*Slanted(slant)*Matrix4x4.Translate(-origin)*matrix;
-                rooted.Add((id,matrix,Ground(p)-p.y));
+                rooted.Add((id,matrix,item.Scale));
             }
             if (tree)
             {
@@ -554,11 +566,14 @@ namespace DeliveryGame.World
             if (tree)
             {
                 trees.Add(item);
-                axes.Add(new Disc { Root = p, Center = item.Axis, Radius = item.Girth });
+                axes.Add(new Disc { Root = p, Center = item.Axis, Radius = item.Girth, Clear = Open(id) ? 3.4f*item.Scale : 0 });
                 var trunk = Renderer.gameObject.AddComponent<CapsuleCollider>();
                 trunk.center = matrix.MultiplyPoint3x4(model.Trunk.center);
                 trunk.radius = item.Girth;
                 trunk.height = model.Trunk.size.y*item.Scale;
+                // Under an open tree there is room. In the others this core keeps everyone out of the hollow shape.
+                float covered = Open(id) && rooty ? (BodyTop-.6f)*item.Scale : 0;
+                trunk.height -= covered; trunk.center += Vector3.up*(covered/2);
             }
             if (solid)
             {

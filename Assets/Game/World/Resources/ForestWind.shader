@@ -6,6 +6,8 @@ Shader "Delivery Game/Forest Wind"
         _WindShape("Wind: start and full height, start and full distance", Vector) = (0, 1, 0, 0)
         _WindMove("Wind: sway and flutter in metres", Vector) = (0, 0, 0, 0)
         _Moss("Moss: strength, side height, top height", Vector) = (0, 1, 100, 0)
+        _RootShape("Roots: height that follows the ground, lift, one over map size, samples", Vector) = (0, 0, 0, 0)
+        [NoScaleOffset] _GroundHeights("Ground heights", 2D) = "black" {}
 
         // Specular vs Metallic workflow
         _WorkflowMode("WorkflowMode", Float) = 1.0

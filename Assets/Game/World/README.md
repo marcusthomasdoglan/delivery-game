@@ -40,9 +40,15 @@ KneePlants (6500 candidates, stream 115) adds art plants at 0.55 to 0.95 scale b
 
 Settings: `Litter` (0 = green everywhere), `Wind` (0 = still), `Moss` (0 = none). All shapes and textures are generated in code; no outside assets.
 
-## Roots on slopes
+## Roots on bumpy ground
 
-ForestDressing.Roots.cs seats trees, stumps and root clusters. The trunk stays upright, but the model is slanted (a shear, so nothing moves sideways) until its foot follows the hill, then lowered until every root is in the ground. RootShapes in the settings holds where the roots of each model end, 24 directions, measured a hand above its foot. After changing one of these models run "Delivery Game > World > Measure tree roots" (the liana setup does it too). ValidateDressing fails when a root hangs anywhere inside the map. On the steep rim, where nobody can walk, a few on near-cliffs still may.
+No tree, stump or root cluster may show air under its roots, and roots are solid.
+
+- **Shape.** Delivery Game > World > Measure tree roots (RootSetup.cs) reads the art and writes Settings/TreeRoots.asset. Corners on the underside of a root are drawn down into the soil, so the root itself tapers into the ground. The foot is buried 0.6 m. PF_Env_CanopyTree_A is the open tree: its roots are stretched 0.9 m taller, so a player can walk under the trunk. Run the menu item again after changing a tree model, or the game keeps using the old one.
+- **Ground.** The trunk stays upright. The model is slanted (a shear, so nothing moves sideways) until its foot follows the hill. Then everything below about 3 m bends to the ground right under it: ForestRoots in ForestWind.hlsl does it for the picture, Bend in ForestDressing.Roots.cs for the collider. Keep the two the same.
+- **Collision.** Each foot has its own mesh collider named Roots, with the bent shape. Large trees keep a capsule for the trunk above it. All of them together take about 0.3 s to make.
+- **Placing.** A tree turns in steps of 45 degrees until no root lies on a trail, a van route, a doorstep or in open water. Rocks and logs keep clear of open trees.
+- **Check.** ScanRoots looks up from the ground every 20 cm under every tree, and tries to walk a player under every open one. The validation fails on a single gap. The cliff around the map, where nobody can go, is left out.
 
 ## Lianas
 

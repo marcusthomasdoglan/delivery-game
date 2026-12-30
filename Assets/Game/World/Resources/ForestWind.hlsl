@@ -6,6 +6,10 @@ float4 _WindShape; // Height where the sway starts and where it is full, then th
 float4 _WindMove;  // Sway and flutter in metres.
 float4 _Moss;      // Strength, height up to which moss climbs the sides, height up to which it lies on top.
 
+// Height up to which the foot of a tree follows the ground, how far its middle is raised, one over the map size, samples per side.
+float4 _RootShape;
+TEXTURE2D(_GroundHeights); SAMPLER(sampler_GroundHeights);
+
 float ForestHash(float3 p)
 {
     p = frac(p * .3183099 + float3(.71, .113, .419)); p *= 17;
@@ -18,8 +22,24 @@ float ForestNoise(float3 x)
         lerp(lerp(ForestHash(i + float3(0, 0, 1)), ForestHash(i + float3(1, 0, 1)), f.x), lerp(ForestHash(i + float3(0, 1, 1)), ForestHash(i + float3(1, 1, 1)), f.x), f.y), f.z);
 }
 
+// Bends the roots to the bumps under each of them. ForestDressing.Roots.cs does the same for the colliders.
+void ForestRoots(inout float4 positionOS)
+{
+    if (_RootShape.x <= 0) return;
+    float3 p = TransformObjectToWorld(positionOS.xyz);
+    float height = positionOS.y + _RootShape.y;
+    float follow = 1 - smoothstep(0, 1, height / _RootShape.x);
+    height *= length(float3(UNITY_MATRIX_M._m01, UNITY_MATRIX_M._m11, UNITY_MATRIX_M._m21)); // Metres.
+    if (follow <= 0) return;
+    float2 uv = (saturate(p.xz * _RootShape.z) * (_RootShape.w - 1) + .5) / _RootShape.w;
+    float ground = SAMPLE_TEXTURE2D_LOD(_GroundHeights, sampler_GroundHeights, uv, 0).r;
+    p.y += (ground - (p.y - height)) * follow;
+    positionOS.xyz = TransformWorldToObject(p);
+}
+
 void ForestSway(inout float4 positionOS)
 {
+    ForestRoots(positionOS);
     if (_WindMove.x + _WindMove.y <= 0) return;
     float3 p = TransformObjectToWorld(positionOS.xyz), root = TransformObjectToWorld(float3(0, 0, 0));
     float bend = saturate((p.y - root.y - _WindShape.x) / (_WindShape.y - _WindShape.x));

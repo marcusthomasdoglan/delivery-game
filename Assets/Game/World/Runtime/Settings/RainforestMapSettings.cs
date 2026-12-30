@@ -16,6 +16,11 @@ namespace DeliveryGame.World
     {
         public int Slot;
         public Vector3[] Tips;
+        // The model with roots that taper into the ground, and the coarse shape that players bump into. Y = -Lift is ground level.
+        public Mesh Model, Body;
+        // Stands on tall roots with room to walk under the trunk. Lift: how far its middle is raised for that.
+        public bool Open;
+        public float Lift;
     }
     [CreateAssetMenu(menuName = "Delivery Game/World/Rainforest settings")]
     public sealed class RainforestMapSettings : ScriptableObject

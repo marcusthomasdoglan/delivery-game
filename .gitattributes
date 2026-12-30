@@ -172,3 +172,6 @@ LightingData.asset     binary
 
 # NumPy mesh dumps
 *.npz filter=lfs diff=lfs merge=lfs -text
+
+# Tree feet made by Measure tree roots: 13 MB of mesh data
+TreeRoots.asset filter=lfs diff=lfs merge=lfs -text

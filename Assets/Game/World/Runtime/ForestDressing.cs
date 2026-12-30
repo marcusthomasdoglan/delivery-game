@@ -29,7 +29,8 @@ namespace DeliveryGame.World
         private struct Disc
         {
             public Vector3 Root, Center;
-            public float Radius;
+            // Clear: rocks and logs keep this far away, to leave the way under the tree open.
+            public float Radius, Clear;
         }
         private readonly List<Disc> axes = new List<Disc>();
         private readonly List<Disc> solids = new List<Disc>();
@@ -92,12 +93,12 @@ namespace DeliveryGame.World
                 lamp.color = s.DoorGlow;
                 lamp.intensity = 3;
             }
+            ReadRoots();
             ReadKit();
             var rng = new LayoutRandom(data.Seed, 101);
             for (int i = 0; i < zones.Length; i++)
                 zones[i] = new Vector3((i%3+.5f)*data.MapSize.x/3 + rng.Range(-14f,14f),0,
                     (i/3+.5f)*data.MapSize.y/3 + rng.Range(-14f,14f));
-            ReadRoots();
             BuildFields();
             Paint();
             Compose();
@@ -163,6 +164,7 @@ namespace DeliveryGame.World
                     var renderer = filter.GetComponent<MeshRenderer>();
                     if (!mesh || !renderer) continue;
                     var local = prefab.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+                    if (art && roots.TryGetValue(i,out var foot)) { mesh = foot.Model; local = Matrix4x4.identity; }
                     var b = GeometryUtility.CalculateBounds(BoxCorners(mesh.bounds),local);
                     var side = new Vector2(Mathf.Abs(b.center.x)+b.extents.x,Mathf.Abs(b.center.z)+b.extents.z);
                     // Crowns are round, so the corners of their bounds are empty.
@@ -382,7 +384,8 @@ namespace DeliveryGame.World
                     {
                         float d = LayoutGeometry.SegmentDistance(t.Axis,eye,target,out float fraction);
                         float h = Mathf.Lerp(eye.y,target.y,fraction)-t.Point.y;
-                        if (d < t.Girth*.72f && h >= 0 && h < kit[t.Id].Trunk.max.y*t.Scale)
+                        // One can look through under an open tree.
+                        if (d < t.Girth*.72f && h >= (Open(t.Id) ? 1.7f*t.Scale : -.3f) && h < kit[t.Id].Trunk.max.y*t.Scale)
                         { hidden = true; break; }
                     }
                     if (hidden) continue;
@@ -396,16 +399,18 @@ namespace DeliveryGame.World
                     // searching smaller openings between existing trunks.
                     if (insert && !hidden)
                     {
-                        for (int pass = 0; pass < 2 && !hidden; pass++)
+                        // A palm has short roots and fits where the others do not.
+                        for (int pass = 0; pass < 3 && !hidden; pass++)
                         {
-                            float spacing = pass == 0 ? 8.2f : 5.5f;
+                            int id = pass < 2 ? Env.CanopyB : Env.Palm;
+                            float spacing = pass == 0 ? 8.2f : pass == 1 ? 5.5f : 4;
                             float stride = pass == 0 ? 1f : .25f;
                             for (float step = 2; step < distance-2; step += stride)
                             {
                                 var p = Vector3.Lerp(eye,target,step/distance);
                                 float height = p.y-Ground(p);
-                                if (height < 0 || height >= kit[0].Trunk.max.y*1.1f-.7f) continue; // Roots may settle by .6 m.
-                                if (!TryPlace(new Placement { Id=0,Point=p,Scale=1.1f,Yaw=step*13%360 },spacing)) continue;
+                                if (height < 0 || height >= kit[id].Trunk.max.y*1.1f-.7f) continue;
+                                if (!TryPlace(new Placement { Id=id,Point=p,Scale=1.1f,Yaw=step*13%360 },spacing)) continue;
                                 hidden = true;
                                 break;
                             }
@@ -564,6 +569,7 @@ namespace DeliveryGame.World
             var blocked = new bool[n*n];
             var heights = new float[n*n];
             int Index(Vector3 p) => Mathf.RoundToInt(p.z/cell)*n + Mathf.RoundToInt(p.x/cell);
+            var player = new GameObject("Player size").AddComponent<CapsuleCollider>(); player.radius = .39f; player.height = 1.1f;
             void Block(Collider collider)
             {
                 if (!collider.enabled || collider.isTrigger) return;
@@ -574,7 +580,13 @@ namespace DeliveryGame.World
                 for (int x = Mathf.Max(0,Mathf.CeilToInt(b.min.x/cell)); x <= Mathf.Min(n-1,Mathf.FloorToInt(b.max.x/cell)); x++)
                 {
                     var point = new Vector3(x*cell,b.center.y,z*cell);
-                    if (LayoutGeometry.Distance(point,collider.ClosestPoint(point)) <= .39f) blocked[z*n+x] = true;
+                    // The nearest point of a bent shape cannot be asked for, so try a player there.
+                    if (collider is MeshCollider)
+                    {
+                        point.y = Ground(point)+.3f+.55f;
+                        if (Physics.ComputePenetration(player,point,Quaternion.identity,collider,collider.transform.position,collider.transform.rotation,out _,out _)) blocked[z*n+x] = true;
+                    }
+                    else if (LayoutGeometry.Distance(point,collider.ClosestPoint(point)) <= .39f) blocked[z*n+x] = true;
                 }
             }
             foreach (var c in Renderer.GetComponentsInChildren<Collider>()) Block(c);
@@ -587,6 +599,7 @@ namespace DeliveryGame.World
             }
             for (int i = 0; i < houses.Count; i++)
                 foreach (var c in data.Terrain.transform.parent.Find("House_"+i).GetComponentsInChildren<Collider>()) Block(c);
+            UnityEngine.Object.DestroyImmediate(player.gameObject);
             for (int z = 0; z < n; z++) for (int x = 0; x < n; x++)
             {
                 var p = new Vector3(x*cell,0,z*cell);
@@ -752,15 +765,15 @@ namespace DeliveryGame.World
             foreach (var collider in Renderer.GetComponentsInChildren<Collider>())
             {
                 if (collider is CapsuleCollider && (collider.transform == Renderer.transform || collider.name == "Bamboo" || collider.name == "Fallen giant")) continue;
+                if (collider is MeshCollider && collider.name == "Roots") continue;
                 if (collider.name == "Stone" && collider is BoxCollider) stoneBoxes++;
                 else if (collider.name=="Log" && collider is BoxCollider) logBoxes++;
                 else unexpected++;
             }
             unexpected += Mathf.Abs(stoneBoxes-boulders)+Mathf.Abs(logBoxes-logs);
             result.Check("no plant colliders",unexpected == 0,$"unexpected dressing colliders={unexpected}");
-            string inside = RootReport(false,out _,out int hanging), rim = RootReport(true,out float worst,out int onRim);
-            result.Check("roots in the ground",hanging == 0 && rooted.Count >= trees.Count,
-                $"hanging={hanging} of {rooted.Count}, on the steep rim={onRim} (worst {worst:F1} m). {inside}");
+            string scan = ScanRoots(out int hanging,out int shut);
+            result.Check("roots in the ground, room under open trees",hanging == 0 && shut == 0 && rooted.Count >= trees.Count && rootBodies.Count == rooted.Count,scan);
             var (share,widest) = OpenGroundReport(4);
             result.Check("no open fields",share < .02f && widest < 7,$"{share:P1} of the land is 4 m or more from any plant, widest {widest:F1} m");
             ValidateCarpet(result);

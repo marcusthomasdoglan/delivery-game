@@ -64,7 +64,7 @@ namespace DeliveryGame.Testing
                 yield return StandWhere(grove, 14, true, s); if (!ok) { Note($"{plan}: cannot get near this grove"); continue; }
                 float began = Time.time;
                 while (Time.time < began + 8 && s.Current == BambooStalker.Mood.Statue) { Run(grove, false); yield return null; }
-                if (s.Current == BambooStalker.Mood.Statue) { asleep++; Note($"{plan}: it did not wake, {Flat(grove, Me.transform.position):F0} m away, sees them: {s.CanSee(Me)}"); Hold(Key.W, false); continue; }
+                if (s.Current == BambooStalker.Mood.Statue) { asleep++; Note($"{plan}: it did not wake, {Flat(grove, Me.transform.position):F0} m away at {Me.transform.position}, sees them: {s.CanSee(Me)}"); Hold(Key.W, false); continue; }
                 Hold(Key.W, false); Hold(Key.LeftShift, false); yield return new WaitForSeconds(.45f); // Time to understand what is going on.
                 Vector3 cover = Vector3.zero, target = AwayFrom(s.transform.position);
                 if (plan == "hide")

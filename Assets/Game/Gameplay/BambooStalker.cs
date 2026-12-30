@@ -245,6 +245,9 @@ namespace DeliveryGame.Gameplay
         private static bool Blocks(Collider collider) =>
             collider.name != "Bamboo" && collider.GetComponentInParent<NetworkObject>() == null;
 
+        // It strides over roots. They still hide people from it.
+        private static bool InTheWay(Collider collider) => !(collider is TerrainCollider) && collider.name != "Roots" && Blocks(collider);
+
         private void Track()
         {
             foreach (var player in FirstPersonPlayer.Active)
@@ -298,7 +301,7 @@ namespace DeliveryGame.Gameplay
             int near = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up * 3.6f + velocity * dt, .95f, touching, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < near; i++)
             {
-                if (touching[i] is TerrainCollider || !Blocks(touching[i])) continue;
+                if (!InTheWay(touching[i])) continue;
                 var into = Towards(touching[i], transform.position + Vector3.up * 3.6f);
                 velocity -= into * Mathf.Max(0, Vector3.Dot(velocity, into));
             }
@@ -341,7 +344,7 @@ namespace DeliveryGame.Gameplay
             int count = Physics.SphereCastNonAlloc(from, 1.1f, way, hits, reach, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                if (hits[i].collider is TerrainCollider || !Blocks(hits[i].collider)) continue;
+                if (!InTheWay(hits[i].collider)) continue;
                 // Already touching it: any way that does not lead further in will do.
                 if (hits[i].distance > 0 || Vector3.Dot(Towards(hits[i].collider, from), way) > 0) return false;
             }

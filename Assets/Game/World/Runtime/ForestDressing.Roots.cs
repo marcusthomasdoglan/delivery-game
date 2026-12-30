@@ -1,46 +1,77 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
+using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
 
 namespace DeliveryGame.World
 {
-    // Keeps the roots of trees on the ground when they stand on a hill.
+    // Stands trees, stumps and root clusters on bumpy ground. Each foot is slanted along the hill, and then every root
+    // bends to the ground right below it. The shader does that for the picture, Bend for the colliders, with the same sum.
     public sealed partial class ForestDressing
     {
-        // Steeper than this and crowns would look bent. What is left over is sunk into the ground, up to a share of the trunk.
-        private const float MaxSlant = 1.05f, MaxSink = .5f, RootDepth = .02f;
-        private readonly Dictionary<int, Vector3[]> rootTips = new Dictionary<int, Vector3[]>();
-        // Placed models with measured roots: where they went, for the validation.
-        private readonly List<(int Id, Matrix4x4 Matrix, float Sink)> rooted = new List<(int, Matrix4x4, float)>();
+        // Steeper than this and crowns would look bent.
+        private const float MaxSlant = 1.05f;
+        // Up to this height, unscaled, the wood follows the ground. Above BodyTop the capsule around the trunk takes over.
+        private const float FollowTop = 3, BodyTop = 3.2f;
+        private readonly Dictionary<int, RootShape> roots = new Dictionary<int, RootShape>();
+        private readonly List<(int Id, Matrix4x4 Matrix, float Scale)> rooted = new List<(int, Matrix4x4, float)>();
+        private readonly List<MeshCollider> rootBodies = new List<MeshCollider>();
+        private float[,] groundHeights;
+        private Texture2D groundMap;
 
         private void ReadRoots()
         {
             foreach (var shape in s.RootShapes)
-                if (shape.Tips != null && shape.Tips.Length > 0) rootTips[shape.Slot] = shape.Tips;
+                if (shape.Model && shape.Body && shape.Tips != null && shape.Tips.Length > 0) roots[shape.Slot] = shape;
+            var terrain = data.Terrain.terrainData; int size = terrain.heightmapResolution;
+            groundHeights = terrain.GetHeights(0,0,size,size); var pixels = new float[size*size];
+            for (int z = 0; z < size; z++) for (int x = 0; x < size; x++) pixels[z*size+x] = groundHeights[z,x] *= terrain.size.y;
+            groundMap = owner.Own(new Texture2D(size,size,TextureFormat.RFloat,false,true) { name = "Ground heights", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear });
+            groundMap.SetPixelData(pixels,0); groundMap.Apply(false,true);
+        }
+        // Safe on any thread, unlike Ground.
+        private float GroundAt(float x, float z)
+        {
+            int last = groundHeights.GetLength(0)-1;
+            float u = Mathf.Clamp01(x/data.MapSize.x)*last, v = Mathf.Clamp01(z/data.MapSize.y)*last;
+            int i = Mathf.Min((int)u,last-1), j = Mathf.Min((int)v,last-1); u -= i; v -= j;
+            return Mathf.Lerp(Mathf.Lerp(groundHeights[j,i],groundHeights[j,i+1],u),Mathf.Lerp(groundHeights[j+1,i],groundHeights[j+1,i+1],u),v);
         }
 
-        // The trunk stays upright. The model is slanted (a shear, y grows with x and z) so that its foot lies along the hill,
-        // and then lowered until the last root tip is in the ground. Nothing moves sideways, so all distances stay as planned.
+        // Roots stay off paths, doorsteps, open water and spawn points.
+        private bool RootsFit(int id, Vector3 p, Quaternion rotation, float scale)
+        {
+            foreach (var tip in roots[id].Tips)
+            {
+                var q = p+rotation*tip*scale;
+                if (Sample(trail,q) < .8f || Sample(route,q) < .8f || Sample(water,q) < -.5f || LayoutGeometry.Distance(q,data.PlayerSpawn.position) < 1.6f) return false;
+                for (int i = 0; i < houses.Count; i++)
+                {
+                    var h = data.HousePads[i]; if (LayoutGeometry.Distance(q,h.Center) > 15) continue;
+                    if (WallDistance(i,q,out var local) < .5f) return false;
+                    if (Mathf.Abs(local.x) < 1.6f && Mathf.Abs(local.z-Vector3.Dot(h.DropOff.position-h.Center,h.Forward)) < 1.8f) return false;
+                }
+            }
+            return true;
+        }
+
+        // The trunk stays upright. The model is slanted (a shear, y grows with x and z) so that its foot lies along the hill.
+        // Nothing moves sideways, so all distances stay as planned.
         private Vector3 SeatRoots(int id, Vector3 p, Quaternion rotation, float scale, out Vector2 slant)
         {
-            var tips = rootTips[id];
-            float center = Ground(p), mean = 0, xx = 0, zz = 0, xz = 0, xh = 0, zh = 0, mx = 0, mz = 0;
-            foreach (var tip in tips) { var q = rotation*tip*scale; mx += q.x/tips.Length; mz += q.z/tips.Length; mean += Ground(p+new Vector3(q.x,0,q.z))/tips.Length; }
+            var tips = roots[id].Tips;
+            float mean = 0, xx = 0, zz = 0, xz = 0, xh = 0, zh = 0, mx = 0, mz = 0;
+            foreach (var tip in tips) { var q = rotation*tip*scale; mx += q.x/tips.Length; mz += q.z/tips.Length; mean += GroundAt(p.x+q.x,p.z+q.z)/tips.Length; }
             foreach (var tip in tips)
             {
-                var q = rotation*tip*scale; float x = q.x-mx, z = q.z-mz, h = Ground(p+new Vector3(q.x,0,q.z))-mean;
+                var q = rotation*tip*scale; float x = q.x-mx, z = q.z-mz, h = GroundAt(p.x+q.x,p.z+q.z)-mean;
                 xx += x*x; zz += z*z; xz += x*z; xh += x*h; zh += z*h;
             }
             float det = xx*zz-xz*xz;
             slant = det > 1e-4f ? Vector2.ClampMagnitude(new Vector2((xh*zz-zh*xz)/det,(zh*xx-xh*xz)/det),MaxSlant) : Vector2.zero;
-            float low = center;
-            foreach (var tip in tips)
-            {
-                var q = rotation*tip*scale;
-                low = Mathf.Min(low,Ground(p+new Vector3(q.x,0,q.z))-slant.x*q.x-slant.y*q.z-q.y-RootDepth);
-            }
-            float trunk = ForestKit.Kind(id) == ForestKind.Tree ? kit[id].CrownBase : kit[id].Height;
-            p.y = Mathf.Max(low,center-MaxSink*trunk*scale);
+            p.y = mean-slant.x*mx-slant.y*mz+roots[id].Lift*scale;
             return p;
         }
         private static Matrix4x4 Slanted(Vector2 slant)
@@ -48,27 +79,118 @@ namespace DeliveryGame.World
             var m = Matrix4x4.identity; m.m10 = slant.x; m.m12 = slant.y; return m;
         }
 
-        // How far the highest root tip of each placed model hangs above the ground, by model. Ridge: the steep rim around the map.
-        public string RootReport(bool ridge, out float worst, out int hanging)
+        // Same as ForestRoots in ForestWind.hlsl.
+        private Vector3 Bend(Vector3 local, in Matrix4x4 matrix, float scale, float lift)
         {
-            var gaps = new SortedDictionary<int, List<(float Gap, float Sink)>>(); worst = 0; hanging = 0;
-            foreach (var (id,matrix,sink) in rooted)
+            var p = matrix.MultiplyPoint3x4(local); float height = (local.y+lift)*scale;
+            float follow = 1-Mathf.SmoothStep(0,1,height/(FollowTop*scale));
+            p.y += (GroundAt(p.x,p.z)-(p.y-height))*follow;
+            return p;
+        }
+
+        private struct Cook : IJobParallelFor
+        {
+            [ReadOnly] public NativeArray<EntityId> Meshes;
+            public void Execute(int i) => Physics.BakeMesh(Meshes[i],false);
+        }
+        // One solid shape per foot, bent like the picture. Worked out on all processor cores.
+        private void BuildRootBodies()
+        {
+            if (rooted.Count == 0) return;
+            var source = new Dictionary<int,(Vector3[] Points, int[] Triangles)>();
+            foreach (var pair in roots) source[pair.Key] = (pair.Value.Body.vertices,pair.Value.Body.triangles);
+            var bent = new Vector3[rooted.Count][];
+            Parallel.For(0,rooted.Count,i =>
             {
-                float edge = Mathf.Min(Mathf.Min(matrix.m03,matrix.m23),Mathf.Min(data.MapSize.x-matrix.m03,data.MapSize.y-matrix.m23));
-                if (edge < s.BoundaryBand+1 != ridge) continue;
-                float gap = float.MinValue;
-                foreach (var tip in rootTips[id]) { var q = matrix.MultiplyPoint3x4(tip); gap = Mathf.Max(gap,q.y-Ground(q)); }
-                if (!gaps.TryGetValue(id,out var list)) gaps[id] = list = new List<(float,float)>();
-                list.Add((gap,sink)); worst = Mathf.Max(worst,gap); if (gap > .1f) hanging++;
-            }
-            var lines = new List<string>();
-            foreach (var pair in gaps)
+                var (id,matrix,scale) = rooted[i]; var from = source[id].Points; var to = new Vector3[from.Length]; var middle = (Vector3)matrix.GetColumn(3);
+                for (int k = 0; k < to.Length; k++) to[k] = Bend(from[k],matrix,scale,roots[id].Lift)-middle;
+                bent[i] = to;
+            });
+            var meshes = new Mesh[rooted.Count]; var ids = new NativeArray<EntityId>(rooted.Count,Allocator.TempJob);
+            for (int i = 0; i < meshes.Length; i++)
             {
-                var list = pair.Value; int over = 0; float top = 0, sunk = 0, deepest = 0;
-                foreach (var (gap,sink) in list) { if (gap > .1f) over++; top = Mathf.Max(top,gap); sunk += sink/list.Count; deepest = Mathf.Max(deepest,sink); }
-                lines.Add(FormattableString.Invariant($"{ForestKit.Slots[pair.Key]}: {over} of {list.Count} hang, worst {top:F2} m, sunk {sunk:F2} m on average, {deepest:F2} m at most"));
+                var mesh = meshes[i] = owner.Own(new Mesh { name = "Roots" });
+                mesh.vertices = bent[i]; mesh.triangles = source[rooted[i].Id].Triangles; ids[i] = mesh.GetEntityId();
             }
-            return string.Join("; ",lines);
+            new Cook { Meshes = ids }.Schedule(meshes.Length,8).Complete(); ids.Dispose();
+            for (int i = 0; i < meshes.Length; i++)
+            {
+                var body = new GameObject("Roots"); body.transform.SetParent(Renderer.transform,false); body.transform.position = rooted[i].Matrix.GetColumn(3);
+                var collider = body.AddComponent<MeshCollider>(); collider.sharedMesh = meshes[i]; rootBodies.Add(collider);
+            }
+        }
+
+        // Whether light from the side reaches a place. The hollow inside of the wood is closed all around.
+        private static bool Seen(MeshCollider body, Vector3 from, float reach)
+        {
+            for (int k = 0; k < 16; k++) if (!body.Raycast(new Ray(from,Heading(k*22.5f)),out _,reach*2.5f)) return true;
+            return false;
+        }
+
+        // Looks up from the ground everywhere under every tree. A closed foot may show no air. Under an open one a player must fit.
+        public string ScanRoots(out int hanging, out int closed, List<Vector3> found = null)
+        {
+            bool backs = Physics.queriesHitBackfaces; Physics.queriesHitBackfaces = true;
+            hanging = closed = 0; string tight = ""; int open = 0, inside = 0, outside = 0; float worst = 0, room = 0; var names = new SortedDictionary<string,int>();
+            // Mushrooms on stumps, moss and ridges in the bark stick out on level ground too. Those are not gaps.
+            var level = new Dictionary<int,MeshCollider>();
+            foreach (var pair in roots) { level[pair.Key] = new GameObject("Level").AddComponent<MeshCollider>(); level[pair.Key].sharedMesh = pair.Value.Body; }
+            MeshCollider plain = null;
+            bool Ledge(in Matrix4x4 matrix, float scale, Vector3 at)
+            {
+                Vector3 x = matrix.GetColumn(0), z = matrix.GetColumn(2), d = at-(Vector3)matrix.GetColumn(3); x.y = z.y = d.y = 0;
+                var local = new Vector3(Vector3.Dot(d,x),0,Vector3.Dot(d,z))/(scale*scale); Physics.queriesHitBackfaces = false; bool any = false;
+                for (int k = 0; k < 9 && !any; k++)
+                    any = plain.Raycast(new Ray(local+new Vector3(k%3-1,0,k/3-1)*.12f+Vector3.up*.02f,Vector3.up),out var above,1.3f) && above.distance > .04f;
+                Physics.queriesHitBackfaces = true; return any;
+            }
+            var probe = new GameObject("Player size").AddComponent<CapsuleCollider>(); probe.radius = .4f; probe.height = 1.1f;
+            for (int i = 0; i < rooted.Count; i++)
+            {
+                var (id,matrix,scale) = rooted[i]; var shape = roots[id]; var body = rootBodies[i]; plain = level[id]; var middle = (Vector3)matrix.GetColumn(3);
+                // Nobody gets to the cliff around the map.
+                if (Mathf.Min(Mathf.Min(middle.x,middle.z),Mathf.Min(data.MapSize.x-middle.x,data.MapSize.y-middle.z)) < s.BoundaryBand) { outside++; continue; }
+                float reach = 0; foreach (var tip in shape.Tips) reach = Mathf.Max(reach,new Vector2(tip.x,tip.z).magnitude*scale);
+                if (shape.Open)
+                {
+                    // Too steep to stand on.
+                    if (new Vector2(matrix.m10,matrix.m12).magnitude > .85f*scale) { outside++; continue; }
+                    open++; const float step = .2f; int half = Mathf.CeilToInt((reach+1)/step), wide = 2*half+1; var seen = new bool[wide,wide];
+                    bool Free(int x, int z)
+                    {
+                        float px = middle.x+(x-half)*step, pz = middle.z+(z-half)*step;
+                        // Feet step over what is lower than 30 cm.
+                        return !Physics.ComputePenetration(probe,new Vector3(px,GroundAt(px,pz)+.3f+.55f,pz),Quaternion.identity,body,body.transform.position,Quaternion.identity,out _,out _);
+                    }
+                    var queue = new Queue<(int,int)>(); queue.Enqueue((0,0)); seen[0,0] = true; int core = 0, reached = 0;
+                    while (queue.Count > 0)
+                    {
+                        var (x,z) = queue.Dequeue();
+                        foreach (var (a,b) in new[] { (x+1,z),(x-1,z),(x,z+1),(x,z-1) })
+                            if (a >= 0 && b >= 0 && a < wide && b < wide && !seen[a,b] && Free(a,b)) { seen[a,b] = true; queue.Enqueue((a,b)); }
+                    }
+                    for (int z = 0; z < wide; z++) for (int x = 0; x < wide; x++)
+                        if ((x-half)*(x-half)+(z-half)*(z-half) < scale*scale/(step*step)) { core++; if (seen[x,z]) reached++; }
+                    room += reached/(float)core;
+                    if (reached*4 >= core) inside++; else { closed++; found?.Add(middle); tight += FormattableString.Invariant($" [{middle.x:F0},{middle.z:F0} {scale:F2}x, slope {new Vector2(matrix.m10,matrix.m12).magnitude/scale:F2}, free {reached/(float)core:P0}]"); }
+                    continue;
+                }
+                int air = 0; float high = 0;
+                for (float z = -reach; z <= reach; z += .2f) for (float x = -reach; x <= reach; x += .2f)
+                {
+                    var from = new Vector3(middle.x+x,0,middle.z+z); from.y = GroundAt(from.x,from.z)+.02f;
+                    // The first bark overhead must be an underside. From inside the wood it is the back of a side.
+                    var up = new Ray(from,Vector3.up); Physics.queriesHitBackfaces = false;
+                    bool under = body.Raycast(up,out var hit,Mathf.Min(1.2f,.4f*scale+.3f)); Physics.queriesHitBackfaces = true;
+                    if (under && hit.distance > .06f && body.Raycast(up,out var first,2) && first.distance > hit.distance-.002f && !Ledge(matrix,scale,from) && Seen(body,from+Vector3.up*(hit.distance/2),reach)) { air++; high = Mathf.Max(high,hit.distance); }
+                }
+                if (air < 2) continue;
+                hanging++; worst = Mathf.Max(worst,high); found?.Add(middle); names.TryGetValue(ForestKit.Slots[id],out int count); names[ForestKit.Slots[id]] = count+1;
+            }
+            foreach (var mesh in level.Values) UnityEngine.Object.DestroyImmediate(mesh.gameObject);
+            Physics.queriesHitBackfaces = backs; UnityEngine.Object.DestroyImmediate(probe.gameObject);
+            var parts = new List<string>(); foreach (var pair in names) parts.Add(pair.Key+" "+pair.Value);
+            return FormattableString.Invariant($"{hanging} of {rooted.Count-open-outside} closed feet show air (highest {worst:F2} m; {string.Join(", ",parts)}). A player can walk under {inside} of {open} open trees, on average {room/Mathf.Max(1,open):P0} of the middle{tight}");
         }
     }
 }

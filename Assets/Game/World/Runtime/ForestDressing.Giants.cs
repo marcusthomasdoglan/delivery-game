@@ -84,11 +84,11 @@ namespace DeliveryGame.World
             }
             var rest = Vector3.Lerp(low,high,.9f); rest.y = 0;
             foreach (int side in new[] { 1,-1 })
-                foreach (int id in new[] { Env.CanopyA,Env.CanopyB })
+                foreach (int id in new[] { Env.CanopyB,Env.CanopyA })
                 {
-                    float girth = Mathf.Max(kit[id].Trunk.extents.x,kit[id].Trunk.extents.z);
+                    float scale = id == Env.CanopyA ? WalkUnder : 1, girth = scale*Mathf.Max(kit[id].Trunk.extents.x,kit[id].Trunk.extents.z);
                     var lean = Vector3.Cross(Vector3.up,flat)*side; var p = rest+lean*(girth*.8f+GiantRadius*.75f);
-                    if (!TryPlace(new Placement { Id = id, Point = p, Scale = 1, Yaw = Mathf.Repeat(p.x*37+p.z*11,360) },DarkSpacing*.6f)) continue;
+                    if (!TryPlace(new Placement { Id = id, Point = p, Scale = scale, Yaw = Mathf.Repeat(p.x*37+p.z*11,360) },DarkSpacing*.6f)) continue;
                     Lay(giant); return true;
                 }
             return false;

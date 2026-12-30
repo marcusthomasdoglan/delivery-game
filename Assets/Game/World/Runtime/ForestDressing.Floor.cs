@@ -66,6 +66,7 @@ namespace DeliveryGame.World
         private void Enliven(int id, Prototype model, Material material)
         {
             float wind = s.Wind;
+            if (roots.TryGetValue(id,out var foot)) ForestWind.Rooted(material,FollowTop,foot.Lift,groundMap,data.MapSize.x);
             switch (ForestKit.Kind(id))
             {
                 case ForestKind.Tree:

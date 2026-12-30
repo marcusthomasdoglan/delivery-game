@@ -200,8 +200,18 @@ namespace DeliveryGame.Testing
                 yield return null;
             }
         }
+        // Low roots stop the feet without showing up below. After half a second on the spot it goes round, first on one side, then the other.
+        private Vector3 steeredFrom; private float steeredAt, movedAt, detourUntil; private int detours;
         private Vector3 Steer(Vector3 wanted, float distance)
         {
+            if (Time.time > steeredAt + .3f || Flat(steeredFrom, Me.transform.position) > .4f)
+            {
+                if (Time.time > detourUntil + 2) detours = 0;
+                steeredFrom = Me.transform.position; movedAt = Time.time;
+            }
+            steeredAt = Time.time;
+            if (Time.time > movedAt + .5f && distance > 1) { detours++; detourUntil = Time.time + .6f + .2f * detours; movedAt = Time.time; }
+            if (Time.time < detourUntil) wanted = Quaternion.Euler(0, (60 + 25 * (detours % 4)) * (detours % 2 == 0 ? 1 : -1), 0) * wanted;
             for (int i = 0; i < 15; i++)
             {
                 float angle = (i + 1) / 2 * 20 * (i % 2 == 0 ? 1 : -1);
@@ -514,7 +524,7 @@ namespace DeliveryGame.Testing
             var look = camera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(); if (look != null) look.renderPostProcessing = false;
             yield return Speed("on the river without grading", camera); if (look != null) look.renderPostProcessing = true;
             yield return Wildlife(generator, camera);
-            foreach (int seed in new[] { 1, 2, 348343114, 2114612723, -7, -2140597857 })
+            foreach (int seed in new[] { 1, 4, 348343114, 1660702855, -7, -1888522853 })
             {
                 string error = null; RainforestValidationResult result = null;
                 try { generator.Generate(seed); result = RainforestValidation.Check(generator); generator.Dressing.Validate(result); }
