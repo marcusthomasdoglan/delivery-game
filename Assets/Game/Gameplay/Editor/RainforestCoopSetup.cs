@@ -69,6 +69,7 @@ namespace DeliveryGame.Gameplay.Editor
             var director = runs.GetComponent<MonsterDirector>();
             if (director == null) director = runs.gameObject.AddComponent<MonsterDirector>();
             GameplayTestSetup.Assign(director, "stalkerPrefab", BambooStalkerSetup.Ensure());
+            ForestAmbienceSetup.Apply(runs);
             var session = new SerializedObject(runs);
             var pool = session.FindProperty("seedPool");
             pool.arraySize = CheckedSeeds.Length;

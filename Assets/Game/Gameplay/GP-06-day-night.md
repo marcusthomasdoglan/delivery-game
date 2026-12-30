@@ -14,6 +14,7 @@ Every run starts by day. If the players take too long, night falls.
 - `PhaseChanged` is raised on every machine and `IsNight` can be read at any time. `MonsterDirector` uses it to send out a second bamboo stalker (see GP-08).
 - The host can press Esc and use "Skip ahead" to jump to the next part of the day.
 - Colors, light, fog and stars for each look are in `RainforestMapSettings` (Day, Golden, Dusk, Night, Dawn). `ForestRenderer.Sky.cs` blends them; `ForestSky.shader` draws the sky.
+- `ForestAmbience`, also next to `RunSession`, plays the sound of the forest: soft birds by day, crickets at night, a calm wind all the time. Its three volumes are in the Inspector. The birds fade out during dusk before the crickets come in. The loops in `Assets/Game/Audio/Forest` are mixed from Creative Commons 0 recordings; `ArtSource/Audio/Forest/make_forest_loops.py` lists them and mixes them again.
 - Test: `Tools/Run-Playtest.ps1 -Mode daynight`.
 
-Players have no light of their own yet, so walking at night away from the boat is close to blind.
+For the lantern and flashlights see GP-07.

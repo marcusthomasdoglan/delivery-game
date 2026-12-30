@@ -497,6 +497,7 @@ GameObject:
   - component: {fileID: 1842200005}
   - component: {fileID: 1842200006}
   - component: {fileID: 1842200007}
+  - component: {fileID: 1842200008}
   m_Layer: 0
   m_Name: RunSession
   m_TagString: Untagged
@@ -618,6 +619,25 @@ MonoBehaviour:
   atNight: 2
   startDistance: 60
   restartSeconds: 10
+--- !u!114 &1842200008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1842200001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 601da97ce5a84c24c9ff91efc5f6c1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.ForestAmbience
+  birds: {fileID: 8300000, guid: 8d4e8fc47f303094eb3d29a72bbd163c, type: 3}
+  crickets: {fileID: 8300000, guid: 6d0a50b3c7d58b144b4b81147d67d1b0, type: 3}
+  wind: {fileID: 8300000, guid: a8bb2e01ce31c344b991c9579e482a09, type: 3}
+  birdsVolume: 0.5
+  cricketsVolume: 0.45
+  windVolume: 0.4
+  fadeSeconds: 4
 --- !u!1 &1900300010
 GameObject:
   m_ObjectHideFlags: 0
