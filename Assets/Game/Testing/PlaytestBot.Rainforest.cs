@@ -57,6 +57,15 @@ namespace DeliveryGame.Testing
         private void Force(string field, object value) =>
             typeof(RunSession).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(runs, value);
 
+        private void CheckMonsters(string who)
+        {
+            int Count(string name) => FindObjectsByType<Transform>().Count(t => t.name == name && t.parent != null && t.parent.name == "Rainforest_Generated");
+            var squad = GameObject.Find("Gnome Squad");
+            int gnomes = squad != null ? squad.transform.childCount - 1 : 0; // One child is the light.
+            Check(who + " has the gnomes, the Bellringer and the Hedgegrin", gnomes == GnomeSquad.Names.Length && Count("Bellringer") == 1 && Count("Hedgegrin") == 1,
+                $"{gnomes} gnomes, {Count("Bellringer")} Bellringer, {Count("Hedgegrin")} Hedgegrin");
+        }
+
         private IEnumerator ForestHost()
         {
             int delivered = 0;
@@ -72,6 +81,7 @@ namespace DeliveryGame.Testing
             CheckSpawn("host");
             Check("six named houses", runs.CurrentLayout.DeliveryPoints.Count == 6, string.Join(",", runs.CurrentLayout.DeliveryPoints.Select(p => p.HouseLabel)));
             Check("three packages start in the boat", Items.Count == 3 && Boat.Cargo.AttachedPackages.Count == 3, string.Join(",", Items.Select(i => i.HouseLabel)));
+            CheckMonsters("host");
             yield return PlayerShot("coop-start");
             Signal("f_up", LayoutText());
             yield return Await("f_aboard", 60);
@@ -95,6 +105,7 @@ namespace DeliveryGame.Testing
             yield return new WaitForSeconds(1);
             Check("New Run makes a new rainforest", ok, $"seed {runs.CurrentLayout?.Seed}");
             CheckSpawn("host after New Run");
+            CheckMonsters("host after New Run");
             Check("only one forest exists after New Run", FindObjectsByType<ForestRenderer>().Length == 1, FindObjectsByType<ForestRenderer>().Length);
             Signal("f_new", LayoutText());
             yield return Await("f_client_done", 60);
@@ -111,6 +122,7 @@ namespace DeliveryGame.Testing
             Check("client forest matches the host", LayoutText() == Received("f_up"), LayoutText());
             yield return new WaitForSeconds(1);
             CheckSpawn("client");
+            CheckMonsters("client");
             StartCoroutine(Trace("client itself", () => Me != null ? Me.transform.position : Vector3.zero));
             Signal("f_aboard");
             yield return Await("f_parked", 180);

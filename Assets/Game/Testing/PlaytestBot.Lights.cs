@@ -26,9 +26,16 @@ namespace DeliveryGame.Testing
                     var from = Quaternion.Euler(0, angle, 0) * Vector3.forward; var side = Vector3.Cross(Vector3.up, from);
                     if (!Clear(HousePoint(0) + from * away, out mine) || !Clear(mine - from * 2.6f + side * 1.3f, out other)) continue;
                     var eye = mine + Vector3.up; var line = HousePoint(1.2f) - eye;
-                    if (!Physics.SphereCast(eye, .35f, line, out _, line.magnitude - 1.5f, ~0, QueryTriggerInteraction.Ignore)) return true;
+                    if (!Physics.SphereCast(eye, .35f, line, out _, line.magnitude - 1.5f, ~0, QueryTriggerInteraction.Ignore) &&
+                        Leafless(mine, mine - from * 3) && Leafless(mine, other)) return true;
                 }
             mine = other = default; return false;
+        }
+        // Plants have no colliders, so ask the forest whether any stand in the view.
+        private bool Leafless(Vector3 from, Vector3 to)
+        {
+            for (int i = 0; i <= 6; i++) if (Forests.Dressing.Overgrown(Vector3.Lerp(from, to, i / 6f), .9f)) return false;
+            return true;
         }
         private bool Clear(Vector3 at, out Vector3 ground)
         {

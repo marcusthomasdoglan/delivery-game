@@ -31,7 +31,7 @@ namespace DeliveryGame.World
             if (Dressing?.Renderer) Dressing.Renderer.ShowTime(phase, progress);
         }
         internal LayoutPlan Plan { get; private set; }
-        private void Start() { if (GenerateOnPlay) Generate(TestSeed); }
+        private void Start() { if (GenerateOnPlay && CurrentLayout == null) Generate(TestSeed); }
         private void OnDestroy() { Clear(); }
         public void Clear()
         {

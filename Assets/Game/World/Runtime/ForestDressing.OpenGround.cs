@@ -51,6 +51,15 @@ namespace DeliveryGame.World
                 }
         }
 
+        // Whether leaves or stones taller than this reach over the point.
+        public bool Overgrown(Vector3 p, float height)
+        {
+            foreach (var item in placements)
+                if (!item.Hang && kit[item.Id].CrownBase == float.MaxValue && kit[item.Id].Height*item.Scale > height &&
+                    LayoutGeometry.Distance(p,item.Point) < kit[item.Id].Radius*item.Scale) return true;
+            return false;
+        }
+
         // Share of the plantable land that is far from any plant, and the most open spot.
         public (float Share, float Widest) OpenGroundReport(float radius)
         {

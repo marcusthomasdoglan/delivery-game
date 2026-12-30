@@ -60,7 +60,8 @@ namespace DeliveryGame.Gameplay.Editor
             var generator = GameplaySceneObjects.First<RainforestMapGenerator>();
             if (generator == null) generator = new GameObject("RainforestMap").AddComponent<RainforestMapGenerator>();
             generator.Settings = settings;
-            generator.GenerateOnPlay = false; // RunSession generates with the host's seed.
+            generator.TestSeed = 1;
+            generator.GenerateOnPlay = true; // The lobby looks at the gnomes; RunSession then generates with the host's seed.
             generator.ShowOverlays = false;
             var runs = GameplaySceneObjects.First<RunSession>();
             GameplayTestSetup.Assign(runs, "mapGenerator", generator);
@@ -70,6 +71,7 @@ namespace DeliveryGame.Gameplay.Editor
             if (director == null) director = runs.gameObject.AddComponent<MonsterDirector>();
             GameplayTestSetup.Assign(director, "stalkerPrefab", BambooStalkerSetup.Ensure());
             ForestAmbienceSetup.Apply(runs);
+            ConfigureMonsters(generator, runs);
             var session = new SerializedObject(runs);
             var pool = session.FindProperty("seedPool");
             pool.arraySize = CheckedSeeds.Length;
@@ -97,5 +99,31 @@ namespace DeliveryGame.Gameplay.Editor
             AssetDatabase.SaveAssets();
             Debug.Log("Rainforest co-op scene ready: " + ScenePath);
         }
+
+        // The gnome squad, the Bellringer on the trail and the Hedgegrin beside it.
+        private static void ConfigureMonsters(RainforestMapGenerator generator, RunSession runs)
+        {
+            const string monsters = "Assets/Game/Art/Monsters/", plants = "Assets/Game/Art/Environment/Prefabs/";
+            var world = generator.gameObject;
+            var squad = world.GetComponent<GnomeSquad>();
+            if (squad == null) squad = world.AddComponent<GnomeSquad>();
+            squad.LobbyCamera = GameplaySceneObjects.Named("LobbyCamera").GetComponent<Camera>();
+            squad.Members = Array.ConvertAll(GnomeSquad.Names, name => Load<GameObject>($"{monsters}{name}/PF_{name}.prefab"));
+
+            var patrol = world.GetComponent<BellringerPatrol>();
+            if (patrol == null) patrol = world.AddComponent<BellringerPatrol>();
+            patrol.Prefab = Load<GameObject>(monsters + "Bellringer/PF_Bellringer.prefab");
+            patrol.Walk = Load<AnimationClip>(monsters + "Bellringer/Lumber.anim");
+
+            var ambush = runs.GetComponent<HedgegrinAmbush>();
+            if (ambush == null) ambush = runs.gameObject.AddComponent<HedgegrinAmbush>();
+            ambush.World = generator;
+            ambush.Monster = Load<GameObject>(monsters + "Hedgegrin/PF_Hedgegrin.prefab");
+            ambush.Bush = Load<GameObject>(plants + "PF_Env_Bush_A.prefab");
+            ambush.Stump = Load<GameObject>(plants + "PF_Env_Stump_A.prefab");
+            foreach (var part in new Component[] { squad, patrol, ambush }) EditorUtility.SetDirty(part);
+        }
+        private static T Load<T>(string path) where T : UnityEngine.Object =>
+            AssetDatabase.LoadAssetAtPath<T>(path) ?? throw new InvalidOperationException("Missing " + path);
     }
 }

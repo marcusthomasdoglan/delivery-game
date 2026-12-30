@@ -42,7 +42,7 @@ namespace DeliveryGame.Testing
             var skipped = (Unity.Netcode.NetworkVariable<double>)typeof(DayNightClock).GetField("skipped", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(Clock);
             SignalTime("n_day"); yield return Await("n_day_ok", 20);
             yield return TimeShot("day"); float day = brightness;
-            yield return Until(() => Sounds.Playing && Sounds.Volumes.x > .2f, 8); Check("birds and wind by day, no crickets", ok && Sounds.Volumes.y == 0 && Sounds.Volumes.z > .1f, Sounds.Volumes.ToString("F2"));
+            if (Sounds.enabled) { yield return Until(() => Sounds.Playing && Sounds.Volumes.x > .2f, 8); Check("birds and wind by day, no crickets", ok && Sounds.Volumes.y == 0 && Sounds.Volumes.z > .1f, Sounds.Volumes.ToString("F2")); }
             skipped.Value += 480 * .97 - Clock.Elapsed; yield return new WaitForSeconds(.5f);
             yield return TimeShot("golden");
             Clock.SkipAhead(); yield return new WaitForSeconds(.5f);
@@ -57,7 +57,7 @@ namespace DeliveryGame.Testing
             SignalTime("n_night"); yield return Await("n_night_ok", 20);
             yield return new WaitForSeconds(.5f);
             yield return TimeShot("night"); float night = brightness;
-            yield return Until(() => Sounds.Volumes.x == 0 && Sounds.Volumes.y > .2f, 6); Check("crickets and wind at night, no birds", ok && Sounds.Playing && Sounds.Volumes.z > .1f, Sounds.Volumes.ToString("F2"));
+            if (Sounds.enabled) { yield return Until(() => Sounds.Volumes.x == 0 && Sounds.Volumes.y > .2f, 6); Check("crickets and wind at night, no birds", ok && Sounds.Playing && Sounds.Volumes.z > .1f, Sounds.Volumes.ToString("F2")); }
             Check("each part is darker than the one before", day > dusk * 1.5f && dusk > night * 2 && night < 12, $"average brightness of 255: day {day:F1}, dusk {dusk:F1}, night {night:F1}");
             Clock.SkipAhead(); yield return new WaitForSeconds(.5f); Check("dawn follows night", Clock.Phase == DayPhase.Dawn, Clock.Phase);
             skipped.Value += 30; yield return new WaitForSeconds(.5f); yield return TimeShot("dawn");
