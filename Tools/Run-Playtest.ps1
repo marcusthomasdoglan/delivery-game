@@ -6,10 +6,11 @@
 # stalker: the bamboo monster and two players: hiding, waking, catching, escaping, walking, everyone caught.
 # chase: six maps, one player each who freezes, walks, sprints or hides from the bamboo monster, and six patrols without players near.
 # film: pictures of the bamboo monster walking, hunting and catching, 30 a second, to judge how it moves.
+# steps: footsteps on every kind of ground, heard by two players. Saves what they heard as own-steps.wav and other-steps.wav.
 # pool: full check of the maps given with -Seeds, spread over 12 processes. GOOD lines are safe for RainforestCoopSetup.CheckedSeeds.
 # beach: rams the boat into the banks of eight maps, gets out and back in, and checks it always gets away again.
 # forest: rainforest scene; run it alone so its frame rate is meaningful. seeds: 48 random maps and 7 fixed ones. colors: ground color comparison.
-param([ValidateSet("coop","forest","forestcoop","seeds","colors","boat","beach","daynight","lights","pool","stalker","chase","film")][string]$Mode = "coop", [int]$TimeoutSeconds = 300, [int[]]$Seeds = @())
+param([ValidateSet("coop","forest","forestcoop","seeds","colors","boat","beach","daynight","lights","pool","stalker","chase","film","steps")][string]$Mode = "coop", [int]$TimeoutSeconds = 300, [int[]]$Seeds = @())
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $exe = Join-Path $root "Logs\PlaytestBuild\DeliveryPlaytest.exe"
@@ -22,6 +23,7 @@ $roles = @(switch ($Mode) {
     "daynight" { "nhost", "nclient", "nlate" }
     "lights" { "lhost", "lclient" }
     "stalker" { "shost", "sclient" }
+    "steps" { "whost", "wclient" }
     "chase" { 1..12 | ForEach-Object { "chase$_" } }
     "film" { "film1", "film2", "film3" }
     "pool" { 1..12 | ForEach-Object { "seeds$_" } }

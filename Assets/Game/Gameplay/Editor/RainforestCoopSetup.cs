@@ -43,6 +43,7 @@ namespace DeliveryGame.Gameplay.Editor
             using (var edit = new PrefabUtility.EditPrefabContentsScope(GameplayTestSetup.PrefabPath))
                 edit.prefabContentsRoot.GetComponentInChildren<Camera>(true).gameObject.tag = "MainCamera";
             HandLightSetup.Ensure();
+            FootstepSetup.Apply();
 
             // An existing scene keeps its identity and any hand-made additions.
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null &&

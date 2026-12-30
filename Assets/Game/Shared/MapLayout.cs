@@ -19,6 +19,8 @@ namespace DeliveryGame.Shared
         public List<Waterway> Rivers = new List<Waterway>();
         public bool ArrivesByRiver;
         public Pose BoatSpawn;
+        // What the bare ground is like at a point. Optional: without it everything is grass.
+        [NonSerialized] public Func<Vector3, Footing> GroundAt;
 
         public bool WaterAt(Vector3 point, out float level)
         {

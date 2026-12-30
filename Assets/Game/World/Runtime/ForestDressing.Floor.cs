@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DeliveryGame.Shared;
 using UnityEngine;
 
 namespace DeliveryGame.World
@@ -17,6 +18,18 @@ namespace DeliveryGame.World
             Mathf.PerlinNoise(p.x*.23f+31,p.z*.23f+67)+.25f*(pick-.5f) > .56f;
         private bool Littered(Vector3 p) => litter != null &&
             litter[Mathf.Clamp((int)(p.z/LitterCell),0,litterZ-1)*litterX+Mathf.Clamp((int)(p.x/LitterCell),0,litterX-1)];
+
+        // How the ground sounds under a foot: what lies on it counts, not the paint hidden beneath the plants.
+        internal Footing FootingAt(Vector3 p)
+        {
+            if (p.x < 0 || p.z < 0 || p.x > data.MapSize.x || p.z > data.MapSize.y) return Footing.Grass;
+            if (Smoothed(water,p) < 2.5f) return Footing.Mud;
+            if (Littered(p)) return Footing.Leaves;
+            var terrain = data.Terrain.terrainData; int size = terrain.alphamapResolution;
+            var paint = terrain.GetAlphamaps(Mathf.Clamp((int)(p.x/data.MapSize.x*size),0,size-1),Mathf.Clamp((int)(p.z/data.MapSize.y*size),0,size-1),1,1);
+            // Worn patches of the trail.
+            return paint[0,0,1] > .28f ? Footing.Mud : Footing.Grass;
+        }
 
         // Decides where leaves have piled up. Reads only the seed and what already grows there.
         private void SpreadLitter()
@@ -150,6 +163,15 @@ namespace DeliveryGame.World
                 land++; if (Littered(p)) leaves++;
             }
             float share = leaves/(float)Mathf.Max(1,land);
+            var steps = new int[6]; int asked = 0;
+            for (float z = 6; z < data.MapSize.y-6; z += 3) for (float x = 6; x < data.MapSize.x-6; x += 3)
+            {
+                var p = new Vector3(x,0,z); if ((data.MaskAt(p)&LayoutMask.Water) != 0) continue;
+                asked++; steps[(int)FootingAt(p)]++;
+            }
+            float Part(Footing ground) => steps[(int)ground]/(float)Mathf.Max(1,asked);
+            result.Check("ground underfoot",Part(Footing.Grass) > .3f && Part(Footing.Leaves) > .1f && Part(Footing.Mud) > .02f,
+                $"grass {Part(Footing.Grass):P0}, leaves {Part(Footing.Leaves):P0}, mud {Part(Footing.Mud):P0}");
             // In a player build a material can lose the glow that it has in the editor.
             int dull = 0;
             foreach (var material in floorSurfaces) if (!material.IsKeywordEnabled("_EMISSION") || !material.GetTexture("_EmissionMap")) dull++;

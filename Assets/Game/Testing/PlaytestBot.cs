@@ -75,6 +75,8 @@ namespace DeliveryGame.Testing
         private void Awake()
         {
             Application.targetFrameRate = 60;
+            // Only the footstep test listens, and it keeps the speakers quiet itself.
+            if (role != "whost" && role != "wclient") AudioListener.volume = 0;
             Application.logMessageReceived += (text, stack, type) =>
             {
                 if (type == LogType.Log) return;
@@ -104,6 +106,8 @@ namespace DeliveryGame.Testing
             else if (role.StartsWith("film")) yield return Film();
             else if (role == "lhost") yield return LightHost();
             else if (role == "lclient") yield return LightClient();
+            else if (role == "whost") yield return StepsHost();
+            else if (role == "wclient") yield return StepsClient();
             else if (role == "colors") yield return Colors();
             else if (role.StartsWith("seeds")) yield return Seeds();
             else

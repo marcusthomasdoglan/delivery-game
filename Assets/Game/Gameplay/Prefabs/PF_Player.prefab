@@ -108,6 +108,7 @@ GameObject:
   - component: {fileID: 903000001}
   - component: {fileID: 903000002}
   - component: {fileID: 1801972395640146828}
+  - component: {fileID: 3494194675785915875}
   m_Layer: 0
   m_Name: PF_Player
   m_TagString: Untagged
@@ -336,6 +337,93 @@ MonoBehaviour:
   whileCarrying: {x: 0.08, y: 0.16, z: 0.16}
   otherFlashlight: {x: 0.36, y: 0.74, z: 0.34}
   otherLantern: {x: -0.5, y: 0.76, z: 0.42}
+--- !u!114 &3494194675785915875
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3625121360551823657}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c14c3504eac0fa54b81b4e945cab2808, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.Footsteps
+  surfaces:
+  - Ground: 0
+    Volume: 1
+    Clips:
+    - {fileID: 8300000, guid: 04a0f051848d2c544b6029095f0a0fd1, type: 3}
+    - {fileID: 8300000, guid: 0a30e336ee0c84845a4bdd9e3fc68eee, type: 3}
+    - {fileID: 8300000, guid: 77a910ba9a4154e40810d4e15bb9d477, type: 3}
+    - {fileID: 8300000, guid: 50687cc4bdeff2a4ab68193a81271194, type: 3}
+    - {fileID: 8300000, guid: c07100963fc6ae44b844832e92f7f21d, type: 3}
+    - {fileID: 8300000, guid: 890c9491c76cca349844c38423e8d735, type: 3}
+    - {fileID: 8300000, guid: 8d1a8146209fa1549976d58a09f7c53b, type: 3}
+    - {fileID: 8300000, guid: 365df43cae7470644a74d98b8234f6df, type: 3}
+  - Ground: 1
+    Volume: 1
+    Clips:
+    - {fileID: 8300000, guid: 4da685f1a0cca234d948166eb8a1d08a, type: 3}
+    - {fileID: 8300000, guid: 45cb5d2bb1135e64e96f87fd7995aa34, type: 3}
+    - {fileID: 8300000, guid: ded63e8b118fa5b48a9226aae41fc655, type: 3}
+    - {fileID: 8300000, guid: cbb29e4662ff0bf40850a2a4510fb820, type: 3}
+    - {fileID: 8300000, guid: ee49ca0c72dfd074eae3ae067caf1ea6, type: 3}
+    - {fileID: 8300000, guid: 55e133cf33ce912409f29d6fed5d94ab, type: 3}
+    - {fileID: 8300000, guid: a687dc14b86f7164488851b8759e3acf, type: 3}
+    - {fileID: 8300000, guid: 16847b0cf720c774c849ea661d1ecc10, type: 3}
+  - Ground: 2
+    Volume: 1
+    Clips:
+    - {fileID: 8300000, guid: 4feace587dd31104b838cafcebda6d9a, type: 3}
+    - {fileID: 8300000, guid: 62186528a1ac1d841a9e4ee016a71e80, type: 3}
+    - {fileID: 8300000, guid: 85bab75b486dbd34b8248a820a02dba3, type: 3}
+    - {fileID: 8300000, guid: b0eca334116b7ba4ea01b3c0e78ddd98, type: 3}
+    - {fileID: 8300000, guid: 265d19cc355e3a346b576fb7203ff2b9, type: 3}
+    - {fileID: 8300000, guid: 5b6e01f989cddd6469e731b923047bdd, type: 3}
+    - {fileID: 8300000, guid: a7a5a7705c7731143b5a869e7f3639db, type: 3}
+    - {fileID: 8300000, guid: 6e915b7a0f23a684a8b7ee3883bd580b, type: 3}
+  - Ground: 3
+    Volume: 1
+    Clips:
+    - {fileID: 8300000, guid: 2e2489230f84b794dbd170a8de3a36b3, type: 3}
+    - {fileID: 8300000, guid: 6fb69a633b93c734e8f5233b8a476861, type: 3}
+    - {fileID: 8300000, guid: 36e7e5a526ea63740b96f2b0d5d7e33f, type: 3}
+    - {fileID: 8300000, guid: 7a7f4b01db0fc72469f18ba1f8e304b6, type: 3}
+    - {fileID: 8300000, guid: 630b1512ed3b80c40b802b8ddd8f1ee5, type: 3}
+    - {fileID: 8300000, guid: 8d7c8efe81b1eb541af42283db6ca798, type: 3}
+    - {fileID: 8300000, guid: e830beddbd8277045be00e5c3a794fd6, type: 3}
+    - {fileID: 8300000, guid: d051a8bd29fa2a9419aa5173188e33e0, type: 3}
+  - Ground: 4
+    Volume: 1
+    Clips:
+    - {fileID: 8300000, guid: 1f5a1360f4d85fe4f9d3dcde901f06bf, type: 3}
+    - {fileID: 8300000, guid: 7d9baf9410a9af540bb5a0097eda4464, type: 3}
+    - {fileID: 8300000, guid: 27cb96b6011edf1459b66acb17d6320c, type: 3}
+    - {fileID: 8300000, guid: 5a6f5102d964b1d44940063e912cf192, type: 3}
+    - {fileID: 8300000, guid: 890276551a2d2044d8a797eddcaaa8d0, type: 3}
+    - {fileID: 8300000, guid: 544631bab161e0c478f7ad4c94c2d4b1, type: 3}
+    - {fileID: 8300000, guid: f5bc6342e04229c43b4a7c74a878367a, type: 3}
+    - {fileID: 8300000, guid: 18c3fe623f4ed4f429accf24e8cbf831, type: 3}
+  - Ground: 5
+    Volume: 1
+    Clips:
+    - {fileID: 8300000, guid: 8818075f2d5e7c543a3a4cd60b720086, type: 3}
+    - {fileID: 8300000, guid: 08ad5f1b8ca7df44ba1838ab65de22aa, type: 3}
+    - {fileID: 8300000, guid: 5e1f346579fdb9844b2b09cf407c748a, type: 3}
+    - {fileID: 8300000, guid: 65fe0dd465ff0404fa5ee69f37549794, type: 3}
+    - {fileID: 8300000, guid: f1e9172f9aa4c7c4489862a242991b32, type: 3}
+    - {fileID: 8300000, guid: 0de98d977e7b9e845b5f50a0af9e55c9, type: 3}
+    - {fileID: 8300000, guid: a045702e5591e8243a6d51916a520e1d, type: 3}
+    - {fileID: 8300000, guid: c1abd92b6f264e64888c0b717c2c291f, type: 3}
+  crouchVolume: 0.25
+  walkVolume: 0.6
+  runVolume: 0.9
+  landVolume: 1
+  ownVolume: 0.85
+  hearingDistance: 28
+  shortestGap: 0.3
+  swimGap: 0.95
 --- !u!1 &3740551737297988453
 GameObject:
   m_ObjectHideFlags: 0
