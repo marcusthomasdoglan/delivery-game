@@ -142,8 +142,9 @@ namespace DeliveryGame.Testing
             {
                 yield return WalkTo(() => nearest.transform.position, 1.5f, 3, false, false);
                 yield return LookAt(() => nearest.transform.position + Vector3.up * 0.3f);
+                string offered = Hands.InteractionPromptText; Vector3 stand = Boat.transform.InverseTransformPoint(Me.PlayerCamera.transform.position), lies = Boat.transform.InverseTransformPoint(nearest.transform.position);
                 yield return Tap(UnityEngine.InputSystem.Key.E); yield return Until(() => Hands.IsHoldingPackage, 1);
-                if (!Hands.IsHoldingPackage) Note($"no package yet, {Flat(Me.transform.position, nearest.transform.position):F1} m away, seated {Me.IsSeated}, prompt '{Hands.InteractionPromptText}'");
+                if (!Hands.IsHoldingPackage) Note($"no package yet, offered '{offered}' with the eye at {stand:F2} and the package at {lies:F2} in the boat, {Flat(Me.transform.position, nearest.transform.position):F1} m away, seated {Me.IsSeated}, prompt '{Hands.InteractionPromptText}'");
                 if (!Hands.IsHoldingPackage && Me.IsSeated) yield return GetOut();
             }
             Check("client takes a package out of the boat", Hands.IsHoldingPackage && !Me.IsSeated, Hands.HeldPackageHouseLabel);

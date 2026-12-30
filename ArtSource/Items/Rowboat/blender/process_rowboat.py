@@ -1,6 +1,6 @@
 """Turn the Tripo rowboat and oar into light game models.
 
-  blender --background --factory-startup --python-exit-code 1 --python <this file>
+  blender --background --factory-startup --python-exit-code 1 --python <this file> [-- rowboat|oar]
 
 Sources in ../source, both made with Tripo HD v3.1 (text to model, 2026-12-30):
   rowboat.glb  task 01a2c62f-cafa-7773-8204-7f1545bb0dcd
@@ -9,10 +9,12 @@ The source has two benches. lengthen() repeats the piece of hull with the rowing
 without stretching planks or moss.
 
 In Unity the boat looks along +Z with its keel at y = 0 and its middle at the origin. The oar turns around its rope
-at the origin; the blade points along +X and lies flat.
+at the origin; the blade points along +X and lies flat. reach() draws out the plain shaft, so the blade reaches the water
+while the handle stays below the rower's chin.
 """
 import math
 import os
+import sys
 
 import bmesh
 import bpy
@@ -106,7 +108,18 @@ def lengthen(obj):
     whole.free()
 
 
-for name, faces, texture in (("rowboat", 14500, 2048), ("oar", 1500, 1024)):
+def reach(mesh):
+    """Unity +X is outwards: a longer shaft up to the blade, a slightly shorter one up to the knob."""
+    for v in mesh.vertices:
+        x = -v.co.x
+        x += .75 * min(1, max(0, (x - .1) / .4)) + .1 * min(1, max(0, (-.1 - x) / .45))
+        v.co.x = -x
+
+
+ONLY = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+for name, faces, texture in (("rowboat", 14500, 2048), ("oar", 3000, 1024)):
+    if ONLY and name not in ONLY:
+        continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, "..", "source", name + ".glb"))
     obj = next(o for o in bpy.context.scene.objects if o.type == "MESH")
@@ -122,6 +135,10 @@ for name, faces, texture in (("rowboat", 14500, 2048), ("oar", 1500, 1024)):
     else:
         # Rope at .135 above the middle. The blade hangs down in the source; Blender's -X becomes Unity's +X.
         mesh.transform(Matrix.Scale(OAR, 4) @ Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -.135)) @ world)
+        for a in np.arange(-.75, 1.35, .1):
+            ring = [v.co for v in mesh.vertices if abs(-v.co.x - a) < .02]
+            print("OAR x", f"{a:5.2f}", "wide", f"{max(abs(c.y) for c in ring):.3f}", "thick", f"{max(abs(c.z) for c in ring):.3f}")
+        reach(mesh)
     for other in list(bpy.context.scene.objects):
         other.select_set(other == obj)
     bpy.context.view_layer.objects.active = obj

@@ -88,9 +88,14 @@ namespace DeliveryGame.Gameplay.Editor
             data.FindProperty("cargo").objectReferenceValue = cargo;
             data.ApplyModifiedPropertiesWithoutUndo();
 
-            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            Register(root, PrefabPath);
+        }
+        // Saves the prefab and makes it known to the network.
+        internal static void Register(GameObject root, string path)
+        {
+            PrefabUtility.SaveAsPrefabAsset(root, path);
             UnityEngine.Object.DestroyImmediate(root);
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             DeliveryItemsSetup.RefreshIdentity(prefab.GetComponent<NetworkObject>());
             PrefabUtility.SavePrefabAsset(prefab);
             var network = AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>("Assets/DefaultNetworkPrefabs.asset");
@@ -100,9 +105,9 @@ namespace DeliveryGame.Gameplay.Editor
             AssetDatabase.SaveAssets();
         }
 
-        private static Transform Seat(GameObject root, string name, Vector3 at)
+        internal static Transform Seat(GameObject root, string name, Vector3 at)
         { var t = new GameObject(name).transform; t.SetParent(root.transform, false); t.localPosition = at; return t; }
-        private static void Solid(GameObject root, Vector3 center, Vector3 size)
+        internal static void Solid(GameObject root, Vector3 center, Vector3 size)
         { var box = root.AddComponent<BoxCollider>(); box.center = center; box.size = size; }
         private static Transform Box(GameObject root, string name, Vector3 at, Vector3 size, Material material)
         {

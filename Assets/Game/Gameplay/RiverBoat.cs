@@ -12,6 +12,8 @@ namespace DeliveryGame.Gameplay
     {
         [SerializeField] private Transform[] seats = new Transform[0];
         [SerializeField] private CargoHolder cargo = null;
+        [Tooltip("Only for a boat that is rowed.")]
+        [SerializeField] private RowingOars oars = null;
         [SerializeField] private Vector2 hullHalfSize = new Vector2(0.95f, 3.4f);
         [Header("Driving")]
         [SerializeField, Min(0)] private float topSpeed = 7.5f;
@@ -33,6 +35,8 @@ namespace DeliveryGame.Gameplay
         private float yaw, turning, pitch, pinned;
 
         public CargoHolder Cargo => cargo;
+        public RowingOars Oars => oars;
+        public float WaterLevel { get; private set; }
         public int SeatCount => seats.Length;
         public float Speed => velocity.magnitude;
         public static RiverBoat Find(NetworkManager manager)
@@ -59,7 +63,7 @@ namespace DeliveryGame.Gameplay
         {
             active.Add(this);
             runs = GameplaySceneObjects.First<RunSession>();
-            position = transform.position; yaw = transform.eulerAngles.y;
+            position = transform.position; yaw = transform.eulerAngles.y; WaterLevel = position.y;
         }
         public override void OnNetworkDespawn()
         {
@@ -144,6 +148,7 @@ namespace DeliveryGame.Gameplay
         // ---------- driving (host) ----------
         private void Update()
         {
+            if (IsSpawned && !IsServer) ReadLevel();
             if (!IsSpawned || !IsServer || runs == null || runs.CurrentLayout == null) return;
             var river = NearestRiver(position, out var center, out var along);
             if (river == null) return;
@@ -151,6 +156,12 @@ namespace DeliveryGame.Gameplay
             var driver = Occupant(0);
             Vector2 input = driver != null ? Vector2.ClampMagnitude(driver.Steering, 1.5f) : Vector2.zero;
             input.x = Mathf.Clamp(input.x, -1, 1); input.y = Mathf.Clamp(input.y, -1, 1);
+            // Rowing takes both hands, so a package in them goes with the others.
+            if (oars != null && input != Vector2.zero && cargo.FreeSlotCount > 0)
+            {
+                var hands = driver.GetComponent<PlayerInteraction>();
+                if (hands.HeldPackage != null) cargo.InteractOnHost(hands);
+            }
 
             var heading = Quaternion.Euler(0, yaw, 0);
             float forward = Vector3.Dot(velocity, heading * Vector3.forward), sideways = Vector3.Dot(velocity, heading * Vector3.right);
@@ -207,11 +218,16 @@ namespace DeliveryGame.Gameplay
             float Rise(float z) => Mathf.Max(0, Ground(position + heading * new Vector3(0, 0, z), river.Level) + 0.12f - river.Level);
             float tilt = (Rise(-hullHalfSize.y) - Rise(hullHalfSize.y)) / hullHalfSize.y * Mathf.Rad2Deg;
             pitch = Mathf.Lerp(pitch, Mathf.Clamp(tilt, -6, 6), 1 - Mathf.Exp(-5 * dt));
-            position.y = river.Level;
+            position.y = river.Level; WaterLevel = river.Level;
             float bob = Mathf.Sin(Time.time * 1.4f) * 0.02f;
             // Lift the hull as it tilts, so the other end does not dip under water.
             float lift = Mathf.Sin(Mathf.Abs(pitch) * Mathf.Deg2Rad) * hullHalfSize.y * 0.9f;
             transform.SetPositionAndRotation(position + Vector3.up * (bob + lift), Quaternion.Euler(pitch, yaw, 0));
+        }
+        private void ReadLevel()
+        {
+            if (runs == null || runs.CurrentLayout == null || runs.CurrentLayout.Rivers.Count == 0) return;
+            WaterLevel = NearestRiver(transform.position, out _, out _).Level;
         }
         // The closest point on the centerline that is clear of the closed ends.
         private Vector3 OpenWater(Waterway river, Vector3 center)
@@ -275,8 +291,8 @@ namespace DeliveryGame.Gameplay
         {
             if (player.HeldPackage != null && cargo.FreeSlotCount > 0) return "Load package";
             int seat = FreeSeat();
-            if (player.Player.Seat.Boat == NetworkObjectId) return seat == 0 ? "Take the wheel" : "";
-            return seat == 0 ? "Drive the boat" : seat > 0 ? "Get in the boat" : "";
+            if (player.Player.Seat.Boat == NetworkObjectId) return seat == 0 ? oars != null ? "Take the oars" : "Take the wheel" : "";
+            return seat == 0 ? oars != null ? "Row the boat" : "Drive the boat" : seat > 0 ? "Get in the boat" : "";
         }
         public string PromptText(PlayerInteraction player) => Offer(player);
         public string PromptKey(PlayerInteraction player)
@@ -285,6 +301,8 @@ namespace DeliveryGame.Gameplay
             {
                 case "Load package": return "hud.prompt.load";
                 case "Take the wheel": return "hud.prompt.boat_wheel";
+                case "Take the oars": return "hud.prompt.boat_oars";
+                case "Row the boat": return "hud.prompt.boat_row";
                 case "Drive the boat": return "hud.prompt.boat_drive";
                 case "Get in the boat": return "hud.prompt.boat_board";
                 default: return "";

@@ -63,7 +63,7 @@ namespace DeliveryGame.Gameplay
         private readonly NetworkVariable<Vector2> steering = new NetworkVariable<Vector2>(default,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private static readonly HashSet<FirstPersonPlayer> active = new HashSet<FirstPersonPlayer>();
-        private const float SwimDepth = 0.5f, SwimSpeed = 2.4f, SeatedEye = 0.86f;
+        private const float SwimDepth = 0.5f, SwimSpeed = 2.4f;
         private Vector3? exit;
         private float seatYaw, slopeLimit;
         private bool sitting;
@@ -74,6 +74,16 @@ namespace DeliveryGame.Gameplay
         public bool IsSwimming { get; private set; }
         public RiverBoat Boat => IsSeated && IsSpawned && NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(seat.Value.Boat, out var obj)
             ? obj.GetComponent<RiverBoat>() : null;
+        // At the oars with both hands free.
+        public bool IsRowing
+        {
+            get
+            {
+                if (!IsSeated || !IsAlive || seat.Value.Index != 0) return false;
+                var boat = Boat; var hands = boat != null && boat.Oars != null ? GetComponent<PlayerInteraction>() : null;
+                return hands != null && !hands.IsHoldingPackage;
+            }
+        }
 
         private RunSession runs;
         private int appliedRun;
@@ -208,11 +218,11 @@ namespace DeliveryGame.Gameplay
                     if (ready) TickMovement();
                 }
             }
-            bool low = crouched.Value || IsSeated;
+            bool low = crouched.Value && !IsSeated; // Seated bodies fold their legs instead: CourierAnimator.Seated.cs
             float height = low ? crouchingHeight : standingHeight;
             if (visual.gameObject.activeSelf == (Life == LifeStage.Dead)) visual.gameObject.SetActive(Life != LifeStage.Dead);
             visual.localScale = new Vector3(1, height / standingHeight, 1);
-            playerCamera.transform.localPosition = new Vector3(0, IsSeated ? SeatedEye : crouched.Value ? crouchingEye : standingEye, 0);
+            playerCamera.transform.localPosition = new Vector3(0, crouched.Value && !IsSeated ? crouchingEye : standingEye, 0);
         }
 
         private void Steer(Vector2 value) { if (steering.Value != value) steering.Value = value; }

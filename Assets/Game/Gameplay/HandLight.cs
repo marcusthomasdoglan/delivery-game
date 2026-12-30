@@ -111,6 +111,8 @@ namespace DeliveryGame.Gameplay
             bool torch = bulb != null && bulb.type == LightType.Spot;
             var eye = player.PlayerCamera.transform;
             var lift = torch && hands != null && hands.IsHoldingPackage ? whileCarrying : Vector3.zero;
+            // Whoever rows hangs the lantern on the bow, where it lights the way.
+            var lamp = !torch && player.IsRowing ? player.Boat.Oars.Lamp : null;
             if (IsOwner)
             {
                 float angle = Mathf.DeltaAngle(0, eye.localEulerAngles.x);
@@ -127,6 +129,7 @@ namespace DeliveryGame.Gameplay
                 shown.transform.SetPositionAndRotation(transform.TransformPoint(hand),
                     Quaternion.Euler(torch ? pitch : Sway(1.1f), transform.eulerAngles.y, torch ? 0 : Sway(.8f)));
             }
+            if (lamp != null) shown.transform.SetPositionAndRotation(lamp.position, Quaternion.Euler(Sway(1.1f), lamp.eulerAngles.y, Sway(.8f)));
             if (bulb != null) bulb.intensity = strength * (torch ? Battery() * Ease() : Flame());
         }
         private float Sway(float speed) => Mathf.Sin((Time.time + seed) * speed) * 2.5f;

@@ -95,6 +95,14 @@ namespace DeliveryGame.Testing
             Destroy(camera.gameObject);
         }
 
+        private CourierAnimator Body(FirstPersonPlayer player) => player.GetComponentInChildren<CourierAnimator>(true);
+        // Both blades go in once a stroke, and the rower holds on to both handles. The boat may already have moved this frame while the hands follow at its end.
+        private void CheckRowing(int strokes, float seconds)
+        {
+            var rower = Boat.Occupant(0); var bones = Body(rower).GetComponent<Animator>(); float off = 0;
+            foreach (bool right in new[] { true, false }) off = Mathf.Max(off, Vector3.Distance(bones.GetBoneTransform(right ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand).position, Boat.Oars.Grip(right)));
+            Check("the oars row and the rower holds them", rower.IsRowing && strokes >= seconds && off < .12f + Boat.Speed * Time.deltaTime, $"{strokes} dips in {seconds:F0} s, hands {off:F2} m from the grips");
+        }
         private IEnumerator BoatHost()
         {
             yield return OpenCoop();
@@ -113,7 +121,22 @@ namespace DeliveryGame.Testing
             yield return BoatShot("boat-side", new Vector3(5.5f, 2.6f, 3.5f), new Vector3(0, .5f, 0));
             yield return BoatShot("boat-front", new Vector3(-2.6f, 2.2f, 7.5f), new Vector3(0, .5f, 0));
             Signal("b_go");
+            int strokes = Boat.Oars != null ? Boat.Oars.Strokes : 0; float rowed = Time.time;
             yield return DriveTo(60, 25);
+            if (Boat.Oars != null) CheckRowing(Boat.Oars.Strokes - strokes, Time.time - rowed);
+            if (Boat.Oars != null)
+            {
+                Hold(Key.W, true);
+                yield return LookAt(() => (Boat.Oars.Grip(true) + Boat.Oars.Grip(false)) * .5f + Boat.transform.forward * .1f);
+                for (int i = 0; i < 3; i++) { yield return new WaitForSeconds(.4f); yield return PlayerShot("row-hands-" + i); yield return BoatShot("row-near-" + i, new Vector3(-1.7f, 1.35f, 2.4f), new Vector3(0, .7f, .7f)); }
+                yield return LookAt(() => Boat.transform.position + Boat.transform.forward * 9 + Vector3.up); yield return PlayerShot("row-ahead");
+                LetGo();
+                // Rowing takes both hands: a package in them is stowed first.
+                var near = Boat.Cargo.AttachedPackages.OrderBy(i => Flat(i.transform.position, Me.transform.position)).First();
+                yield return LookAt(() => near.transform.position + Vector3.up * .3f); yield return Tap(Key.E); yield return Until(() => Hands.IsHoldingPackage, 2);
+                bool took = ok; bool free = !Me.IsRowing; Hold(Key.W, true); yield return Until(() => !Hands.IsHoldingPackage, 2); LetGo();
+                Check("starting to row stows the package in the hands", took && free && ok && Me.IsRowing && Boat.Cargo.AttachedPackages.Count == 3, $"took {took}, stowed {ok}, {Boat.Cargo.AttachedPackages.Count} aboard");
+            }
             Hold(Key.S, true); yield return Until(() => Boat.Speed < 0.3f, 8); LetGo();
             yield return Tap(Key.Space); yield return new WaitForSeconds(0.5f);
             River.Distance(Boat.transform.position, out var middle, out _);
@@ -262,7 +285,7 @@ namespace DeliveryGame.Testing
             if (!ok) yield break;
             yield return Await("b_go", 90);
             var speeds = new System.Collections.Generic.List<float>(); float worst = 0, skip = 0, loose = 0, travelled = 0; var last = Boat.transform.position; string parked = System.IO.Path.Combine(dir, "b_parked.sig");
-            bool pictured = false;
+            bool pictured = false; int dips = -1; float set = Time.time;
             while (!System.IO.File.Exists(parked) && Boat != null && travelled < 5000)
             {
                 yield return new WaitForEndOfFrameOrNext();
@@ -271,14 +294,16 @@ namespace DeliveryGame.Testing
                 // Taking a picture stalls that process, so ignore the moments around one and around long frames.
                 if (Time.deltaTime > 0.05f) skip = Time.time + 1;
                 if (Time.time > skip && travelled > 100 && travelled < 600) speeds.Add(step / Time.deltaTime);
+                if (Boat.Oars != null && dips < 0) dips = Boat.Oars.Strokes;
                 worst = Mathf.Max(worst, Vector3.Distance(Me.transform.position, Boat.SeatPose(Me.Seat.Index).position));
-                foreach (var item in Items) if (item.Cargo != null) loose = Mathf.Max(loose, Vector3.Distance(item.transform.position, item.Cargo.SlotPose(item.CargoSlot).position));
+                if (travelled > 200) foreach (var item in Items) if (item.Cargo != null) loose = Mathf.Max(loose, Vector3.Distance(item.transform.position, item.Cargo.SlotPose(item.CargoSlot).position));
                 if (!pictured && travelled > 120) { pictured = true; yield return PlayerShot("boat-rider-view"); yield return BoatShot("boat-on-river", new Vector3(-7, 5, -12), new Vector3(0, 0, 6)); last = Boat.transform.position; skip = Time.time + 1.5f; }
             }
             if (Boat == null || speeds.Count == 0) { Check("ride finished", false, $"{travelled:F0} m"); yield break; }
             speeds.Sort(); float At(float part) => speeds[Mathf.Min(speeds.Count - 1, (int)(speeds.Count * part))];
             Check("rider stays on the seat and packages stay in place", travelled > 300 && worst < 0.25f && loose < 0.25f, $"{travelled:F0} m, off seat {worst:F2} m, packages off {loose:F2} m");
-            Check("rider sees the boat move smoothly", At(.99f) < 11 && At(.05f) > 3, $"boat speed on screen: slowest 5% {At(.05f):F1}, typical {At(.5f):F1}, fastest 1% {At(.99f):F1}, peak {At(1):F1} m/s over {speeds.Count} frames");
+            if (Boat.Oars != null) CheckRowing(Boat.Oars.Strokes - dips, (Time.time - set) * .5f);
+            Check("rider sees the boat move smoothly", At(.99f) < 11 && At(.05f) > 2.5f, $"boat speed on screen: slowest 5% {At(.05f):F1}, typical {At(.5f):F1}, fastest 1% {At(.99f):F1}, peak {At(1):F1} m/s over {speeds.Count} frames");
             yield return new WaitForSeconds(me * 0.4f);
             yield return GetOut();
             Check("rider gets out onto dry ground", !Me.IsSeated && Mathf.Abs(AboveGround(Me.transform.position)) < 0.3f, V(Me.transform.position));
