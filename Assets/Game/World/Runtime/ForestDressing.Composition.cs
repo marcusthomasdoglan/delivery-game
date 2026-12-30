@@ -466,10 +466,18 @@ namespace DeliveryGame.World
                 p.y = Mathf.Max(p.y,s.WaterLevel-(id==Env.WaterPlant ? .16f : .32f)*item.Scale);
             }
             else if (!item.Hang) p.y = Settle(p,Mathf.Min(foot,1.4f)*.7f,tree ? .6f : .22f*model.Height*item.Scale);
-            item.Point = p;
             var rotation = Quaternion.Euler(item.Pitch,item.Yaw,item.Roll);
+            bool roots = !item.Hang && !aquatic && rootTips.ContainsKey(id);
+            Vector2 slant = Vector2.zero;
+            if (roots) p = SeatRoots(id,p,rotation,item.Scale,out slant);
+            item.Point = p;
             var origin = item.Hang ? p-rotation*Vector3.up*(model.Height*item.Scale) : p;
             var matrix = Matrix4x4.TRS(origin,rotation,Vector3.one*item.Scale);
+            if (roots)
+            {
+                matrix = Matrix4x4.Translate(origin)*Slanted(slant)*Matrix4x4.Translate(-origin)*matrix;
+                rooted.Add((id,matrix,Ground(p)-p.y));
+            }
             if (tree)
             {
                 item.Axis = matrix.MultiplyPoint3x4(model.Trunk.center);

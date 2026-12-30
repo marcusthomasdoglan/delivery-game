@@ -132,8 +132,15 @@ namespace DeliveryGame.Testing
                 var item = Hands.HeldPackage; int id = item.TargetId;
                 var goal = DropOff(id);
                 // Plan a path around the real colliders, then walk all of it with the keyboard.
+                // Beside the boat it can stand too close to a log to begin; then it plans from the house back to the boat.
                 var path = FindPath(Me.transform.position, goal);
-                Check("a walkable path to the house exists", path != null, path != null ? $"{path.Count} m" : "none");
+                if (path == null)
+                {
+                    Note("no path from here: " + pathReport); path = FindPath(goal, Me.transform.position);
+                    if (path != null) path.Reverse();
+                }
+                Check("a walkable path to the house exists", path != null, path != null ? $"{path.Count} m" : "none: " + pathReport);
+
                 float started = Time.time, metres = 0, limit = Time.time + 170; var last = Me.transform.position; int stuck = 0;
                 for (int i = 4; path != null && i < path.Count && Time.time < limit && stuck < 8; i += 2)
                 {
@@ -164,6 +171,7 @@ namespace DeliveryGame.Testing
 
         private static readonly Collider[] touching = new Collider[16];
         // A* over 1 m cells using the same colliders and slopes the player has to deal with.
+        private static string pathReport = "";
         private static List<Vector3> FindPath(Vector3 from, Vector3 to)
         {
             var data = Forests.LayoutData;
@@ -174,11 +182,13 @@ namespace DeliveryGame.Testing
             var parent = new Dictionary<Vector2Int, Vector2Int>();
             var done = new HashSet<Vector2Int>();
             var open = new SortedSet<(float, int, int)> { (0, start.x, start.y) };
+            var nearest = start; pathReport = "";
             while (open.Count > 0 && done.Count < 120000)
             {
                 var first = open.Min; open.Remove(first);
                 var c = new Vector2Int(first.Item2, first.Item3);
                 if (!done.Add(c)) continue;
+                if ((c - goal).sqrMagnitude < (nearest - goal).sqrMagnitude) nearest = c;
                 if ((c - goal).sqrMagnitude <= 1)
                 {
                     var path = new List<Vector3>();
@@ -203,6 +213,8 @@ namespace DeliveryGame.Testing
                     open.Add((total + Vector2Int.Distance(n, goal), n.x, n.y));
                 }
             }
+            var around = Physics.OverlapSphere(new Vector3(nearest.x, height[nearest] + 1, nearest.y), 2.5f, ~0, QueryTriggerInteraction.Ignore).Select(o => o.name).Distinct();
+            pathReport = FormattableString.Invariant($"looked at {done.Count} places from {V(from)}, came within {Vector2Int.Distance(nearest, goal):F0} m of {V(to)} at {nearest.x},{height[nearest]:F1},{nearest.y}, next to {string.Join(", ", around)}");
             return null;
         }
 

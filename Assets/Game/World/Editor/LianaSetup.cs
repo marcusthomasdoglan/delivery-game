@@ -67,6 +67,7 @@ namespace DeliveryGame.World.EditorTools
             for (int i = 0; i < ForestKit.Slots.Length; i++)
                 if (ForestKit.Slots[i].Contains("Tree_") || ForestKit.Slots[i].Contains("Palm_")) trees.Add(MeasureTrunk(i,(GameObject)fields.FindProperty(ForestKit.Slots[i]).objectReferenceValue));
             settings.TrunkShapes = trees.ToArray();
+            RootSetup.Fill(settings);
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
             Debug.Log($"LIANA SETUP OK {mesh.GetIndexCount(0)/3} triangles, bounds {b}");

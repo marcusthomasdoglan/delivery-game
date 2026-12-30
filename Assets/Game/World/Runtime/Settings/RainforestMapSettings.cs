@@ -10,6 +10,13 @@ namespace DeliveryGame.World
         public float Height;
         public Vector3[] Rings;
     }
+    // Where the roots of one model end, around its foot. Measured by Delivery Game > World > Measure tree roots.
+    [System.Serializable]
+    public sealed class RootShape
+    {
+        public int Slot;
+        public Vector3[] Tips;
+    }
     [CreateAssetMenu(menuName = "Delivery Game/World/Rainforest settings")]
     public sealed class RainforestMapSettings : ScriptableObject
     {
@@ -79,6 +86,8 @@ namespace DeliveryGame.World
         public float LianaDistance = 80;
         [Tooltip("Measured from the tree models by Set up liana model. Run it again after changing a tree.")]
         public TrunkShape[] TrunkShapes = new TrunkShape[0];
+        [Tooltip("Filled in by Delivery Game > World > Measure tree roots.")]
+        public RootShape[] RootShapes = new RootShape[0];
         [Min(.5f)] public float BankPlantSpacing = 1.6f;
         [Tooltip("ThicketPlants is the main density control. Each real plant is about 20k triangles.")]
         [Min(0)] public int ForestLogAttempts = 210, ThicketPlants = 8600;

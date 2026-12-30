@@ -24,6 +24,10 @@ Clumps are 0.40 to 0.65 m tall, about a quarter lower on the track, 0.15 to 0.25
 
 KneePlants (6500 candidates, stream 115) adds art plants at 0.55 to 0.95 scale between the thickets, mostly in dark zones, plus a row along the riverbanks. Placeholder soil layers other than the riverbed get moss tints at runtime. Layers with other names keep their own color.
 
+## Roots on slopes
+
+ForestDressing.Roots.cs seats trees, stumps and root clusters. The trunk stays upright, but the model is slanted (a shear, so nothing moves sideways) until its foot follows the hill, then lowered until every root is in the ground. RootShapes in the settings holds where the roots of each model end, 24 directions, measured a hand above its foot. After changing one of these models run "Delivery Game > World > Measure tree roots" (the liana setup does it too). ValidateDressing fails when a root hangs anywhere inside the map. On the steep rim, where nobody can walk, a few on near-cliffs still may.
+
 ## Lianas
 
 ForestDressing.Lianas.cs strings lianas from trunk to trunk after everything else is placed (stream 116), so it never moves other props. River spans come first, then every tree tries up to two neighbours 4 to 15.5 m away. LianaKit bends one straight piece into eleven sagging ropes and two loose ends when the map is built, and each gap uses the nearest shape, stretched to fit. Both ends sit in the middle of the wood, with a turn of vine around the trunk. TrunkShapes holds the measured trunk of each tree model, because the trunks curve.

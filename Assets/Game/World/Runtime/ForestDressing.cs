@@ -97,6 +97,7 @@ namespace DeliveryGame.World
             for (int i = 0; i < zones.Length; i++)
                 zones[i] = new Vector3((i%3+.5f)*data.MapSize.x/3 + rng.Range(-14f,14f),0,
                     (i/3+.5f)*data.MapSize.y/3 + rng.Range(-14f,14f));
+            ReadRoots();
             BuildFields();
             Paint();
             Compose();
@@ -749,6 +750,9 @@ namespace DeliveryGame.World
             }
             unexpected += Mathf.Abs(stoneBoxes-boulders)+Mathf.Abs(logBoxes-logs);
             result.Check("no plant colliders",unexpected == 0,$"unexpected dressing colliders={unexpected}");
+            string inside = RootReport(false,out _,out int hanging), rim = RootReport(true,out float worst,out int onRim);
+            result.Check("roots in the ground",hanging == 0 && rooted.Count >= trees.Count,
+                $"hanging={hanging} of {rooted.Count}, on the steep rim={onRim} (worst {worst:F1} m). {inside}");
             ValidateCarpet(result);
             ValidateLianas(result);
             ValidateBamboo(result);
