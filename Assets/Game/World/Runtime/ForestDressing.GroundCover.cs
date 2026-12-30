@@ -119,7 +119,7 @@ namespace DeliveryGame.World
             BuryCovered();
 
             var rng = new LayoutRandom(data.Seed,114);
-            float spacing = Mathf.Max(.35f,s.CarpetSpacing);
+            float spacing = Mathf.Max(.35f,s.CarpetSpacing/Mathf.Sqrt(Mathf.Max(1,s.Vegetation)));
             int columns = Mathf.CeilToInt(data.MapSize.x/spacing), rows = Mathf.CeilToInt(data.MapSize.y/spacing);
             for (int z = 0; z < rows; z++) for (int x = 0; x < columns; x++)
             {
@@ -269,7 +269,7 @@ namespace DeliveryGame.World
             return gap;
         }
 
-        private bool InClearing(Vector3 p) => LayoutGeometry.Distance(p,data.StartCenter) < data.StartRadius-.4f;
+        private bool InClearing(Vector3 p) => LayoutGeometry.Distance(p,data.StartCenter) < s.ClearingRadius-.4f;
 
         private void Sow(LayoutRandom rng, Vector3 p)
         {

@@ -369,7 +369,7 @@ namespace DeliveryGame.World
             for (int j = -2; j < 8; j++)
             {
                 var eye = j == -2 ? data.PlayerSpawn.position : data.StartCenter;
-                if (j >= 0) eye += Quaternion.Euler(0,j*45,0)*Vector3.forward*(data.StartRadius-1);
+                if (j >= 0) eye += Quaternion.Euler(0,j*45,0)*Vector3.forward*(s.ClearingRadius-1);
                 eye.y = Ground(eye)+1.02f;
                 var pad = data.HousePads[i];
                 var roof = pad.Center + Quaternion.Euler(0,pad.Yaw,0)*houses[i].center;
@@ -552,7 +552,7 @@ namespace DeliveryGame.World
                 $"minimum trees={minimum}, west={regions[64]}, east={regions[65]}, south={regions[66]}, north={regions[67]}");
             float mean = nearestSum/Mathf.Max(1,trees.Count);
             float darkMean = darkSum/Mathf.Max(1,darkCount);
-            result.Check("mean nearest trunk distance",mean >= 8 && mean <= 8.5f && darkMean >= 6 && darkMean <= 9,
+            result.Check("mean nearest trunk distance",mean >= 8/Mathf.Sqrt(s.Vegetation) && mean <= 8.5f && darkMean >= 6 && darkMean <= 9,
                 $"overall={mean:F2} m, dark={darkMean:F2} m");
         }
 
@@ -680,8 +680,7 @@ namespace DeliveryGame.World
                     else if (kind==ForestKind.Plant || kind==ForestKind.Cover) foliage[i]++;
                 }
                 if ((!Aquatic(item) && (data.MaskAt(p)&LayoutMask.Water)!=0) ||
-                    (data.MaskAt(p)&LayoutMask.Start) != 0 ||
-                    LayoutGeometry.Distance(p,data.StartCenter) < data.StartRadius+StartReach(id,radius)) incursions++;
+                    LayoutGeometry.Distance(p,data.StartCenter) < s.ClearingRadius+StartReach(id,radius)) incursions++;
                 int x = Mathf.RoundToInt(p.x/cell), z = Mathf.RoundToInt(p.z/cell);
                 if (trail[z,x] > radius+cell) continue;
                 foreach (var line in data.Tracks)
@@ -697,7 +696,7 @@ namespace DeliveryGame.World
             for (int i = 0; i+4 < line.Points.Count; i++)
             {
                 var p = line.Points[i];
-                if (LayoutGeometry.Distance(p,data.StartCenter) < data.StartRadius+12) continue;
+                if (LayoutGeometry.Distance(p,data.StartCenter) < s.ClearingRadius+12) continue;
                 float score = Zone(p)+Zone(line.Points[i+4]);
                 if (score <= bestView) continue;
                 bestView = score;
@@ -712,8 +711,8 @@ namespace DeliveryGame.World
             result.Check("river and forest accents",reeds>0 && vines>0 && wetLogs>0 && logs>wetLogs,
                 $"water plants={reeds}, logs={logs}, bank logs={wetLogs}, vines={vines}");
             // Upper limits protect the budget: every real plant is about 20k triangles.
-            result.Check("vegetation and rocks",trees.Count >= 850 && trees.Count <= 1700 &&
-                plants >= 8000 && plants <= 24000 && rocks >= 500 && rocks <= 3000,
+            result.Check("vegetation and rocks",trees.Count >= 850 && trees.Count <= 1700*s.Vegetation &&
+                plants >= 8000 && plants <= 24000*s.Vegetation && rocks >= 500 && rocks <= 3000,
                 $"trees={trees.Count} plants={plants} rocks={rocks}, {triangles/1000000f:F0}M triangles before culling");
             for (int i = 0; i < placed.Length; i++)
                 result.Check("placed "+ForestKit.Slots[i],placed[i] > 0,placed[i].ToString());
@@ -753,6 +752,8 @@ namespace DeliveryGame.World
             string inside = RootReport(false,out _,out int hanging), rim = RootReport(true,out float worst,out int onRim);
             result.Check("roots in the ground",hanging == 0 && rooted.Count >= trees.Count,
                 $"hanging={hanging} of {rooted.Count}, on the steep rim={onRim} (worst {worst:F1} m). {inside}");
+            var (share,widest) = OpenGroundReport(4);
+            result.Check("no open fields",share < .02f && widest < 7,$"{share:P1} of the land is 4 m or more from any plant, widest {widest:F1} m");
             ValidateCarpet(result);
             ValidateLianas(result);
             ValidateBamboo(result);

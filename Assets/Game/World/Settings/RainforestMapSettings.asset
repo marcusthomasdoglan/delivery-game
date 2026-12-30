@@ -439,6 +439,9 @@ MonoBehaviour:
     - {x: 0.6311309, y: 0.1, z: -0.62059826}
     - {x: 0.7360332, y: 0.1, z: -0.29152223}
     - {x: 0.74176836, y: 0.1, z: -0.267657}
+  Vegetation: 1.2
+  OpenGround: 3
+  ClearingRadius: 5
   BankPlantSpacing: 1.6
   ForestLogAttempts: 210
   ThicketPlants: 8600

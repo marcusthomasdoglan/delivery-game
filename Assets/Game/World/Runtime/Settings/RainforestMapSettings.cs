@@ -88,6 +88,12 @@ namespace DeliveryGame.World
         public TrunkShape[] TrunkShapes = new TrunkShape[0];
         [Tooltip("Filled in by Delivery Game > World > Measure tree roots.")]
         public RootShape[] RootShapes = new RootShape[0];
+        [Tooltip("How thick the forest is: 1 is the first version, 1.2 has 20 % more trees, plants and ground cover.")]
+        [Range(1,1.5f)] public float Vegetation = 1.2f;
+        [Tooltip("No spot is further than about this from a plant, in metres. Smaller gives smaller gaps between the plants. 0 turns it off.")]
+        [Min(0)] public float OpenGround = 3;
+        [Tooltip("Plants keep this far from the old start point. The level ground around it is StartRadius.")]
+        [Min(3)] public float ClearingRadius = 5;
         [Min(.5f)] public float BankPlantSpacing = 1.6f;
         [Tooltip("ThicketPlants is the main density control. Each real plant is about 20k triangles.")]
         [Min(0)] public int ForestLogAttempts = 210, ThicketPlants = 8600;

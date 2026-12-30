@@ -20,6 +20,7 @@ namespace DeliveryGame.World
             ScreenHouses(true);
             // Top up open gaps until trunks reach the intended running distance.
             for (int i = 0; i < 40 && MeanTrunkGap() > TargetTrunkGap; i++) ScatterTrees(treeRng,150);
+            MoreTrees();
 
             Deadwood();
             DressBanks();
@@ -28,6 +29,7 @@ namespace DeliveryGame.World
             FrameHousesWithPlants();
             Thickets();
             Undercover();
+            FillOpenGround();
             Carpet();
             Lianas();
             Bamboo();
@@ -83,9 +85,37 @@ namespace DeliveryGame.World
             return id == Env.Fig ? size*1.09f : size;
         }
 
-        private void ScatterTrees(LayoutRandom rng, int attempts)
+        // Vegetation above 1 adds plants between the ones that stand there at 1, which all stay.
+        private float Extra => Mathf.Max(0,s.Vegetation-1);
+        private void MoreTrees()
         {
-            for (int i = 0; i < attempts; i++)
+            if (Extra <= 0) return;
+            var rng = new LayoutRandom(data.Seed,118);
+            int wanted = Mathf.RoundToInt(trees.Count*s.Vegetation);
+            // The widest gaps first, so no part of the forest is left as an open field.
+            for (int i = 0; i < 2500 && trees.Count < wanted; i++)
+            {
+                var best = Vector3.zero; float room = 0;
+                for (int k = 0; k < 24; k++)
+                {
+                    var p = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y);
+                    if (!Plantable(p,2.5f)) continue;
+                    float near = float.MaxValue;
+                    foreach (var other in axes) near = Mathf.Min(near,LayoutGeometry.Distance(p,other.Root));
+                    if (near > room) { room = near; best = p; }
+                }
+                float shade = Zone(best); int id = TreeSpecies(rng,shade,Sample(water,best) < 9);
+                float scale = TreeSize(rng,id,shade), yaw = rng.Unit()*360;
+                if (room > 0) TryPlace(new Placement { Id=id, Point=best, Scale=scale, Yaw=yaw },DarkSpacing);
+            }
+            // Stand a little closer each round until there are enough.
+            for (int i = 0; i < 40 && trees.Count < wanted; i++)
+                ScatterTrees(rng,400,Mathf.Lerp(.95f,.6f,i/39f),wanted);
+        }
+
+        private void ScatterTrees(LayoutRandom rng, int attempts, float closer = 1, int most = int.MaxValue)
+        {
+            for (int i = 0; i < attempts && trees.Count < most; i++)
             {
                 var p = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y);
                 float shade = Zone(p);
@@ -95,7 +125,7 @@ namespace DeliveryGame.World
                 int id = TreeSpecies(rng,shade,wet);
                 float scale = TreeSize(rng,id,shade);
                 TryPlace(new Placement { Id=id, Point=p, Scale=scale, Yaw=rng.Unit()*360 },
-                    edge ? EdgeSpacing : Mathf.Lerp(OpenSpacing,DarkSpacing,shade));
+                    closer*(edge ? EdgeSpacing : Mathf.Lerp(OpenSpacing,DarkSpacing,shade)));
             }
         }
 
@@ -187,8 +217,12 @@ namespace DeliveryGame.World
 
         private void DressBanks()
         {
-            var rng = new LayoutRandom(data.Seed,109);
-            AlongBanks(Mathf.Max(.5f,s.BankPlantSpacing),(lip,normal,yaw,sign,width) =>
+            DressBanks(new LayoutRandom(data.Seed,109),Mathf.Max(.5f,s.BankPlantSpacing),false);
+            if (Extra > 0) DressBanks(new LayoutRandom(data.Seed,119),Mathf.Max(.5f,s.BankPlantSpacing)/Extra,true);
+        }
+        private void DressBanks(LayoutRandom rng, float stride, bool plantsOnly)
+        {
+            AlongBanks(stride,(lip,normal,yaw,sign,width) =>
             {
                 void At(int id, float near, float far, float chance)
                 {
@@ -202,12 +236,15 @@ namespace DeliveryGame.World
                         TryPlace(new Placement { Id=id, Point=lip-normal*.15f, Scale=scale, Shore=true,
                             Yaw=yaw+turn+(kit[id].LongX ? 90 : 0) },0);
                 }
-                Log(Env.LogB,.05f);
-                Log(Env.LogA,.012f);
-                At(rng.Unit() < .5f ? Env.RockLA : Env.RockLB,2f,2.8f,.05f);
-                At(Env.RockM,1.2f,3f,.08f);
+                if (!plantsOnly)
+                {
+                    Log(Env.LogB,.05f);
+                    Log(Env.LogA,.012f);
+                    At(rng.Unit() < .5f ? Env.RockLA : Env.RockLB,2f,2.8f,.05f);
+                    At(Env.RockM,1.2f,3f,.08f);
+                }
                 At(Env.WaterPlant,-.35f,.48f,.9f);
-                At(Env.RockS,.13f,1.45f,.34f);
+                if (!plantsOnly) At(Env.RockS,.13f,1.45f,.34f);
                 At(Env.Undergrowth,.9f,2.6f,.5f);
                 At(Env.Fern,1.3f,3.6f,.36f);
                 At(Env.Broadleaf,1.4f,4.2f,.4f);
@@ -302,7 +339,7 @@ namespace DeliveryGame.World
             for (int i = 0; i < houses.Count; i++)
             {
                 int count = 0;
-                for (int k = 0; k < 900 && count < 64; k++)
+                for (int k = 0; k < 900*s.Vegetation && count < 64*s.Vegetation; k++)
                 {
                     var p = data.HousePads[i].Center+new Vector3(rng.Range(-14f,14f),0,rng.Range(-14f,14f));
                     float gap = WallDistance(i,p,out _);
@@ -319,27 +356,32 @@ namespace DeliveryGame.World
         private void Thickets()
         {
             var rng = new LayoutRandom(data.Seed,104);
-            int placed = 0;
-            for (int i = 0; i < s.ThicketPlants && placed < s.ThicketPlants; i++)
+            int placed = 0, wanted = Mathf.RoundToInt(s.ThicketPlants*s.Vegetation);
+            for (int i = 0; i < wanted && placed < wanted; i++)
             {
                 var center = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y);
                 if (rng.Unit() > .6f+.4f*Zone(center)) continue;
-                float reach = rng.Range(1.7f,4.1f), turn = rng.Unit()*360;
-                int count = rng.Range(5,12), mood = rng.Range(0,4);
-                int first = Bush(rng), second = Bush(rng);
-                for (int j = 0; j < count; j++)
-                {
-                    float pick = rng.Unit();
-                    int id;
-                    if (j*2 >= count) id = Low(rng);
-                    else if (mood == 0) id = pick < .3f ? Env.Broadleaf : Env.Fern;
-                    else if (mood == 1) id = pick < .6f ? first : second;
-                    else if (mood == 2) id = pick < .55f ? Env.Heliconia : Env.Broadleaf;
-                    else id = pick < .4f ? first : pick < .7f ? Env.Broadleaf : Env.Heliconia;
-                    float radius = reach*Mathf.Sqrt((j+rng.Unit())/count);
-                    if (Put(rng,id,center+Heading(turn+j*137.508f)*radius)) placed++;
-                }
+                placed += Thicket(rng,center,rng.Range(1.7f,4.1f),5,12);
             }
+        }
+        private int Thicket(LayoutRandom rng, Vector3 center, float reach, int fewest, int most)
+        {
+            float turn = rng.Unit()*360;
+            int count = rng.Range(fewest,most), mood = rng.Range(0,4), placed = 0;
+            int first = Bush(rng), second = Bush(rng);
+            for (int j = 0; j < count; j++)
+            {
+                float pick = rng.Unit();
+                int id;
+                if (j*2 >= count) id = Low(rng);
+                else if (mood == 0) id = pick < .3f ? Env.Broadleaf : Env.Fern;
+                else if (mood == 1) id = pick < .6f ? first : second;
+                else if (mood == 2) id = pick < .55f ? Env.Heliconia : Env.Broadleaf;
+                else id = pick < .4f ? first : pick < .7f ? Env.Broadleaf : Env.Heliconia;
+                float radius = reach*Mathf.Sqrt((j+rng.Unit())/count);
+                if (Put(rng,id,center+Heading(turn+j*137.508f)*radius)) placed++;
+            }
+            return placed;
         }
 
         // Small art plants between the thickets, favoring dark floors and riverbanks.
@@ -354,16 +396,24 @@ namespace DeliveryGame.World
                 float scale = Mathf.Clamp(rng.Range(.4f,.75f)/kit[id].Height,.55f,.95f);
                 TryPlace(new Placement { Id=id, Point=p, Scale=scale, Yaw=rng.Unit()*360, Shore=shore },0);
             }
-            for (int i = 0; i < s.KneePlants; i++)
-            {
-                var p = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y);
-                if (rng.Unit() < .35f+.65f*Zone(p)) Knee(p,false);
-            }
-            AlongBanks(2.2f,(lip,normal,yaw,sign,width) =>
+            void Banks(float stride) => AlongBanks(stride,(lip,normal,yaw,sign,width) =>
             {
                 float offset = rng.Range(.7f,4.5f);
                 if (rng.Unit() < .8f) Knee(lip+normal*offset,true);
             });
+            void Floor(int count)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    var p = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y);
+                    if (rng.Unit() < .35f+.65f*Zone(p)) Knee(p,false);
+                }
+            }
+            Floor(s.KneePlants);
+            Banks(2.2f);
+            if (Extra <= 0) return;
+            Floor(Mathf.RoundToInt(s.KneePlants*Extra));
+            Banks(2.2f/Extra);
         }
 
         private float MeanTrunkGap()
@@ -434,16 +484,17 @@ namespace DeliveryGame.World
             int x = Mathf.RoundToInt(p.x/cell), z = Mathf.RoundToInt(p.z/cell);
             bool aquatic = Aquatic(item);
             float margin = foot+cell*.71f;
-            if ((data.MaskAt(x,z)&LayoutMask.Start) != 0 || trail[z,x] < margin ||
+            if (trail[z,x] < margin ||
                 (!aquatic && (data.MaskAt(x,z)&LayoutMask.Water) != 0) ||
                 (!item.Shore && water[z,x] < margin) || (solid && route[z,x] < margin) ||
-                LayoutGeometry.Distance(p,data.StartCenter) < data.StartRadius+StartReach(id,radius) ||
+                LayoutGeometry.Distance(p,data.StartCenter) < s.ClearingRadius+StartReach(id,radius) ||
                 !HouseClear(p,id,item.Scale,radius)) return false;
             foreach (var c in data.Crossings)
             {
                 var q = Quaternion.Inverse(c.Rotation)*(p-c.Center);
                 if (Mathf.Abs(q.x) < c.Width/2+foot && Mathf.Abs(q.z) < c.Length/2+foot) return false;
             }
+            if ((tree || solid) && LayoutGeometry.Distance(p,data.PlayerSpawn.position) < foot+2) return false;
             if (tree || solid)
                 foreach (var spawn in data.MonsterSpawns)
                     if (LayoutGeometry.Distance(p,spawn.position) < foot+s.MonsterClearRadius) return false;

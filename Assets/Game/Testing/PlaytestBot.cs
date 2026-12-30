@@ -247,8 +247,10 @@ namespace DeliveryGame.Testing
             int delivered = 0, refused = 0; ulong lastActor = 999;
             DeliveryEvents.Delivered += (item, value, target, actor) => { delivered++; lastActor = actor; };
             DeliveryEvents.Refused += (item, actor, key) => refused++;
+            UseGivenMap();
             Begin(true);
             yield return Until(() => Playing, 25);
+            AnyMap();
             Check("host starts and spawns", ok, Status);
             if (!ok) yield break;
             yield return new WaitForSeconds(0.5f);

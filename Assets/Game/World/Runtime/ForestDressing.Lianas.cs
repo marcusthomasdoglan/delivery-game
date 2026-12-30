@@ -210,7 +210,7 @@ namespace DeliveryGame.World
         private float LianaFloor(Vector3 p, float margin = 0)
         {
             if (p.x < 1+margin || p.z < 1+margin || p.x > data.MapSize.x-1-margin || p.z > data.MapSize.y-1-margin) return float.PositiveInfinity;
-            if (LayoutGeometry.Distance(p,data.StartCenter) < data.StartRadius+1+margin ||
+            if (LayoutGeometry.Distance(p,data.StartCenter) < s.ClearingRadius+1+margin ||
                 !HouseClear(p,Env.VineA,1,.8f+margin)) return float.PositiveInfinity;
             float ground = Ground(p);
             if (margin > 0)

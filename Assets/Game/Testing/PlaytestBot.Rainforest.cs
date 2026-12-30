@@ -47,14 +47,22 @@ namespace DeliveryGame.Testing
             Check(who + " camera shows the forest", Camera.main == Me.PlayerCamera, Camera.main != null ? Camera.main.name : "no main camera");
         }
 
+        // One given map (-ptseeds) for the first run instead of a random one.
+        private void UseGivenMap()
+        {
+            string wanted = Arg("-ptseeds"); if (wanted == null) return;
+            Force("forceSeed", true); Force("fixedSeed", int.Parse(wanted, CultureInfo.InvariantCulture));
+        }
+        private void AnyMap() { if (Arg("-ptseeds") != null) Force("forceSeed", false); }
+        private void Force(string field, object value) =>
+            typeof(RunSession).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(runs, value);
+
         private IEnumerator ForestHost()
         {
             int delivered = 0;
             DeliveryEvents.Delivered += (item, value, target, actor) => delivered++;
             yield return OpenCoop();
-            string wanted = Arg("-ptseeds"); // One given map instead of a random one.
-            if (wanted != null) foreach (var (field, value) in new (string, object)[] { ("forceSeed", true), ("fixedSeed", int.Parse(wanted, CultureInfo.InvariantCulture)) })
-                typeof(RunSession).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(runs, value);
+            UseGivenMap();
             Begin(true);
             yield return Until(() => Playing, 40);
             Check("host starts in the rainforest", ok, Status);
@@ -80,7 +88,7 @@ namespace DeliveryGame.Testing
             yield return Await("f_delivered", 200);
             Check("delivery in the rainforest counted once", delivered == 1, delivered);
             Check("the delivery paid the crew", CrewWallet.Find(Net) != null && CrewWallet.Find(Net).Money == 25 * delivered && delivered > 0, CrewWallet.Find(Net)?.Money);
-            if (wanted != null) typeof(RunSession).GetField("forceSeed", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(runs, false);
+            AnyMap();
             string before = LayoutText();
             runs.StartNewRun();
             yield return Until(() => Playing && LayoutText() != before && Items.Count == 3, 40);
