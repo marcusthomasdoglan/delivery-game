@@ -567,6 +567,7 @@ namespace DeliveryGame.World
             void Block(Collider collider)
             {
                 if (!collider.enabled || collider.isTrigger) return;
+                if (collider.name == "Fallen giant") return; // Checked point by point below.
                 var b = collider.bounds;
                 b.Expand(new Vector3(.78f,0,.78f));
                 for (int z = Mathf.Max(0,Mathf.CeilToInt(b.min.z/cell)); z <= Mathf.Min(n-1,Mathf.FloorToInt(b.max.z/cell)); z++)
@@ -577,6 +578,13 @@ namespace DeliveryGame.World
                 }
             }
             foreach (var c in Renderer.GetComponentsInChildren<Collider>()) Block(c);
+            // Only the low end of a fallen giant is in the way.
+            foreach (var g in giants) for (float t = 0; t <= 1; t += .02f)
+            {
+                var axis = Vector3.Lerp(g.Low,g.High,t); if (axis.y-GiantRadius-Ground(axis) > 1.9f) continue;
+                for (float z = -1.5f; z <= 1.5f; z += cell) for (float x = -1.5f; x <= 1.5f; x += cell)
+                    if (x*x+z*z < 1.4f*1.4f) blocked[Index(axis+new Vector3(x,0,z))] = true;
+            }
             for (int i = 0; i < houses.Count; i++)
                 foreach (var c in data.Terrain.transform.parent.Find("House_"+i).GetComponentsInChildren<Collider>()) Block(c);
             for (int z = 0; z < n; z++) for (int x = 0; x < n; x++)
@@ -743,7 +751,7 @@ namespace DeliveryGame.World
             // Only live dressing belongs here. Layout colliders are siblings and templates are inactive.
             foreach (var collider in Renderer.GetComponentsInChildren<Collider>())
             {
-                if (collider is CapsuleCollider && (collider.transform == Renderer.transform || collider.name == "Bamboo")) continue;
+                if (collider is CapsuleCollider && (collider.transform == Renderer.transform || collider.name == "Bamboo" || collider.name == "Fallen giant")) continue;
                 if (collider.name == "Stone" && collider is BoxCollider) stoneBoxes++;
                 else if (collider.name=="Log" && collider is BoxCollider) logBoxes++;
                 else unexpected++;
@@ -757,6 +765,8 @@ namespace DeliveryGame.World
             result.Check("no open fields",share < .02f && widest < 7,$"{share:P1} of the land is 4 m or more from any plant, widest {widest:F1} m");
             ValidateCarpet(result);
             ValidateFloor(result);
+            ValidateGiants(result);
+            ValidateAtmosphere(result);
             ValidateLianas(result);
             ValidateBamboo(result);
             result.Check("five ground layers",data.Terrain.terrainData.alphamapLayers == 5,data.Terrain.terrainData.alphamapLayers.ToString());

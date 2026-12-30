@@ -445,6 +445,7 @@ MonoBehaviour:
   Litter: 1
   Wind: 1
   Moss: 0.9
+  FallenGiants: 1
   BankPlantSpacing: 1.6
   ForestLogAttempts: 210
   ThicketPlants: 8600
@@ -471,6 +472,8 @@ MonoBehaviour:
   FloorMaterials:
   - {fileID: 2100000, guid: 04a7cf9e93970414aaaadd678e40d148, type: 2}
   - {fileID: 2100000, guid: 0bf38105d3c65c346b5fd14166747bd8, type: 2}
+  - {fileID: 2100000, guid: ce2eab5e71aed4047aa530ac1d71c53f, type: 2}
+  - {fileID: 2100000, guid: a729e7f8e4b7eaf4db2df1ebd4f0a085, type: 2}
   NightTint: {r: 0.86, g: 0.82, b: 1, a: 1}
   TL_RainforestLeafLitter: {fileID: 8574412962073106934, guid: 19213acc7d028cd4383ddd9bba1aecd8, type: 2}
   TL_RainforestDirtPath: {fileID: 8574412962073106934, guid: 824dd3598f18bcd43baf2303d2ae1af0, type: 2}
@@ -494,6 +497,10 @@ MonoBehaviour:
     Reflections: 1
     Moon: 0
     Stars: 0
+    Mist: 0.4
+    Rays: 0.5
+    Fireflies: 0
+    Shine: 0.1
   Golden:
     Top: {r: 0.4392157, g: 0.4392157, b: 0.4627451, a: 1}
     Horizon: {r: 0.74509805, g: 0.5568628, b: 0.3764706, a: 1}
@@ -507,6 +514,10 @@ MonoBehaviour:
     Reflections: 0.7
     Moon: 0
     Stars: 0
+    Mist: 0.6
+    Rays: 0.75
+    Fireflies: 0.15
+    Shine: 0.2
   Dusk:
     Top: {r: 0.36078432, g: 0.34901962, b: 0.3372549, a: 1}
     Horizon: {r: 0.2901961, g: 0.25882354, b: 0.22352941, a: 1}
@@ -520,6 +531,10 @@ MonoBehaviour:
     Reflections: 0.3
     Moon: 1
     Stars: 0.1
+    Mist: 0.9
+    Rays: 0
+    Fireflies: 1
+    Shine: 0.6
   Night:
     Top: {r: 0.02745098, g: 0.03529412, b: 0.05882353, a: 1}
     Horizon: {r: 0.019607844, g: 0.023529412, b: 0.03529412, a: 1}
@@ -533,6 +548,10 @@ MonoBehaviour:
     Reflections: 0.05
     Moon: 1
     Stars: 1
+    Mist: 0.7
+    Rays: 0
+    Fireflies: 0.3
+    Shine: 1
   Dawn:
     Top: {r: 0.3764706, g: 0.43137255, b: 0.50980395, a: 1}
     Horizon: {r: 0.5568628, g: 0.50980395, b: 0.49411765, a: 1}
@@ -546,6 +565,10 @@ MonoBehaviour:
     Reflections: 0.5
     Moon: 0.2
     Stars: 0
+    Mist: 1
+    Rays: 0.5
+    Fireflies: 0
+    Shine: 0.4
   TreeDistance: 150
   PlantDistance: 70
   CoverDistance: 50

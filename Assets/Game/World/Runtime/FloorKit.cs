@@ -84,6 +84,35 @@ namespace DeliveryGame.World
             return Build("Mushrooms "+shape,points,uv,triangles);
         }
 
+        // A shelf mushroom: half a disc, domed above and flat below, 1 m from the wood to the rim. Grows along +Z.
+        public static Mesh Shelf(int shape)
+        {
+            const int around = 9; float[] reach = { .3f,.72f,1 }, high = { .3f,.2f,.02f };
+            var rng = new LayoutRandom(1,(uint)(460+shape)); float wave = rng.Range(0f,6f);
+            var points = new List<Vector3>(); var uv = new List<Vector2>(); var triangles = new List<int>();
+            Vector3 Rim(int i, float r, float y)
+            {
+                float angle = Mathf.PI*i/(around-1); r *= 1+.07f*Mathf.Sin(angle*4+wave);
+                return new Vector3(Mathf.Cos(angle)*r,y,Mathf.Sin(angle)*r-.25f);
+            }
+            int top = 0; points.Add(new Vector3(0,.33f,-.25f)); uv.Add(new Vector2(.5f,1));
+            for (int k = 0; k < 3; k++) for (int i = 0; i < around; i++) { points.Add(Rim(i,reach[k],high[k])); uv.Add(new Vector2(.5f,1-reach[k])); }
+            for (int i = 0; i < around-1; i++)
+            {
+                triangles.Add(top); triangles.Add(2+i); triangles.Add(1+i);
+                for (int k = 0; k < 2; k++)
+                {
+                    int a = 1+k*around+i, b = a+around;
+                    triangles.Add(a); triangles.Add(a+1); triangles.Add(b+1); triangles.Add(a); triangles.Add(b+1); triangles.Add(b);
+                }
+            }
+            // Own points below, so the rim stays crisp.
+            int under = points.Count; points.Add(new Vector3(0,-.12f,-.25f)); uv.Add(new Vector2(.5f,.1f));
+            for (int i = 0; i < around; i++) { points.Add(Rim(i,1,.02f)); uv.Add(new Vector2(.5f,0)); }
+            for (int i = 0; i < around-1; i++) { triangles.Add(under); triangles.Add(under+1+i); triangles.Add(under+2+i); }
+            return Build("Shelf mushroom "+shape,points,uv,triangles);
+        }
+
         private static Material Surface(string name, Texture2D texture, float glow)
         {
             var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name, enableInstancing = true };
@@ -100,6 +129,15 @@ namespace DeliveryGame.World
             texture.Apply(); return texture;
         }
         public static Material Moss(Func<Texture2D,Texture2D> save) => Surface("M_Moss",save(Columns("T_Moss",("2F3A18","6B7A32"))),.1f);
+        // The gills and the edges of the caps shine; the stems hardly do.
+        public static Material GlowCaps(Func<Texture2D,Texture2D> save)
+        {
+            var material = Caps(save); material.name = "M_MushroomsGlow";
+            material.SetTexture("_EmissionMap",save(Columns("T_MushroomsGlow",("303030","505050"),("909090","FFFFFF"),("D0D0D0","484848"),("C0C0C0","505050"),("D8D8D8","404040"))));
+            return material;
+        }
+        // Pale, so that it can take the color of a house. Lighter at the rim.
+        public static Material Shelves(Func<Texture2D,Texture2D> save) => Surface("M_ShelfMushrooms",save(Columns("T_ShelfMushrooms",("FFFFFF","7C7C7C"))),.1f);
         public static Material Caps(Func<Texture2D,Texture2D> save) => Surface("M_Mushrooms",save(Columns("T_Mushrooms",
             ("8A7A5E","D8CBAE"),("6B5642","B8A283"),("D9B78A","8C4A2C"),("E4D3B0","A9743F"),("C8A08A","6E3A30"))),.12f);
     }

@@ -84,16 +84,21 @@ namespace DeliveryGame.World
             Material Surface(int i)
             {
                 var saved = s.FloorMaterials != null && i < s.FloorMaterials.Length ? s.FloorMaterials[i] : null;
-                return owner.Own(saved ? new Material(saved) : i == 0 ? FloorKit.Moss(texture => owner.Own(texture)) : FloorKit.Caps(texture => owner.Own(texture)));
+                return owner.Own(saved ? new Material(saved) : i == 0 ? FloorKit.Moss(texture => owner.Own(texture)) :
+                    i == 1 ? FloorKit.Caps(texture => owner.Own(texture)) : i == 2 ? FloorKit.GlowCaps(texture => owner.Own(texture)) : FloorKit.Shelves(texture => owner.Own(texture)));
             }
             Material moss = Surface(0), cap = Surface(1);
-            floorSurfaces = new[] { moss, cap };
+            Material bright = Surface(2), shelf = Surface(3);
+            floorSurfaces = new[] { moss, cap, bright, shelf };
+            Renderer.ShineAtNight(bright,new Color(.2f,.95f,.72f));
+            Signposts(shelf);
             ForestWind.Mossy(moss,1,1,100);
-            var domes = new ForestRenderer.Part[3]; var caps = new ForestRenderer.Part[3];
+            var domes = new ForestRenderer.Part[3]; var caps = new ForestRenderer.Part[6];
             for (int i = 0; i < 3; i++)
             {
                 domes[i] = new ForestRenderer.Part { Local = Matrix4x4.identity, Mesh = owner.Own(FloorKit.Cushion(i)), Material = moss, Far = s.PlantDistance, Shadow = 20 };
                 caps[i] = new ForestRenderer.Part { Local = Matrix4x4.identity, Mesh = owner.Own(FloorKit.Mushrooms(i)), Material = cap, Far = s.CoverDistance, Shadow = 20 };
+                caps[i+3] = new ForestRenderer.Part { Local = Matrix4x4.identity, Mesh = caps[i].Mesh, Material = bright, Far = s.CoverDistance, Shadow = 20 };
             }
             bool Free(Vector3 p) => p.x > 1 && p.z > 1 && p.x < data.MapSize.x-1 && p.z < data.MapSize.y-1 && Littered(p) &&
                 !Buried(p) && Sample(trail,p) > .3f && !OnDeck(p,1) && HouseGap(p,out bool door) > 1 && !door;
@@ -108,6 +113,8 @@ namespace DeliveryGame.World
             void Mushroom(Vector3 p, float size)
             {
                 float yaw = rng.Unit()*360; int shape = rng.Range(0,3);
+                // About one group in three glows after dark.
+                if (Mathf.PerlinNoise(p.x*.09f+13,p.z*.09f+41) > .56f) shape += 3;
                 // Sorrel would hide them.
                 if (!Free(p) || Sorrel(p,.5f)) return;
                 var matrix = Lay(p,yaw,Vector3.one*size,.02f);

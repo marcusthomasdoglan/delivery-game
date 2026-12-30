@@ -4,6 +4,7 @@ using UnityEngine;
 namespace DeliveryGame.Gameplay
 {
     // The sound of the forest: birds by day, crickets at night and a calm wind all the time. Every machine plays its own.
+    // Close to a monster everything goes quiet, even while it still hides.
     [RequireComponent(typeof(DayNightClock), typeof(RunSession))]
     public sealed class ForestAmbience : MonoBehaviour
     {
@@ -12,6 +13,13 @@ namespace DeliveryGame.Gameplay
         [Tooltip("Seconds to fade in when a run starts and to fade out when it ends.")]
         [SerializeField, Min(.1f)] private float fadeSeconds = 4;
 
+        [Tooltip("The forest starts to go quiet this far from a monster, and is silent at the second distance.")]
+        [SerializeField, Min(0)] private float hushFrom = 30, hushFull = 16;
+        [Tooltip("Seconds to fall silent and to come back to life.")]
+        [SerializeField, Min(.1f)] private float hushSeconds = 1.5f, returnSeconds = 7;
+
+        private float hush;
+        private HedgegrinAmbush hedgegrin;
         private DayNightClock clock;
         private RunSession runs;
         private AudioSource birdsSource, cricketsSource, windSource;
@@ -26,7 +34,7 @@ namespace DeliveryGame.Gameplay
 
         private void Awake()
         {
-            clock = GetComponent<DayNightClock>(); runs = GetComponent<RunSession>();
+            clock = GetComponent<DayNightClock>(); runs = GetComponent<RunSession>(); hedgegrin = GetComponent<HedgegrinAmbush>();
             birdsSource = Source(birds); cricketsSource = Source(crickets); windSource = Source(wind);
         }
         private AudioSource Source(AudioClip clip)
@@ -35,8 +43,22 @@ namespace DeliveryGame.Gameplay
             source.clip = clip; source.loop = true; source.playOnAwake = false; source.spatialBlend = 0; source.volume = 0; source.priority = 16;
             return source;
         }
+        // How quiet the forest is around someone's ears: 0 is alive, 1 is dead silent.
+        internal float QuietAt(Vector3 ears)
+        {
+            float near = float.MaxValue;
+            foreach (var one in BambooStalker.Active)
+                if (one != null && one.NetworkManager == runs.NetworkManager) near = Mathf.Min(near, Flat(one.transform.position, ears));
+            if (hedgegrin != null && hedgegrin.Lair is Vector3 lair) near = Mathf.Min(near, Flat(lair, ears));
+            return Mathf.InverseLerp(hushFrom, hushFull, near);
+        }
+        private static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+
         private void Update()
         {
+            var ears = Camera.main;
+            float quiet = ears != null && runs.IsSpawned && runs.CurrentLayout != null ? QuietAt(ears.transform.position) : 0;
+            hush = Mathf.MoveTowards(hush, quiet, Time.unscaledDeltaTime / (quiet > hush ? hushSeconds : returnSeconds));
             bool here = runs.IsSpawned && runs.CurrentLayout != null;
             presence = Mathf.MoveTowards(presence, here ? 1 : 0, Time.unscaledDeltaTime / fadeSeconds);
             float night = NightShare(clock.Phase, clock.Progress), t = Time.unscaledTime;
@@ -49,7 +71,7 @@ namespace DeliveryGame.Gameplay
         private void Set(AudioSource source, float volume)
         {
             // Changes over about a second, so skipping ahead does not click.
-            source.volume = Mathf.MoveTowards(source.volume, volume * presence, Time.unscaledDeltaTime * .4f);
+            source.volume = Mathf.MoveTowards(source.volume, volume * presence * (1 - hush), Time.unscaledDeltaTime * .4f);
             if (source.clip == null) return;
             if (presence > 0 && !source.isPlaying) source.Play();
             else if (presence <= 0 && source.isPlaying && source.volume <= 0) source.Stop();

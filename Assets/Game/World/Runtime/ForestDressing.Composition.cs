@@ -13,6 +13,7 @@ namespace DeliveryGame.World
 
         private void Compose()
         {
+            Giants();
             var treeRng = new LayoutRandom(data.Seed,102);
             ScatterTrees(treeRng,4200);
             BankPalms();
@@ -35,6 +36,7 @@ namespace DeliveryGame.World
             FloorDetails();
             Lianas();
             Bamboo();
+            Atmosphere();
         }
 
         private static float Size(LayoutRandom rng, int id)
@@ -502,6 +504,7 @@ namespace DeliveryGame.World
                     if (LayoutGeometry.Distance(p,spawn.position) < foot+s.MonsterClearRadius) return false;
             if (tree)
             {
+                if (UnderGiant(p,Mathf.Max(model.Trunk.extents.x,model.Trunk.extents.z)*item.Scale)) return false;
                 foreach (var other in axes)
                 {
                     float dx = other.Root.x-p.x, dz = other.Root.z-p.z;

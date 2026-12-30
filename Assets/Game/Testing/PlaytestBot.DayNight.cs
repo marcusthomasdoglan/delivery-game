@@ -95,6 +95,10 @@ namespace DeliveryGame.Testing
             if (!late) Signal("n_night_ok");
             yield return Await("n_new", 90);
             yield return Until(() => Playing && Clock.Phase == DayPhase.Day && Clock.Elapsed > 0, 20);
+            // Building the map stops both games for some seconds. The shared clock may need a moment to line up again.
+            float since = Time.unscaledTime, first = (float)(Drift - double.Parse(Received("n_new"), CultureInfo.InvariantCulture));
+            yield return Until(() => Math.Abs(Drift - double.Parse(Received("n_new"), CultureInfo.InvariantCulture)) < .2, 5);
+            Note($"clock after New Run: {first * 1000:F0} ms from the host at first, in step after {Time.unscaledTime - since:F1} s");
             CheckTime("client starts the new run by day", "n_new", DayPhase.Day);
             if (!late) Signal("n_new_ok"); else yield return Await("n_new_ok", 20);
         }

@@ -79,6 +79,8 @@ namespace DeliveryGame.Testing
             yield return StandWhere(empty, 12, true, s); yield return StandWhere(empty, 12, false, s);
             yield return LookAt(() => empty + Vector3.up * 5); yield return PlayerShot("grove-empty");
             yield return StandWhere(grove, 13, true, s); Check("found a place to watch it from", ok);
+            var ambience = runs.GetComponent<ForestAmbience>(); float beside = ambience.QuietAt(Me.transform.position), away = ambience.QuietAt(new Vector3(-500, 0, -500));
+            Check("the forest falls silent near it and nowhere else", beside > .99f && away == 0, $"quiet {beside:F2} here, {away:F2} far away");
             string before = FeetText(s); var body = s.Stare;
             Portrait("statue", s, new Vector3(17, 5, 17), new Vector3(0, 8, 0), 46); Portrait("below", s, new Vector3(0, 2, -1), new Vector3(0, 12, -1.5f), 70); Portrait("face", s, new Vector3(1.2f, 7.5f, 3.2f), new Vector3(0, 12, .2f), 60);
             yield return LookAt(() => grove + Vector3.up * 1.5f); yield return PlayerShot("grove-stalker"); yield return LookAt(() => grove + Vector3.up * 11); yield return PlayerShot("grove-stalker-up");

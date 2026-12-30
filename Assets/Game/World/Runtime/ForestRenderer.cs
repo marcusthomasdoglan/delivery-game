@@ -81,6 +81,7 @@ namespace DeliveryGame.World
                     Graphics.RenderMeshInstanced(parameters, p.Mesh, p.Submesh, batch.Instances,
                         Mathf.Min(500, batch.Instances.Count-i), i);
             }
+            if (!aerial) DrawAir(camera);
         }
 
     }

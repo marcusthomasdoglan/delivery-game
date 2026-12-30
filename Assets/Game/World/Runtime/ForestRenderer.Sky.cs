@@ -91,6 +91,7 @@ namespace DeliveryGame.World
             sun.intensity = moonlit ? look.MoonIntensity : look.SunIntensity;
             // Moonlight falls a little steeper than the moon hangs, or no light would reach the ground.
             sun.transform.rotation = moonlit ? Quaternion.Euler(MoonShadowPitch, arrival + MoonYaw + 180, 0) : Quaternion.LookRotation(-sunDirection);
+            ShowAir(sunDirection);
             RenderSettings.ambientLight = look.Ambient;
             RenderSettings.fogColor = look.Horizon;
             RenderSettings.reflectionIntensity = oldReflections * look.Reflections;
@@ -110,7 +111,7 @@ namespace DeliveryGame.World
                 glowing = new List<(Material, Color)>();
                 var seen = new HashSet<Material>();
                 foreach (var batch in batches.Values)
-                    if (seen.Add(batch.Part.Material) && batch.Part.Material.IsKeywordEnabled("_EMISSION"))
+                    if (seen.Add(batch.Part.Material) && !Shines(batch.Part.Material) && batch.Part.Material.IsKeywordEnabled("_EMISSION"))
                         glowing.Add((batch.Part.Material, batch.Part.Material.GetColor("_EmissionColor")));
             }
             if (Mathf.Approximately(glow, look.Glow)) return;

@@ -28,6 +28,8 @@ namespace DeliveryGame.Gameplay
         private Vector3 home;
         private float stride;
         private Light fill;
+        // Where it hides or runs right now.
+        internal Vector3? Lair => root ? root.position : (Vector3?)null;
         private readonly RaycastHit[] hits = new RaycastHit[12];
 
         public override void OnNetworkSpawn()
