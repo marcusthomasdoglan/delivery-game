@@ -1,0 +1,42 @@
+source: "courier-tripo-v6.glb"
+blender: "5.3.1"
+rotate_z_deg: 270
+applied_scale: 1.35
+objects:
+  {"name": "tripo_node_01a2be51-9d17-73da-8c78-7f4a1ba703d4", "triangles": 999504, "vertices": 516846}
+total_triangles: 999504
+total_vertices: 516846
+bbox_m: {"height_z": 1.35, "full_width_x": 1.3186, "depth_y": 0.577, "min": [-0.6593, -0.28849, 0.0], "max": [0.6593, 0.28849, 1.35]}
+belly: {"widest_below_arms": {"z_m": 0.432, "full_width_m": 0.654, "central_run_width_m": 0.654, "runs_x_m": [[-0.3603, 0.2936]]}, "detected_arm_band_start_z_m": 0.594, "method": "Widest X run through the body center in 8 mm Z slices below the arm band; arms are separate runs when an X gap over 0.012 m exists. The bag or strap can widen the run: check against the front render."}
+width_every_5_percent:
+  {"z_m": 0.0675, "full_width_m": 0.4107, "central_run_width_m": 0.1397, "runs_x_m": [[-0.2072, -0.067], [0.0638, 0.2035]]}
+  {"z_m": 0.135, "full_width_m": 0.3692, "central_run_width_m": 0.1165, "runs_x_m": [[-0.1859, -0.0693], [0.0668, 0.1833]]}
+  {"z_m": 0.2025, "full_width_m": 0.485, "central_run_width_m": 0.2212, "runs_x_m": [[-0.2439, -0.0229], [0.0198, 0.241]]}
+  {"z_m": 0.27, "full_width_m": 0.6126, "central_run_width_m": 0.6126, "runs_x_m": [[-0.3595, 0.2531]]}
+  {"z_m": 0.3375, "full_width_m": 0.6459, "central_run_width_m": 0.6459, "runs_x_m": [[-0.378, 0.2678]]}
+  {"z_m": 0.405, "full_width_m": 0.6541, "central_run_width_m": 0.6541, "runs_x_m": [[-0.3668, 0.2873]]}
+  {"z_m": 0.4725, "full_width_m": 0.6284, "central_run_width_m": 0.6284, "runs_x_m": [[-0.3352, 0.2932]]}
+  {"z_m": 0.54, "full_width_m": 0.5609, "central_run_width_m": 0.5609, "runs_x_m": [[-0.2816, 0.2793]]}
+  {"z_m": 0.6075, "full_width_m": 1.3113, "central_run_width_m": 1.3113, "runs_x_m": [[-0.6556, 0.6556]]}
+  {"z_m": 0.675, "full_width_m": 0.978, "central_run_width_m": 0.978, "runs_x_m": [[-0.4912, 0.4868]]}
+  {"z_m": 0.7425, "full_width_m": 0.6488, "central_run_width_m": 0.6488, "runs_x_m": [[-0.3214, 0.3273]]}
+  {"z_m": 0.81, "full_width_m": 0.3856, "central_run_width_m": 0.3856, "runs_x_m": [[-0.1944, 0.1911]]}
+  {"z_m": 0.8775, "full_width_m": 0.4208, "central_run_width_m": 0.4208, "runs_x_m": [[-0.2118, 0.209]]}
+  {"z_m": 0.945, "full_width_m": 0.5056, "central_run_width_m": 0.5056, "runs_x_m": [[-0.251, 0.2545]]}
+  {"z_m": 1.0125, "full_width_m": 0.5368, "central_run_width_m": 0.5368, "runs_x_m": [[-0.2702, 0.2666]]}
+  {"z_m": 1.08, "full_width_m": 0.4617, "central_run_width_m": 0.4617, "runs_x_m": [[-0.2307, 0.231]]}
+  {"z_m": 1.1475, "full_width_m": 0.4608, "central_run_width_m": 0.4608, "runs_x_m": [[-0.2331, 0.2277]]}
+  {"z_m": 1.215, "full_width_m": 0.4349, "central_run_width_m": 0.4349, "runs_x_m": [[-0.2191, 0.2158]]}
+  {"z_m": 1.2825, "full_width_m": 0.37, "central_run_width_m": 0.37, "runs_x_m": [[-0.1855, 0.1845]]}
+eye_height_m: 0.776
+chin_height_m: 0.615
+eye_chin_method: "Read visually from the orthographic front render"
+materials:
+  "tripo_material_01a2be51-9d17-73da-8c78-7f4a1ba703d4"
+images:
+  {"name": "Color_01a2be51-9d17-73da-8c78-7f4a1ba703d4", "size": [2048, 2048], "packed": true}
+  {"name": "NormalGL_01a2be51-9d17-73da-8c78-7f4a1ba703d4", "size": [2048, 2048], "packed": true}
+  {"name": "ORM_01a2be51-9d17-73da-8c78-7f4a1ba703d4", "size": [2048, 2048], "packed": true}
+head_height_m: 0.735
+head_percent_of_height: 54.4
+render: {"engine": "BLENDER_EEVEE", "forced_matte": false, "front_render_mapping": "z_m = 0.6750 + (0.5 - pixel_y / 1024) * 1.55446"}
