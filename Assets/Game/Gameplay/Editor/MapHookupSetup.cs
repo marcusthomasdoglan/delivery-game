@@ -1,3 +1,5 @@
+using DeliveryGame.World;
+using DeliveryGame.World.EditorTools;
 using System;
 using Unity.Netcode;
 using UnityEditor;
@@ -22,7 +24,7 @@ namespace DeliveryGame.Gameplay.Editor
                 throw new InvalidOperationException("PF_Player network prefab hash changed.");
 
             var session = GameObject.Find("Session").GetComponent<CoopSession>();
-            WireScene(scene, session, session.GetComponent<FlatTestMapGenerator>());
+            WireScene(scene, session);
             DeliveryItemsSetup.ConfigureScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("GP-02 setup complete.");
@@ -39,6 +41,7 @@ namespace DeliveryGame.Gameplay.Editor
             body.localPosition = controller.center;
             body.localScale = new Vector3(0.78f, 0.675f, 0.78f);
             var camera = root.transform.Find("PlayerCamera");
+            camera.tag = "MainCamera";
             camera.localPosition = Vector3.up * 1.02f;
             var socket = root.transform.Find("CarrySocket") ?? camera.Find("CarrySocket");
             socket.SetParent(root.transform, false);
@@ -54,15 +57,35 @@ namespace DeliveryGame.Gameplay.Editor
         private static long Hash(NetworkObject obj) =>
             new SerializedObject(obj).FindProperty("GlobalObjectIdHash").longValue;
 
-        internal static void WireScene(Scene scene, CoopSession session, FlatTestMapGenerator generator)
+        internal static void WireScene(Scene scene, CoopSession session)
         {
             var manager = session.GetComponent<NetworkManager>();
             manager.NetworkConfig.EnableSceneManagement = true;
             EditorUtility.SetDirty(manager);
-            GameObject.Find("CrouchCeiling").transform.position = new Vector3(10, 1.25f, -2);
+            var world = GameObject.Find("RainforestGenerator") ?? new GameObject("RainforestGenerator");
+            var generator = world.GetComponent<RainforestMapGenerator>() ?? world.AddComponent<RainforestMapGenerator>();
+            generator.Settings = AssetDatabase.LoadAssetAtPath<RainforestMapSettings>(RainforestSetup.SettingsPath)
+                ?? throw new InvalidOperationException("Missing rainforest settings.");
+            generator.ShowOverlays = false;
+            generator.GenerateOnPlay = true; // Show the same clearing before joining a session.
+            var squad = world.GetComponent<GnomeSquad>() ?? world.AddComponent<GnomeSquad>();
+            squad.LobbyCamera = GameObject.Find("LobbyCamera").GetComponent<Camera>();
+            squad.LobbyCamera.tag = "MainCamera";
+            squad.Members = Array.ConvertAll(GnomeSquad.Names, name =>
+                AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Art/Monsters/{name}/PF_{name}.prefab")
+                ?? throw new InvalidOperationException($"Missing gnome prefab for {name}."));
+            EditorUtility.SetDirty(generator);
+            EditorUtility.SetDirty(squad);
+            ConfigureBellringer(world);
             var root = GameObject.Find("RunSession") ?? new GameObject("RunSession");
             var obj = root.GetComponent<NetworkObject>() ?? root.AddComponent<NetworkObject>();
             var runs = root.GetComponent<RunSession>() ?? root.AddComponent<RunSession>();
+            var ambush = root.GetComponent<HedgegrinAmbush>() ?? root.AddComponent<HedgegrinAmbush>();
+            ambush.World = generator;
+            ambush.Monster = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Monsters/Hedgegrin/PF_Hedgegrin.prefab");
+            ambush.Bush = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Environment/Prefabs/PF_Env_Bush_A.prefab");
+            ambush.Stump = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Environment/Prefabs/PF_Env_Stump_A.prefab");
+            EditorUtility.SetDirty(ambush);
             GameplayTestSetup.Assign(runs, "mapGenerator", generator);
             GameplayTestSetup.Assign(session, "runs", runs);
 
@@ -78,6 +101,15 @@ namespace DeliveryGame.Gameplay.Editor
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene))
                 throw new InvalidOperationException("Could not save RunSession identity.");
+        }
+        internal static void ConfigureBellringer(GameObject world)
+        {
+            const string folder = "Assets/Game/Art/Monsters/Bellringer/";
+            var patrol = world.GetComponent<BellringerPatrol>() ?? world.AddComponent<BellringerPatrol>();
+            patrol.Prefab = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "PF_Bellringer.prefab");
+            patrol.Walk = AssetDatabase.LoadAssetAtPath<AnimationClip>(folder + "Lumber.anim");
+            if (!patrol.Prefab || !patrol.Walk) throw new InvalidOperationException("Missing Bellringer assets.");
+            EditorUtility.SetDirty(patrol);
         }
     }
 }

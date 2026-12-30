@@ -111,7 +111,6 @@ namespace DeliveryGame.World.EditorTools
                 var generator = obj.GetComponentInChildren<RainforestMapGenerator>();
                 if (!generator) continue;
                 generator.Settings = settings;
-                generator.TestSeed = 1;
                 generator.GenerateOnPlay = true;
                 EditorSceneManager.MarkSceneDirty(scene);
                 if (!EditorSceneManager.SaveScene(scene)) throw new IOException(ScenePath);

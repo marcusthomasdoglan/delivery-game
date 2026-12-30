@@ -354,7 +354,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.World.RainforestMapGenerator
   Settings: {fileID: 11400000, guid: 3a4fa1e7f5d8b8f41946d84dafa0f197, type: 2}
-  TestSeed: 1
   GenerateOnPlay: 1
   ShowOverlays: 1
   ShowMasks: 0

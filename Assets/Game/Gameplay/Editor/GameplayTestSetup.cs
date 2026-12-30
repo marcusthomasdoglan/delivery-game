@@ -91,13 +91,6 @@ namespace DeliveryGame.Gameplay.Editor
                 EditorUtility.SetDirty(prefabsList);
             }
 
-            Box("Floor", new Vector3(0, -0.5f, 0), new Vector3(80, 1, 80), Quaternion.identity, material);
-            Box("Ramp_20", new Vector3(-8, 1, 8), new Vector3(5, 0.5f, 9), Quaternion.Euler(-20, 0, 0), material);
-            Box("Ramp_40", new Vector3(4, 2.5f, 10), new Vector3(5, 0.5f, 9), Quaternion.Euler(-40, 0, 0), material);
-            Box("Ramp_55_SlopeLimit", new Vector3(15, 3.5f, 10), new Vector3(5, 0.5f, 9), Quaternion.Euler(-55, 0, 0), material);
-            Box("Step", new Vector3(-4, 0.125f, 0), new Vector3(3, 0.25f, 3), Quaternion.identity, material);
-            Box("JumpBlock", new Vector3(3, 0.5f, 0), new Vector3(3, 1, 3), Quaternion.identity, material);
-            Box("CrouchCeiling", new Vector3(10, 1.25f, -2), new Vector3(5, 0.3f, 5), Quaternion.identity, material);
             var light = new GameObject("Sun").AddComponent<Light>();
             light.type = LightType.Directional;
             light.intensity = 1.5f;
@@ -106,8 +99,6 @@ namespace DeliveryGame.Gameplay.Editor
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.45f, 0.5f, 0.6f);
             var lobby = new GameObject("LobbyCamera").AddComponent<Camera>();
-            lobby.transform.position = new Vector3(0, 14, -24);
-            lobby.transform.rotation = Quaternion.Euler(30, 0, 0);
             lobby.gameObject.AddComponent<AudioListener>();
             var network = new GameObject("Session");
             var transport = network.AddComponent<UnityTransport>();
@@ -122,13 +113,12 @@ namespace DeliveryGame.Gameplay.Editor
             // Explicit spawns allow the server to assign the reserved color slot before replication.
             // NetworkConfig.Prefabs.Add is runtime-only; list asset references persist in scenes.
             manager.NetworkConfig.Prefabs.NetworkPrefabsLists.Add(prefabsList);
-            var generator = network.AddComponent<FlatTestMapGenerator>();
             var session = network.AddComponent<CoopSession>();
             Assign(session, "manager", manager);
             Assign(session, "transport", transport);
             Assign(session, "playerPrefab", prefab);
             Assign(session, "lobbyCamera", lobby);
-            MapHookupSetup.WireScene(scene, session, generator);
+            MapHookupSetup.WireScene(scene, session);
             DeliveryItemsSetup.ConfigureScene(scene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) }
                 .Concat(EditorBuildSettings.scenes.Where(s => s.path != ScenePath)).ToArray();
@@ -150,15 +140,6 @@ namespace DeliveryGame.Gameplay.Editor
             int slash = path.LastIndexOf('/');
             Folder(path.Substring(0, slash));
             AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
-        }
-
-        private static void Box(string name, Vector3 position, Vector3 scale, Quaternion rotation, Material material)
-        {
-            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            box.name = name;
-            box.transform.SetPositionAndRotation(position, rotation);
-            box.transform.localScale = scale;
-            box.GetComponent<Renderer>().sharedMaterial = material;
         }
     }
 }

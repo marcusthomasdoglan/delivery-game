@@ -49,6 +49,11 @@ namespace DeliveryGame.Gameplay
         {
             ClearGenerated();
             hadRun = true;
+            if (spawnPoint != null)
+            {
+                var spawn = layout.PlayerSpawn;
+                spawnPoint.SetPositionAndRotation(spawn.position + spawn.rotation * new Vector3(-3, 0, 1), spawn.rotation);
+            }
             foreach (var point in layout.DeliveryPoints)
             {
                 var zone = new GameObject($"DeliveryZone_{point.Id}");

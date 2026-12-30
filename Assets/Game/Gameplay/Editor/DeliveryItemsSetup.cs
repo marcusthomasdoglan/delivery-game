@@ -12,7 +12,6 @@ namespace DeliveryGame.Gameplay.Editor
     {
         private const string Root = "Assets/Game/Gameplay/Prefabs/";
         private const string PackagePath = Root + "PF_DeliveryPackage.prefab";
-        private const string CargoPath = Root + "PF_TestCargoHolder.prefab";
         [MenuItem("Delivery Game/Apply GP-03 delivery items")]
         public static void Apply()
         {
@@ -48,19 +47,14 @@ namespace DeliveryGame.Gameplay.Editor
                 AssetDatabase.CreateAsset(material, Root + "PackageCardboard.mat");
             }
             var package = EnsurePackage(definition, material);
-            var cargo = EnsureCargo(material);
             var list = AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>("Assets/DefaultNetworkPrefabs.asset");
             if (list == null) throw new InvalidOperationException("DefaultNetworkPrefabs is missing; apply GP-01 first.");
-            foreach (var prefab in new[] { package, cargo })
-                if (!list.Contains(prefab)) list.Add(new NetworkPrefab { Prefab = prefab });
+            if (!list.Contains(package)) list.Add(new NetworkPrefab { Prefab = package });
             EditorUtility.SetDirty(list);
             var spawn = GameplaySceneObjects.Named("PackageSpawnPoint");
             if (spawn == null)
             {
                 spawn = new GameObject("PackageSpawnPoint").transform;
-                var generator = GameplaySceneObjects.First<FlatTestMapGenerator>();
-                var position = new SerializedObject(generator).FindProperty("playerSpawn").vector3Value;
-                spawn.position = new Vector3(position.x - 3, 0, position.z + 1);
             }
             var spawner = GameplaySceneObjects.First<PackageSpawner>();
             if (spawner == null) spawner = new GameObject("PackageSpawner").AddComponent<PackageSpawner>();
@@ -70,18 +64,6 @@ namespace DeliveryGame.Gameplay.Editor
             var settings = new SerializedObject(spawner);
             settings.FindProperty("autoSpawn").boolValue = true;
             settings.ApplyModifiedPropertiesWithoutUndo();
-            var test = GameplaySceneObjects.Named("TEST_MovingCargoHolder");
-            if (test == null)
-            {
-                var instance = (GameObject)PrefabUtility.InstantiatePrefab(cargo, scene);
-                instance.name = "TEST_MovingCargoHolder";
-                instance.transform.position = new Vector3(-9, 0, -8);
-                test = instance.transform;
-            }
-            if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save GameplayTest.");
-            RefreshIdentity(test.GetComponent<NetworkObject>());
-            if (PrefabUtility.IsPartOfPrefabInstance(test))
-                PrefabUtility.RecordPrefabInstancePropertyModifications(test.GetComponent<NetworkObject>());
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
@@ -118,34 +100,6 @@ namespace DeliveryGame.Gameplay.Editor
                 UnityEngine.Object.DestroyImmediate(root);
             }
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PackagePath);
-            RefreshIdentity(prefab.GetComponent<NetworkObject>());
-            PrefabUtility.SavePrefabAsset(prefab);
-            return prefab;
-        }
-        private static GameObject EnsureCargo(Material material)
-        {
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(CargoPath) == null)
-            {
-                var root = new GameObject("PF_TestCargoHolder");
-                root.AddComponent<NetworkObject>();
-                root.AddComponent<CargoHolder>();
-                root.AddComponent<TestCargoMotion>();
-                var box = root.AddComponent<BoxCollider>();
-                box.size = new Vector3(1.7f, 0.15f, 2.5f);
-                box.center = Vector3.up * 0.075f;
-                var body = root.AddComponent<Rigidbody>();
-                body.isKinematic = true;
-                var mesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                mesh.name = "TEST_Platform";
-                mesh.transform.SetParent(root.transform, false);
-                mesh.transform.localPosition = box.center;
-                mesh.transform.localScale = box.size;
-                mesh.GetComponent<Renderer>().sharedMaterial = material;
-                UnityEngine.Object.DestroyImmediate(mesh.GetComponent<Collider>());
-                PrefabUtility.SaveAsPrefabAsset(root, CargoPath);
-                UnityEngine.Object.DestroyImmediate(root);
-            }
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CargoPath);
             RefreshIdentity(prefab.GetComponent<NetworkObject>());
             PrefabUtility.SavePrefabAsset(prefab);
             return prefab;

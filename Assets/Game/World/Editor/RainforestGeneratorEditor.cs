@@ -10,9 +10,8 @@ namespace DeliveryGame.World.EditorTools
         public override void OnInspectorGUI()
         {
             DrawDefaultInspector(); var g = (RainforestMapGenerator)target;
-            EditorGUILayout.HelpBox("Gameplay calls Generate(hostSeed). The test seed is local and is not networking code. Generated children are transient.", MessageType.Info);
-            if (GUILayout.Button("Generate by seed")) g.Generate(g.TestSeed);
-            if (GUILayout.Button("Generate next seed")) { g.TestSeed = unchecked(g.TestSeed * 1664525 + 1013904223); g.Generate(g.TestSeed); EditorUtility.SetDirty(g); }
+            EditorGUILayout.HelpBox("Gameplay and previews use rainforest seed 1. Generated children are transient.", MessageType.Info);
+            if (GUILayout.Button("Generate seed 1")) g.Generate(RainforestMapGenerator.WorldSeed);
             if (GUILayout.Button("Clear generated map")) g.Clear();
             if (GUILayout.Button("Validate seed 1 and export previews")) RainforestSetup.Validate();
             if (GUILayout.Button("Check current layout") && g.LayoutData != null) Debug.Log(RainforestValidation.Check(g).ToString(), g);
@@ -83,9 +82,7 @@ namespace DeliveryGame.World.EditorTools
             if (generator == null) generator = FindAnyObjectByType<RainforestMapGenerator>();
             if (GUILayout.Button("Build / reset test scene and placeholders")) RainforestSetup.Generate();
             if (generator == null) return;
-            generator.TestSeed = EditorGUILayout.IntField("Seed", generator.TestSeed);
-            if (GUILayout.Button("Generate")) generator.Generate(generator.TestSeed);
-            if (GUILayout.Button("Next seed + generate")) { generator.TestSeed = unchecked(generator.TestSeed * 1664525 + 1013904223); generator.Generate(generator.TestSeed); }
+            if (GUILayout.Button("Generate")) generator.Generate(RainforestMapGenerator.WorldSeed);
             if (GUILayout.Button("Clear")) generator.Clear();
             generator.ShowOverlays = EditorGUILayout.Toggle("Layout overlays", generator.ShowOverlays); generator.ShowMasks = EditorGUILayout.Toggle("Mask bits", generator.ShowMasks);
             if (GUILayout.Button("Select generator for scene overlays")) Selection.activeGameObject = generator.gameObject;

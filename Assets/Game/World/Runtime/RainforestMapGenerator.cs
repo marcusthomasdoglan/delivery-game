@@ -9,8 +9,7 @@ namespace DeliveryGame.World
     {
         public const int GeneratorVersion = 3;
         public RainforestMapSettings Settings;
-        [Tooltip("Test scene seed only. Gameplay must call Generate with the host's seed.")]
-        public int TestSeed = 1;
+        public const int WorldSeed = 1;
         public bool GenerateOnPlay = true;
         public bool ShowOverlays = true;
         public bool ShowMasks;
@@ -24,7 +23,7 @@ namespace DeliveryGame.World
         private readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
         private bool generating;
         internal LayoutPlan Plan { get; private set; }
-        private void Start() { if (GenerateOnPlay) Generate(TestSeed); }
+        private void Start() { if (GenerateOnPlay && CurrentLayout == null) Generate(WorldSeed); }
         private void OnDestroy() { Clear(); }
         public void Clear()
         {
@@ -37,6 +36,7 @@ namespace DeliveryGame.World
         internal T Own<T>(T o) where T : UnityEngine.Object { owned.Add(o); return o; }
         public MapLayout Generate(int seed)
         {
+            if (seed != WorldSeed) throw new ArgumentOutOfRangeException(nameof(seed), "Only rainforest seed 1 is enabled.");
             if (generating) throw new InvalidOperationException("Rainforest Generate is not reentrant.");
             if (Settings == null) throw new InvalidOperationException("Assign RainforestMapSettings (run RainforestSetup.Generate).");
             generating = true;

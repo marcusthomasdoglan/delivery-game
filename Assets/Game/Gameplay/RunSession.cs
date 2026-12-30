@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using DeliveryGame.Shared;
+using DeliveryGame.World;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,8 +13,6 @@ namespace DeliveryGame.Gameplay
     public sealed class RunSession : NetworkBehaviour
     {
         [SerializeField] private MonoBehaviour mapGenerator;
-        [SerializeField] private bool forceSeed = false;
-        [SerializeField] private int fixedSeed = 1;
         [SerializeField] private bool logLayouts = true;
         [SerializeField, Min(0)] private float readyTimeout = 20;
         [SerializeField, Range(1, 2.8f)] private float spawnSpacing = 2;
@@ -45,8 +44,7 @@ namespace DeliveryGame.Gameplay
         public void StartNewRun()
         {
             if (!IsSpawned || !IsHost || NetworkManager.ShutdownInProgress || !ResolveGenerator()) return;
-            int seed = forceSeed ? fixedSeed : Guid.NewGuid().GetHashCode();
-            run.Value = new Vector2Int(RunNumber + 1, seed);
+            run.Value = new Vector2Int(RunNumber + 1, RainforestMapGenerator.WorldSeed);
         }
 
         private bool ResolveGenerator()
