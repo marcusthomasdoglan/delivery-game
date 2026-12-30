@@ -513,6 +513,7 @@ namespace DeliveryGame.Testing
             yield return Speed("on the river", camera); yield return Speed("on the river, tiny picture", camera, 320, 180);
             var look = camera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(); if (look != null) look.renderPostProcessing = false;
             yield return Speed("on the river without grading", camera); if (look != null) look.renderPostProcessing = true;
+            yield return Wildlife(generator, camera);
             foreach (int seed in new[] { 1, 2, 348343114, 2114612723, -7, -2140597857 })
             {
                 string error = null; RainforestValidationResult result = null;
