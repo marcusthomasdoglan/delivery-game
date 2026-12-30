@@ -4,7 +4,7 @@ namespace DeliveryGame.Gameplay
 {
     // Animates the courier from how far the player really moved, so every copy of the game shows it without extra network traffic.
     [RequireComponent(typeof(Animator))]
-    public sealed class CourierAnimator : MonoBehaviour
+    public sealed partial class CourierAnimator : MonoBehaviour
     {
         private static readonly int SpeedId = Animator.StringToHash("Speed"), DirectionId = Animator.StringToHash("Direction");
         [SerializeField] private int carryLayer = 1;
@@ -23,6 +23,7 @@ namespace DeliveryGame.Gameplay
             animator = GetComponent<Animator>();
             player = GetComponentInParent<FirstPersonPlayer>();
             hands = GetComponentInParent<PlayerInteraction>();
+            FindBones();
         }
 
         private void OnEnable() => last = player != null ? player.transform.position : transform.position;
@@ -42,6 +43,7 @@ namespace DeliveryGame.Gameplay
             if (target > 0.2f) animator.SetFloat(DirectionId, Vector3.Dot(moved, body.forward) < -0.1f * target ? -1 : 1);
             carry = Mathf.MoveTowards(carry, player.IsSpawned && hands != null && hands.IsHoldingPackage ? 1 : 0, carryChange * Time.deltaTime);
             animator.SetLayerWeight(carryLayer, carry);
+            Seated();
         }
     }
 }

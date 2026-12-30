@@ -82,7 +82,7 @@ namespace DeliveryGame.Gameplay.Editor
             var spawner = new SerializedObject(GameplaySceneObjects.First<PackageSpawner>());
             spawner.FindProperty("spawnPoint").objectReferenceValue = null;
             spawner.FindProperty("followPlayerSpawn").boolValue = true;
-            spawner.FindProperty("boatPrefab").objectReferenceValue = RiverBoatSetup.Ensure();
+            spawner.FindProperty("boatPrefab").objectReferenceValue = RowboatSetup.Ensure(); // The motor boat stays in the project for later upgrades.
             spawner.FindProperty("groundRayHeight").floatValue = 1.5f;
             spawner.FindProperty("groundRayDistance").floatValue = 6;
             spawner.ApplyModifiedPropertiesWithoutUndo();

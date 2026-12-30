@@ -36,6 +36,7 @@ namespace DeliveryGame.Gameplay.Editor
             var importer = (ModelImporter)AssetImporter.GetAtPath(Model);
             if (importer == null) throw new IOException("Missing " + Model);
             importer.importCameras = importer.importLights = importer.importBlendShapes = false;
+            importer.isReadable = true; // CourierAnimator cuts out the arms a rower sees.
             importer.materialImportMode = ModelImporterMaterialImportMode.None;
             importer.importNormals = ModelImporterNormals.Import;
             importer.animationType = ModelImporterAnimationType.Human;

@@ -104,6 +104,15 @@ namespace DeliveryGame.Gameplay
                     // Ignore non-interactable triggers, but solid geometry blocks the query.
                     if (focused != null || !hit.collider.isTrigger) break;
                 }
+                // Reach over the side for a package that lies behind the planks. Getting in has its own key.
+                if (held == null && focused is RiverBoat hull)
+                    foreach (var hit in hits)
+                    {
+                        var item = hit.collider.GetComponentInParent<DeliveryItem>();
+                        if (item == null || item.Cargo != hull.Cargo) continue;
+                        key = item.PromptKey(this); text = item.PromptText(this); focused = item;
+                        break;
+                    }
                 // Rays ignore a trigger they start inside, so a carrier standing on a drop-off needs an overlap test.
                 if (focused == null && held != null)
                 {
@@ -118,12 +127,12 @@ namespace DeliveryGame.Gameplay
                 var boat = RiverBoat.Find(NetworkManager);
                 if (Player.IsSeated)
                 {
-                    BoatHint = Player.Seat.Index == 0 ? "W/S: drive   A/D: steer   F or Space: get out at the bank" : "F or Space: get out at the bank";
+                    BoatHint = Player.Seat.Index == 0 ? (boat != null && boat.Oars != null ? "W/S: row" : "W/S: drive") + "   A/D: steer   F or Space: get out at the bank" : "F or Space: get out at the bank";
                     if (getOut.WasPressedThisFrame() || board.WasPressedThisFrame()) GetOutRpc(runs.RunNumber);
                 }
                 else if (boat != null && boat.HasFreeSeat && Reaches(boat, camera.position, interactionRange))
                 {
-                    BoatHint = boat.Occupant(0) == null ? "F: drive the boat" : "F: get in the boat";
+                    BoatHint = boat.Occupant(0) == null ? boat.Oars != null ? "F: row the boat" : "F: drive the boat" : "F: get in the boat";
                     if (board.WasPressedThisFrame()) BoardRpc(runs.RunNumber);
                 }
                 if (interact.WasPressedThisFrame() && focused != null && key.Length > 0) RequestInteraction(focused);
