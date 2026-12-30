@@ -36,6 +36,7 @@ namespace DeliveryGame.World
             FloorDetails();
             Lianas();
             Bamboo();
+            Life();
             Atmosphere();
         }
 

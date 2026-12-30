@@ -97,6 +97,7 @@ namespace DeliveryGame.Testing
             foreach (var p in FirstPersonPlayer.Active.ToArray()) p.StandUp(p.transform.position);
             yield return new WaitForSeconds(.5f); treads.Clear();
 
+            int noises = 0; layout.Disturb += (_, _) => noises++;
             float walk = 0, run = 0, crouch = 0, walkGap = 0, runGap = 0; Vector3 from, way;
             bool Dry(Vector3 p, Footing g) => !layout.WaterAt(p, out _) && layout.GroundAt(p) == g;
             ok = Lane(13, p => Dry(p, Footing.Grass), out from, out way); Check("found a grass lane", ok);
@@ -107,6 +108,7 @@ namespace DeliveryGame.Testing
                 yield return Go("running on grass", from, way, 1.8f, Key.LeftShift, Footing.Grass, 4, s => { run = s.Average(t => t.Loud); runGap = Pace(s); });
                 yield return Go("sneaking on grass", from, way, 3, Key.LeftCtrl, Footing.Grass, 2, s => crouch = s.Average(t => t.Loud));
                 Check("running is louder than walking, sneaking is quieter", crouch < walk * .7f && walk < run * .8f && crouch > 0, $"sneak {crouch:F2}, walk {walk:F2}, run {run:F2}");
+                Check("birds are told about every step", noises > 5, noises);
                 Check("steps come at the pace of the feet", walkGap > .38f && walkGap < .56f && runGap > .28f && runGap < .42f, $"every {walkGap:F2} s walking, {runGap:F2} s running");
                 int still = treads.Count; yield return new WaitForSeconds(1.5f); Check("standing still is silent", treads.Count == still, treads.Count - still);
                 int jump = treads.Count; yield return Tap(Key.Space); yield return new WaitForSeconds(1.2f);

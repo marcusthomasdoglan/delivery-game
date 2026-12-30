@@ -127,6 +127,7 @@ namespace DeliveryGame.Gameplay
                 v.volume = loud * surface.Volume * (mine ? ownVolume : 1) * UnityEngine.Random.Range(.85f, 1);
                 v.Play();
             }
+            if (runs != null && runs.CurrentLayout != null) runs.CurrentLayout.Disturb?.Invoke(transform.position, loud);
             Stepped?.Invoke(this, ground, loud, landed);
         }
     }

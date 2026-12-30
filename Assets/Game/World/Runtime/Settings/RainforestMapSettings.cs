@@ -125,23 +125,28 @@ namespace DeliveryGame.World
         public bool LivingRiver = true;
         [Tooltip("Color grading, glow and smooth edges, set for each time of day.")]
         public bool Grading = true;
+        [Header("Color and life")]
+        [Tooltip("Flower patches; 1 is about 160 of them.")]
+        [Range(0, 2)] public float Flowers = 1;
+        [Tooltip("Butterflies, fish and macaws.")]
+        public bool Wildlife = true;
         [Header("Time of day")]
         public SkyLook Day = new SkyLook { Top = new Color32(106,160,195,255), Horizon = new Color32(158,184,172,255),
             Ambient = new Color32(118,134,125,255), Sun = new Color32(255,226,172,255), SunIntensity = 2.9f, SunPitch = 57,
-            FogDensity = .016f, Mist = .35f, Rays = .75f, Shine = .1f, Exposure = .2f, Contrast = 9, Saturation = 16, Bloom = .5f, Split = .35f };
+            FogDensity = .016f, Mist = .35f, Rays = .75f, Life = 1, Shine = .1f, Exposure = .2f, Contrast = 9, Saturation = 16, Bloom = .5f, Split = .35f };
         public SkyLook Golden = new SkyLook { Top = new Color32(112,112,118,255), Horizon = new Color32(190,142,96,255),
             Ambient = new Color32(56,49,45,255), Sun = new Color32(255,168,92,255), SunIntensity = 1.3f, SunPitch = 17,
-            FogDensity = .022f, Glow = .7f, Reflections = .7f, Mist = .6f, Rays = .75f, Fireflies = .15f, Shine = .2f, Exposure = .25f, Contrast = 12, Saturation = 10, Bloom = .7f, Split = .5f };
+            FogDensity = .022f, Glow = .7f, Reflections = .7f, Mist = .6f, Life = .9f, Rays = .75f, Fireflies = .15f, Shine = .2f, Exposure = .25f, Contrast = 12, Saturation = 10, Bloom = .7f, Split = .5f };
         [Tooltip("Just before full night: a pale warm sky behind trees that are almost black.")]
         public SkyLook Dusk = new SkyLook { Top = new Color32(92,89,86,255), Horizon = new Color32(74,66,57,255),
             Ambient = new Color32(41,36,31,255), Sun = new Color32(168,138,116,255), SunIntensity = .14f, SunPitch = 8,
-            FogDensity = .019f, Glow = .35f, Reflections = .3f, Moon = 1, Stars = .1f, Mist = .9f, Fireflies = 1, Shine = .6f, Exposure = .1f, Contrast = 6, Saturation = 14, Bloom = .6f };
+            FogDensity = .019f, Glow = .35f, Reflections = .3f, Moon = 1, Stars = .1f, Mist = .9f, Fireflies = 1, Life = .1f, Shine = .6f, Exposure = .1f, Contrast = 6, Saturation = 14, Bloom = .6f };
         public SkyLook Night = new SkyLook { Top = new Color32(7,9,15,255), Horizon = new Color32(5,6,9,255),
             Ambient = new Color32(8,9,13,255), Sun = new Color32(168,138,116,255), SunPitch = 4, MoonIntensity = .07f,
             FogDensity = .05f, Glow = .03f, Reflections = .05f, Moon = 1, Stars = 1, Mist = .7f, Fireflies = .3f, Shine = 1, Bloom = .45f };
         public SkyLook Dawn = new SkyLook { Top = new Color32(96,110,130,255), Horizon = new Color32(142,130,126,255),
             Ambient = new Color32(48,52,58,255), Sun = new Color32(255,190,150,255), SunIntensity = .55f, SunPitch = 11,
-            FogDensity = .034f, Glow = .6f, Reflections = .5f, Moon = .2f, Mist = 1, Rays = .5f, Shine = .4f, Exposure = .1f, Contrast = 8, Saturation = 8, Bloom = .5f, Split = .4f };
+            FogDensity = .034f, Glow = .6f, Reflections = .5f, Moon = .2f, Mist = 1, Life = .5f, Rays = .5f, Shine = .4f, Exposure = .1f, Contrast = 8, Saturation = 8, Bloom = .5f, Split = .4f };
         public float TreeDistance = 150, PlantDistance = 70, CoverDistance = 50;
     }
 }

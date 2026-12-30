@@ -21,6 +21,8 @@ namespace DeliveryGame.Shared
         public Pose BoatSpawn;
         // What the bare ground is like at a point. Optional: without it everything is grass.
         [NonSerialized] public Func<Vector3, Footing> GroundAt;
+        // Somebody made a noise there, from 0 to 1. Birds fly up; monsters do not listen to this.
+        [NonSerialized] public Action<Vector3, float> Disturb;
 
         public bool WaterAt(Vector3 point, out float level)
         {

@@ -76,7 +76,7 @@ namespace DeliveryGame.World
                 output.MonsterSpawns.AddRange(Plan.Monsters);
                 output.AmbushSpots.AddRange(Dressing.Groves); output.LowCrowns.AddRange(Dressing.LowCrowns());
                 foreach (var river in Plan.Rivers) output.Rivers.Add(new Waterway(river.Centerline.Points, river.Centerline.Width, river.WaterLevel));
-                output.ArrivesByRiver = true; output.BoatSpawn = Plan.Boat; output.GroundAt = Dressing.FootingAt;
+                output.ArrivesByRiver = true; output.BoatSpawn = Plan.Boat; output.GroundAt = Dressing.FootingAt; output.Disturb = Dressing.Disturb;
                 CurrentLayout = output; LayoutHash = RainforestHash.Compute(LayoutData, output);
                 stopwatch.Stop(); LastGenerationMilliseconds = stopwatch.Elapsed.TotalMilliseconds;
                 MapReady?.Invoke(output); return output;

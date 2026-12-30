@@ -767,6 +767,7 @@ namespace DeliveryGame.World
             ValidateFloor(result);
             ValidateGiants(result);
             ValidateAtmosphere(result);
+            ValidateLife(result);
             ValidateLianas(result);
             ValidateBamboo(result);
             result.Check("five ground layers",data.Terrain.terrainData.alphamapLayers == 5,data.Terrain.terrainData.alphamapLayers.ToString());

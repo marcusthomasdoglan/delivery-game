@@ -486,6 +486,8 @@ MonoBehaviour:
   FogBlendSeconds: 1
   LivingRiver: 1
   Grading: 1
+  Flowers: 1
+  Wildlife: 1
   Day:
     Top: {r: 0.4157, g: 0.6275, b: 0.7647, a: 1}
     Horizon: {r: 0.6196, g: 0.7216, b: 0.6745, a: 1}
@@ -503,6 +505,7 @@ MonoBehaviour:
     Rays: 0.75
     Fireflies: 0
     Shine: 0.1
+    Life: 1
     Exposure: 0.2
     Contrast: 9
     Saturation: 16
@@ -525,6 +528,7 @@ MonoBehaviour:
     Rays: 0.75
     Fireflies: 0.15
     Shine: 0.2
+    Life: 0.9
     Exposure: 0.25
     Contrast: 12
     Saturation: 10
@@ -547,6 +551,7 @@ MonoBehaviour:
     Rays: 0
     Fireflies: 1
     Shine: 0.6
+    Life: 0.1
     Exposure: 0.1
     Contrast: 6
     Saturation: 14
@@ -569,6 +574,7 @@ MonoBehaviour:
     Rays: 0
     Fireflies: 0.3
     Shine: 1
+    Life: 0
     Exposure: 0
     Contrast: 0
     Saturation: 0
@@ -591,6 +597,7 @@ MonoBehaviour:
     Rays: 0.5
     Fireflies: 0
     Shine: 0.4
+    Life: 0.5
     Exposure: 0.1
     Contrast: 8
     Saturation: 8
