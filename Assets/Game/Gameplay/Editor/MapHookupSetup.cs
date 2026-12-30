@@ -36,8 +36,12 @@ namespace DeliveryGame.Gameplay.Editor
             controller.center = Vector3.up * 0.675f;
             controller.stepOffset = 0.3f;
             var body = root.transform.Find("Visual/PlaceholderBody");
-            body.localPosition = controller.center;
-            body.localScale = new Vector3(0.78f, 0.675f, 0.78f);
+            // The courier model replaces the capsule and already stands at the right size.
+            if (body != null)
+            {
+                body.localPosition = controller.center;
+                body.localScale = new Vector3(0.78f, 0.675f, 0.78f);
+            }
             var camera = root.transform.Find("PlayerCamera");
             camera.localPosition = Vector3.up * 1.02f;
             var socket = root.transform.Find("CarrySocket") ?? camera.Find("CarrySocket");
