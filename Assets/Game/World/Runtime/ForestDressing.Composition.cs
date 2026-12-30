@@ -30,7 +30,9 @@ namespace DeliveryGame.World
             Thickets();
             Undercover();
             FillOpenGround();
+            SpreadLitter();
             Carpet();
+            FloorDetails();
             Lianas();
             Bamboo();
         }

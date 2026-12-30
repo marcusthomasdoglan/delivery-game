@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!28 &2800000
+Texture2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: T_GroundCover_SorrelDeep_Glow
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 4
+  m_Width: 8
+  m_Height: 32
+  m_CompleteImageSize: 1024
+  m_MipsStripped: 0
+  m_TextureFormat: 4
+  m_MipCount: 1
+  m_IsReadable: 1
+  m_IsPreProcessed: 0
+  m_IgnoreMipmapLimit: 1
+  m_MipmapLimitGroupName: 
+  m_StreamingMipmaps: 0
+  m_StreamingMipmapsPriority: 0
+  m_VTOnly: 0
+  m_AlphaIsTransparency: 0
+  m_ImageCount: 1
+  m_TextureDimension: 2
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_LightmapFormat: 0
+  m_ColorSpace: 1
+  m_PlatformBlob: 
+  image data: 1024
+  _typelessdata: 0b150eff0c190fff0c1710ff0d1a11ff0b180fff0c160fff0d1911ff0b170eff0b150eff0c190fff0c1710ff0d1a11ff0b180fff0c160fff0d1911ff0b170eff0b160eff0c190fff0c1710ff0d1a12ff0b180fff0c1610ff0d1a11ff0b180fff0b160fff0c1a10ff0c1810ff0e1b12ff0c190fff0c1710ff0d1a11ff0b180fff0b170fff0c1a10ff0d1811ff0e1c12ff0c1a10ff0c1710ff0e1b12ff0c190fff0c1710ff0d1b11ff0d1911ff0e1d13ff0c1a10ff0d1811ff0e1c12ff0c1a10ff0c1810ff0d1c11ff0e1a12ff0f1e14ff0d1b11ff0d1911ff0f1d13ff0c1b10ff0d1911ff0e1d12ff0e1b13ff0f1f14ff0d1c11ff0e1a12ff0f1e14ff0d1c11ff0d1a11ff0e1e13ff0f1c14ff102015ff0e1e12ff0e1b13ff101f15ff0d1d12ff0e1b12ff0f2014ff0f1d14ff112116ff0e1f13ff0f1c14ff102116ff0e1e12ff0e1d13ff0f2114ff101e15ff122317ff0f2014ff101d15ff112217ff0f1f13ff0f1e14ff102315ff112016ff122418ff102215ff101f16ff122318ff0f2114ff101f15ff112416ff122117ff132619ff102316ff112017ff132519ff102215ff102116ff122617ff122318ff14281aff112517ff122218ff13271aff112416ff112217ff122718ff132419ff15291cff122618ff132319ff14281bff112517ff122318ff132919ff14261aff162b1dff132819ff13241aff152a1cff122718ff132518ff142b1aff15271bff172d1eff13291aff14261bff162c1dff132819ff132619ff152c1bff16291cff172f1fff142b1bff15271cff172d1eff142a1aff14281aff152e1cff162a1dff183020ff152d1bff16291dff182f1fff142b1bff15291bff162f1dff172c1fff193221ff162e1cff162a1eff193120ff152d1cff152a1cff17311eff182d1fff1a3422ff16301dff172c1fff193221ff162e1dff162c1dff18321fff192e20ff1b3523ff17311eff182d1fff1a3422ff16301dff172d1eff183420ff193021ff1c3724ff18321fff192e20ff1b3523ff17311eff172e1fff193521ff1a3122ff1c3825ff183420ff192f21ff1b3724ff17321fff182f1fff193621ff1a3223ff1d3926ff193521ff1a3022ff1c3825ff183320ff183020ff1a3722ff1b3324ff1d3a27ff193621ff1a3123ff1d3926ff183420ff193120ff1a3823ff1b3424ff1e3b28ff1a3722ff1b3223ff1d3a27ff193521ff193121ff1b3923ff1c3525ff1e3c28ff1a3822ff1b3324ff1e3b27ff193621ff193221ff1b3a24ff1c3525ff1f3d29ff1a3823ff1b3424ff1e3b28ff1a3722ff193222ff1b3a24ff1c3626ff1f3e29ff1b3923ff1c3424ff1e3c28ff1a3722ff1a3322ff1b3b24ff1d3626ff1f3e29ff1b3923ff1c3425ff1e3c28ff1a3822ff1a3322ff1b3b24ff1d3626ff1f3e29ff1b3923ff1c3425ff1e3c28ff1a3822ff
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 

@@ -94,6 +94,12 @@ namespace DeliveryGame.World
         [Min(0)] public float OpenGround = 3;
         [Tooltip("Plants keep this far from the old start point. The level ground around it is StartRadius.")]
         [Min(3)] public float ClearingRadius = 5;
+        [Tooltip("Patches of fallen leaves with wood sorrel, moss cushions and mushrooms. 0 leaves the floor green everywhere.")]
+        [Range(0,1.5f)] public float Litter = 1;
+        [Tooltip("How far leaves and plants move in the wind. 0 is a still forest. Bamboo never moves.")]
+        [Range(0,2)] public float Wind = 1;
+        [Tooltip("Moss on trunks, roots, stones and fallen logs.")]
+        [Range(0,1)] public float Moss = .9f;
         [Min(.5f)] public float BankPlantSpacing = 1.6f;
         [Tooltip("ThicketPlants is the main density control. Each real plant is about 20k triangles.")]
         [Min(0)] public int ForestLogAttempts = 210, ThicketPlants = 8600;
@@ -105,6 +111,8 @@ namespace DeliveryGame.World
         [Tooltip("Order: grass, fern, leafy, clover. Empty slots are built at runtime.")]
         public Mesh[] GroundCoverMeshes = new Mesh[0];
         public Material[] GroundCoverMaterials = new Material[0];
+        [Tooltip("Moss cushions, then mushrooms. Saved by the dressing setup.")]
+        public Material[] FloorMaterials = new Material[0];
         [Tooltip("Multiplied into runtime copies of the environment materials. The art assets are never changed.")]
         public Color NightTint = new Color(.86f, .82f, 1);
         public TerrainLayer TL_RainforestLeafLitter, TL_RainforestDirtPath, TL_RainforestMud, TL_RiverbankMud, TL_Riverbed;

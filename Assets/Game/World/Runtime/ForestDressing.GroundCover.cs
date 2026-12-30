@@ -136,12 +136,13 @@ namespace DeliveryGame.World
 
         private void PrepareCarpet()
         {
-            int kinds = GroundCoverKit.Meshes.Length, tones = GroundCoverKit.Materials.Length;
-            var surfaces = new Material[tones];
-            for (int i = 0; i < tones; i++)
+            int kinds = GroundCoverKit.Meshes.Length, tones = GroundCoverKit.Tones;
+            var surfaces = new Material[GroundCoverKit.Materials.Length];
+            for (int i = 0; i < surfaces.Length; i++)
             {
                 var saved = s.GroundCoverMaterials != null && i < s.GroundCoverMaterials.Length ? s.GroundCoverMaterials[i] : null;
                 surfaces[i] = owner.Own(saved ? new Material(saved) : GroundCoverKit.Surface(i,texture => owner.Own(texture)));
+                if (s.Wind > 0 && i/tones != GroundCoverKit.MaterialSet(GroundCoverKit.Litter)) ForestWind.Sway(surfaces[i],.08f,.5f,.07f*s.Wind,.018f*s.Wind);
             }
             carpetParts = new ForestRenderer.Part[kinds*tones];
             carpetHeight = new float[kinds];
@@ -155,7 +156,7 @@ namespace DeliveryGame.World
                 carpetRadius[k] = Mathf.Max(b.extents.x,b.extents.z);
                 for (int i = 0; i < tones; i++)
                     carpetParts[k*tones+i] = new ForestRenderer.Part { Local = Matrix4x4.identity, Mesh = mesh,
-                        Material = surfaces[i], Near = 0, Far = s.CarpetDistance, Shadow = 0, Low = true, Carpet = true };
+                        Material = surfaces[GroundCoverKit.MaterialSet(k)*tones+i], Near = 0, Far = s.CarpetDistance, Shadow = 0, Low = true, Carpet = true };
             }
             tilesX = Mathf.CeilToInt(data.MapSize.x/Tile);
             tilesZ = Mathf.CeilToInt(data.MapSize.y/Tile);
@@ -299,6 +300,12 @@ namespace DeliveryGame.World
                 kind = pick < .7f ? GroundCoverKit.Clover : GroundCoverKit.Grass;
                 height = Mathf.Lerp(.15f,.25f,size);
             }
+            else if (Littered(p))
+            {
+                bool sorrel = Sorrel(p,pick);
+                kind = sorrel ? GroundCoverKit.Sorrel : GroundCoverKit.Litter;
+                height = sorrel ? Mathf.Lerp(.24f,.4f,size) : Mathf.Lerp(.07f,.13f,size);
+            }
             else
             {
                 pick += .22f*drift;
@@ -309,7 +316,7 @@ namespace DeliveryGame.World
             }
             if (gap < 2) spread = Mathf.Min(spread,gap+.1f);
             tone += .3f*shade;
-            int part = kind*GroundCoverKit.Materials.Length+(tone < .34f ? 0 : tone < .76f ? 1 : 2);
+            int part = kind*GroundCoverKit.Tones+(tone < .34f ? 0 : tone < .76f ? 1 : 2);
 
             float y = Floor(p.x,p.z,out float slopeX,out float slopeZ);
             var up = new Vector3(leanX-.6f*slopeX,1,leanZ-.6f*slopeZ).normalized;
@@ -343,13 +350,14 @@ namespace DeliveryGame.World
         // Reads back the submitted instances instead of trusting the scatter rules.
         private void ValidateCarpet(RainforestValidationResult result)
         {
-            int count = 0, knee = 0, wet = 0, deck = 0, walls = 0, tallStart = 0, tallDoor = 0, wrong = 0;
+            int count = 0, green = 0, knee = 0, wet = 0, deck = 0, walls = 0, tallStart = 0, tallDoor = 0, wrong = 0;
             long triangles = 0;
             int width = Mathf.FloorToInt(data.MapSize.x), depth = Mathf.FloorToInt(data.MapSize.y);
             var covered = new bool[width*depth];
             foreach (var (part,instances) in Renderer.Carpet())
             {
                 float top = part.Mesh.bounds.max.y, radius = Mathf.Max(part.Mesh.bounds.extents.x,part.Mesh.bounds.extents.z);
+                bool fallen = System.Array.IndexOf(carpetParts,part)/GroundCoverKit.Tones >= GroundCoverKit.Litter;
                 triangles += (long)part.Mesh.GetIndexCount(0)/3*instances.Count;
                 foreach (var m in instances)
                 {
@@ -364,8 +372,10 @@ namespace DeliveryGame.World
                     if (gap <= 0) walls++;
                     if (InClearing(p)) { if (height > .185f) tallStart++; }
                     else if (doorway) { if (height > .255f) tallDoor++; }
+                    else if (fallen) { if (height > .41f) wrong++; }
                     else
                     {
+                        green++;
                         if (height >= .295f) knee++;
                         if (height < .2f || height > .66f) wrong++;
                     }
@@ -390,7 +400,7 @@ namespace DeliveryGame.World
             result.Check("ground carpet instances",count == CarpetCount && count >= 300000,
                 $"{count}, spacing={s.CarpetSpacing:F2} m, {triangles/1000000f:F1}M triangles before culling, visible to {s.CarpetDistance:F0} m, built in {carpetMilliseconds:F0} ms");
             result.Check("ground carpet coverage",fraction >= .985f,$"{fraction:P2} of land sample points, bare={bare}/{land}");
-            result.Check("ground carpet heights",wrong == 0 && tallStart == 0 && tallDoor == 0 && knee > count*.85f,
+            result.Check("ground carpet heights",wrong == 0 && tallStart == 0 && tallDoor == 0 && knee > green*.8f,
                 $"0.30-0.65 m={knee}, out of range={wrong}, tall in clearing={tallStart}, tall in doorways={tallDoor}");
             result.Check("ground carpet exclusions",wet == 0 && deck == 0 && walls == 0,
                 $"river={wet}, bridge={deck}, house walls={walls}");

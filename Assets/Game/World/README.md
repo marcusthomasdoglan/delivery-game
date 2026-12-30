@@ -26,6 +26,14 @@ Clumps are 0.40 to 0.65 m tall, about a quarter lower on the track, 0.15 to 0.25
 
 KneePlants (6500 candidates, stream 115) adds art plants at 0.55 to 0.95 scale between the thickets, mostly in dark zones, plus a row along the riverbanks. Placeholder soil layers other than the riverbed get moss tints at runtime. Layers with other names keep their own color.
 
+## Forest floor, moss and wind
+
+`ForestDressing.Floor.cs` decides where fallen leaves lie: patches that follow the seed, thicker around the big trees, never on the river bank, at doors or in the clearing. There the carpet uses the `Litter` and `Sorrel` kinds of `GroundCoverKit` instead of knee-high green. Moss cushions and mushrooms (`FloorKit.cs`) stand in the same patches. None of it has a collider, and nothing changes the layout, the trees or the walking routes.
+
+`Resources/ForestWind.shader` is URP Lit with two additions from `ForestWind.hlsl`: the wind moves vertices, and moss colors wood and stone near the ground and on top. `ForestDressing.Enliven` sets both per model from its measured size: only the crown of a tree moves, plants bend from the foot, vines swing from the top. Bamboo and lianas stand still; moving bamboo would give the stalker away. `Resources/ForestWind.mat` keeps the instanced shader variants in player builds (menu `Delivery Game > World > Save ground cover and wind material`). When URP is upgraded, compare the passes in the shader with the new `Lit.shader`.
+
+Settings: `Litter` (0 = green everywhere), `Wind` (0 = still), `Moss` (0 = none). All shapes and textures are generated in code; no outside assets.
+
 ## Roots on slopes
 
 ForestDressing.Roots.cs seats trees, stumps and root clusters. The trunk stays upright, but the model is slanted (a shear, so nothing moves sideways) until its foot follows the hill, then lowered until every root is in the ground. RootShapes in the settings holds where the roots of each model end, 24 directions, measured a hand above its foot. After changing one of these models run "Delivery Game > World > Measure tree roots" (the liana setup does it too). ValidateDressing fails when a root hangs anywhere inside the map. On the steep rim, where nobody can walk, a few on near-cliffs still may.

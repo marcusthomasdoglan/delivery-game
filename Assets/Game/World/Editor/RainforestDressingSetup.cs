@@ -122,7 +122,7 @@ namespace DeliveryGame.World.EditorTools
         }
 
         // Rebuild in place so existing references and GUIDs survive a shape change.
-        private static void SaveGroundCover(RainforestMapSettings settings)
+        internal static void SaveGroundCover(RainforestMapSettings settings)
         {
             const string dir = Root + "/GroundCover";
             Folder(dir);
@@ -149,6 +149,13 @@ namespace DeliveryGame.World.EditorTools
                 GroundCoverKit.EnableGlow(materials[i]);
                 EditorUtility.SetDirty(materials[i]);
             }
+            Material Keep(Material material)
+            {
+                material = Save(material, ".mat");
+                GroundCoverKit.EnableGlow(material); EditorUtility.SetDirty(material);
+                return material;
+            }
+            settings.FloorMaterials = new[] { Keep(FloorKit.Moss(texture => Save(texture, ".asset"))), Keep(FloorKit.Caps(texture => Save(texture, ".asset"))) };
             settings.GroundCoverMeshes = meshes;
             settings.GroundCoverMaterials = materials;
         }

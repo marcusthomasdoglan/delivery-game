@@ -114,7 +114,7 @@ namespace DeliveryGame.World
                 s.PF_Env_Plant_Heliconia_A,s.PF_Env_Rock_M_A,s.PF_Env_FallenLog_B,s.PF_Env_Vine_B,
                 s.PF_Env_Stump_A,s.PF_Env_RootCluster_A };
             var colors = new Dictionary<string,Material>();
-            var instanced = new Dictionary<(Material,bool),Material>();
+            var instanced = new Dictionary<(Material,int),Material>();
             Material ColorMaterial(string hex)
             {
                 if (!colors.TryGetValue(hex, out var m))
@@ -188,9 +188,9 @@ namespace DeliveryGame.World
                         if (!m) continue;
                         if (art)
                         {
-                            // One night-graded copy per source material, shared by every instance.
+                            // One night-graded copy per source material and slot, shared by every instance.
                             bool leafy = kind == ForestKind.Plant || kind == ForestKind.Cover;
-                            if (!instanced.TryGetValue((m,leafy),out var copy))
+                            if (!instanced.TryGetValue((m,i),out var copy))
                             {
                                 copy = owner.Own(new Material(m) { enableInstancing = true });
                                 if (copy.HasProperty("_BaseColor"))
@@ -203,7 +203,7 @@ namespace DeliveryGame.World
                                     copy.SetColor("_EmissionColor",new Color(.14f,.2f,.12f));
                                     GroundCoverKit.EnableGlow(copy);
                                 }
-                                instanced.Add((m,leafy),copy);
+                                instanced.Add((m,i),copy);
                             }
                             m = copy;
                         }
@@ -235,6 +235,7 @@ namespace DeliveryGame.World
                     model.Solid = new Bounds(Vector3.up*size.y*.46f,size);
                 }
                 model.LongX = model.Solid.size.x > model.Solid.size.z;
+                foreach (var pair in instanced) if (pair.Key.Item2 == i) Enliven(i,model,pair.Value);
             }
         }
         private static Vector3[] BoxCorners(Bounds b)
@@ -755,6 +756,7 @@ namespace DeliveryGame.World
             var (share,widest) = OpenGroundReport(4);
             result.Check("no open fields",share < .02f && widest < 7,$"{share:P1} of the land is 4 m or more from any plant, widest {widest:F1} m");
             ValidateCarpet(result);
+            ValidateFloor(result);
             ValidateLianas(result);
             ValidateBamboo(result);
             result.Check("five ground layers",data.Terrain.terrainData.alphamapLayers == 5,data.Terrain.terrainData.alphamapLayers.ToString());
