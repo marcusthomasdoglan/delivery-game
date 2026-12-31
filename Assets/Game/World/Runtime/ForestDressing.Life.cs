@@ -54,7 +54,7 @@ namespace DeliveryGame.World
             var rng = new LayoutRandom(data.Seed,126);
             var saved = s.FloorMaterials != null && s.FloorMaterials.Length > 1 ? s.FloorMaterials[1] : null; var colors = owner.Own(LifeKit.FlowerColors());
             var material = owner.Own(saved ? new Material(saved) : FloorKit.Caps(texture => owner.Own(texture))); material.name = "M_Flowers";
-            material.SetTexture("_BaseMap",colors); material.SetTexture("_EmissionMap",colors); material.SetColor("_EmissionColor",new Color(.2f,.2f,.2f)); material.SetFloat("_Cull",0);
+            material.SetTexture("_BaseMap",colors); material.SetColor("_BaseColor",new Color(.72f,.72f,.72f)); material.SetTexture("_EmissionMap",colors); material.SetColor("_EmissionColor",new Color(.1f,.1f,.1f)); material.SetFloat("_Cull",0);
             if (s.Wind > 0) ForestWind.Sway(material,.05f,.75f,.12f*s.Wind,.02f*s.Wind);
             var parts = new ForestRenderer.Part[LifeKit.FlowerKinds,2];
             for (int k = 0; k < LifeKit.FlowerKinds; k++) for (int v = 0; v < 2; v++)

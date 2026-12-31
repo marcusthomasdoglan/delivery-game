@@ -11,7 +11,7 @@ namespace DeliveryGame.World
         private Volume volume;
         private VolumeProfile profile;
         private ColorAdjustments grade;
-        private SplitToning tones;
+        private FilmGrain grain;
         private Bloom bloom;
         private Vignette corners;
         private Tonemapping film;
@@ -23,24 +23,22 @@ namespace DeliveryGame.World
             if (River)
             {
                 River.SetColor(RiverTop,look.Top); River.SetColor(RiverLow,look.Horizon);
-                River.SetColor(RiverTrees,Color.Lerp(look.Horizon,look.Ambient*new Color(.45f,.6f,.4f),.72f));
+                River.SetColor(RiverTrees,(look.Ambient.linear*new Color(.1f,.105f,.052f)).gamma);
             }
             if (!settings.Grading) return;
             if (!volume)
             {
                 profile = ScriptableObject.CreateInstance<VolumeProfile>(); profile.hideFlags = HideFlags.DontSave;
-                film = profile.Add<Tonemapping>(); film.mode.Override(TonemappingMode.Neutral);
-                grade = profile.Add<ColorAdjustments>(); tones = profile.Add<SplitToning>(); bloom = profile.Add<Bloom>(); corners = profile.Add<Vignette>();
-                bloom.threshold.Override(.85f); bloom.scatter.Override(.72f); bloom.highQualityFiltering.Override(true);
-                corners.intensity.Override(.2f); corners.smoothness.Override(.5f);
+                film = profile.Add<Tonemapping>(); film.mode.Override(TonemappingMode.ACES);
+                grade = profile.Add<ColorAdjustments>(); bloom = profile.Add<Bloom>(); corners = profile.Add<Vignette>();
+                bloom.threshold.Override(1.1f); bloom.scatter.Override(.72f); bloom.highQualityFiltering.Override(true);
+                corners.intensity.Override(.24f); corners.smoothness.Override(.45f); grade.colorFilter.Override(new Color(1,.985f,.94f));
+                grain = profile.Add<FilmGrain>(); grain.type.Override(FilmGrainLookup.Thin1); grain.intensity.Override(.22f); grain.response.Override(.7f);
                 var go = new GameObject("Picture") { hideFlags = HideFlags.DontSave }; go.transform.SetParent(transform,false);
                 volume = go.AddComponent<Volume>(); volume.isGlobal = true; volume.priority = 5; volume.sharedProfile = profile;
             }
             grade.postExposure.Override(look.Exposure); grade.contrast.Override(look.Contrast); grade.saturation.Override(look.Saturation);
             bloom.intensity.Override(look.Bloom);
-            // Grey changes nothing. Shade leans to blue-green, light to gold.
-            tones.shadows.Override(Color.Lerp(Color.grey,new Color(.36f,.52f,.58f),look.Split));
-            tones.highlights.Override(Color.Lerp(Color.grey,new Color(.62f,.52f,.38f),look.Split)); tones.balance.Override(-10);
         }
         private void Develop(Camera camera)
         {
@@ -51,7 +49,7 @@ namespace DeliveryGame.World
         }
         private void ClosePicture()
         {
-            foreach (Object o in new Object[] { volume ? volume.gameObject : null, film, grade, tones, bloom, corners, profile })
+            foreach (Object o in new Object[] { volume ? volume.gameObject : null, film, grade, bloom, corners, grain, profile })
                 if (o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
             volume = null; profile = null;
         }

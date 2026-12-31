@@ -275,6 +275,7 @@ MonoBehaviour:
   - {r: 1, g: 1, b: 1, a: 1}
   - {r: 1, g: 1, b: 1, a: 1}
   carriedWeightSlowdown: 0.08
+  wadingSpeed: 0.5
 --- !u!114 &903000001
 MonoBehaviour:
   m_ObjectHideFlags: 0

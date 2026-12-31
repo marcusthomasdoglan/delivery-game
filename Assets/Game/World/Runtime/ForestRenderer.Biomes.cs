@@ -28,7 +28,7 @@ namespace DeliveryGame.World
         // The biome's own look by day, and close to ordinary night when it is night everywhere.
         private SkyLook Mood(SkyLook outside)
         {
-            float day = Mathf.Clamp01(outside.Ambient.grayscale/Mathf.Max(.001f,settings.Day.Ambient.grayscale)); var mixed = outside;
+            float day = Mathf.InverseLerp(settings.Night.Ambient.grayscale,settings.Day.Ambient.grayscale,outside.Ambient.grayscale); var mixed = outside;
             for (int i = 0; i < 3; i++)
             {
                 if (Around[i] <= 0) continue;

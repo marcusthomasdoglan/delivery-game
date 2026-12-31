@@ -34,7 +34,7 @@ namespace DeliveryGame.World
                 leaves[i].SetTexture("_BaseMap",Texture2D.whiteTexture);
                 leaves[i].SetColor("_BaseColor",i == 2 ? tint*.48f : tint);
                 leaves[i].SetColor("_EmissionColor",Color.black);
-                ForestWind.Surface(leaves[i],0,1,i == 2 ? 0 : 2);
+                ForestWind.Made(leaves[i],ForestSkin.Plant);
                 if (s.Wind > 0) ForestWind.Sway(leaves[i],-3,1,.05f*s.Wind,.02f*s.Wind);
             }
             var shapes = new Mesh[3]; for (int i = 0; i < shapes.Length; i++) shapes[i] = owner.Own(Bough(i));

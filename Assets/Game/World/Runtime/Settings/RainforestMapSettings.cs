@@ -151,29 +151,24 @@ namespace DeliveryGame.World
         [Range(0, 3)] public int ZonesPerBiome = 2;
         public Vector2 ZoneRadius = new Vector2(78, 108);
         [Tooltip("What the sky and the air turn into in the middle of each biome, by day. At night they are darker still.")]
-        public SkyLook Dark = new SkyLook { Top = new Color32(36,48,48,255), Horizon = new Color32(33,45,42,255), Ambient = new Color32(62,76,69,255), Sun = new Color32(120,140,120,255),
-            SunIntensity = .09f, SunPitch = 57, FogDensity = .034f, Glow = .2f, Reflections = .1f, Mist = .5f, Fireflies = .7f, Shine = 1, Exposure = .1f, Contrast = 8, Bloom = .5f };
-        public SkyLook Rain = new SkyLook { Top = new Color32(84,96,98,255), Horizon = new Color32(94,106,102,255), Ambient = new Color32(88,99,96,255), Sun = new Color32(170,184,182,255),
-            SunIntensity = .32f, SunPitch = 57, FogDensity = .027f, Glow = .6f, Reflections = .7f, Mist = 1.1f, Shine = .4f, Contrast = 5, Saturation = -14, Bloom = .4f };
-        public SkyLook Mist = new SkyLook { Top = new Color32(150,158,156,255), Horizon = new Color32(146,156,152,255), Ambient = new Color32(104,112,110,255), Sun = new Color32(214,214,200,255),
-            SunIntensity = .4f, SunPitch = 57, FogDensity = .088f, Glow = .7f, Reflections = .6f, Mist = 1.3f, Shine = .3f, Saturation = -22, Bloom = .5f };
+        public SkyLook Dark = new SkyLook { Top = new Color(.1121f,.1428f,.1284f), Horizon = new Color(.1149f,.1451f,.1232f), Ambient = new Color(.5064f,.5564f,.5169f), Sun = new Color(1,.9453f,.8323f), Haze = new Color(.1897f,.206f,.1473f),
+            SunIntensity = 1.2f, SunPitch = 34, FogDensity = .034f, Glow = .1f, Reflections = .3f, Mist = .6f, Rays = .4f, Fireflies = .7f, Shine = 1, Exposure = .55f, Contrast = 4, Saturation = -6, Bloom = .4f, Split = 1 };
+        public SkyLook Rain = new SkyLook { Top = new Color(.5064f,.5371f,.5371f), Horizon = new Color(.5271f,.5469f,.522f), Ambient = new Color(.68f,.7152f,.7084f), Sun = new Color(.9309f,.9547f,.964f), Haze = new Color(.5838f,.5882f,.5469f),
+            SunIntensity = .9f, SunPitch = 34, FogDensity = .027f, Glow = .12f, Reflections = .8f, Mist = 1, Shine = .4f, Exposure = .3f, Contrast = 5, Saturation = -14, Bloom = .3f, Split = .9f, Clouds = 1 };
+        public SkyLook Mist = new SkyLook { Top = new Color(.6343f,.65f,.6343f), Horizon = new Color(.6343f,.65f,.6262f), Ambient = new Color(.7354f,.7611f,.7484f), Sun = new Color(1,.964f,.8962f), Haze = new Color(.7354f,.7152f,.65f),
+            SunIntensity = 1.8f, SunPitch = 34, FogDensity = .08f, Glow = .15f, Reflections = .6f, Mist = 1.2f, Rays = .4f, Shine = .3f, Life = .2f, Exposure = .22f, Contrast = 3, Saturation = -12, Bloom = .35f, Split = .9f, Clouds = 1 };
         [Header("Time of day")]
-        public SkyLook Day = new SkyLook { Top = new Color32(106,160,195,255), Horizon = new Color32(158,184,172,255),
-            Ambient = new Color32(118,134,125,255), Sun = new Color32(255,226,172,255), SunIntensity = 2.9f, SunPitch = 57,
-            FogDensity = .016f, Mist = .35f, Rays = .75f, Life = 1, Shine = .1f, Exposure = .2f, Contrast = 9, Saturation = 16, Bloom = .5f, Split = .35f };
-        public SkyLook Golden = new SkyLook { Top = new Color32(112,112,118,255), Horizon = new Color32(190,142,96,255),
-            Ambient = new Color32(56,49,45,255), Sun = new Color32(255,168,92,255), SunIntensity = 1.3f, SunPitch = 17,
-            FogDensity = .022f, Glow = .7f, Reflections = .7f, Mist = .6f, Life = .9f, Rays = .75f, Fireflies = .15f, Shine = .2f, Exposure = .25f, Contrast = 12, Saturation = 10, Bloom = .7f, Split = .5f };
+        public SkyLook Day = new SkyLook { Top = new Color(.8323f,.8543f,.8543f), Horizon = new Color(.8434f,.8379f,.7611f), Ambient = new Color(.9777f,1.0443f,1.0529f), Sun = new Color(1,.9063f,.7484f), Haze = new Color(1.1068f,.9822f,.7977f),
+            SunIntensity = 8.2f, SunPitch = 34, FogDensity = .0125f, Glow = .15f, Mist = .55f, Rays = .75f, Shine = .1f, Life = 1, Exposure = .32f, Contrast = 9, Saturation = -4, Bloom = .25f, Split = 1, Clouds = 1 };
+        public SkyLook Golden = new SkyLook { Top = new Color(.8095f,.7354f,.6343f), Horizon = new Color(.6652f,.618f,.5657f), Ambient = new Color(.7977f,.7736f,.7736f), Sun = new Color(1,.7674f,.5064f), Haze = new Color(1.0864f,.8095f,.5371f),
+            SunIntensity = 5.5f, SunPitch = 15, FogDensity = .015f, Glow = .15f, Reflections = .8f, Mist = .7f, Rays = 1, Fireflies = .15f, Shine = .2f, Life = .9f, Exposure = .2f, Contrast = 8, Bloom = .35f, Split = .9f, Clouds = .8f };
         [Tooltip("Just before full night: a pale warm sky behind trees that are almost black.")]
-        public SkyLook Dusk = new SkyLook { Top = new Color32(92,89,86,255), Horizon = new Color32(74,66,57,255),
-            Ambient = new Color32(41,36,31,255), Sun = new Color32(168,138,116,255), SunIntensity = .14f, SunPitch = 8,
-            FogDensity = .019f, Glow = .35f, Reflections = .3f, Moon = 1, Stars = .1f, Mist = .9f, Fireflies = 1, Life = .1f, Shine = .6f, Exposure = .1f, Contrast = 6, Saturation = 14, Bloom = .6f };
-        public SkyLook Night = new SkyLook { Top = new Color32(7,9,15,255), Horizon = new Color32(5,6,9,255),
-            Ambient = new Color32(8,9,13,255), Sun = new Color32(168,138,116,255), SunPitch = 4, MoonIntensity = .07f,
-            FogDensity = .05f, Glow = .03f, Reflections = .05f, Moon = 1, Stars = 1, Mist = .7f, Fireflies = .3f, Shine = 1, Bloom = .45f };
-        public SkyLook Dawn = new SkyLook { Top = new Color32(96,110,130,255), Horizon = new Color32(142,130,126,255),
-            Ambient = new Color32(48,52,58,255), Sun = new Color32(255,190,150,255), SunIntensity = .55f, SunPitch = 11,
-            FogDensity = .034f, Glow = .6f, Reflections = .5f, Moon = .2f, Mist = 1, Life = .5f, Rays = .5f, Shine = .4f, Exposure = .1f, Contrast = 8, Saturation = 8, Bloom = .5f, Split = .4f };
+        public SkyLook Dusk = new SkyLook { Top = new Color(.3227f,.2671f,.2348f), Horizon = new Color(.2892f,.2601f,.2238f), Ambient = new Color(.2601f,.2401f,.2266f), Sun = new Color(1,.68f,.4614f), Haze = new Color(.5271f,.3656f,.2348f),
+            SunIntensity = .35f, SunPitch = 8, FogDensity = .019f, Glow = .2f, Reflections = .3f, Moon = 1, Stars = .1f, Mist = .9f, Rays = .5f, Fireflies = 1, Shine = .6f, Life = .1f, Exposure = .55f, Bloom = .5f, Split = .6f, Clouds = .3f };
+        public SkyLook Night = new SkyLook { Top = new Color(.0093f,.0142f,.0266f), Horizon = new Color(.0067f,.0094f,.0168f), Ambient = new Color(.0657f,.08f,.1121f), Sun = new Color(.6588f,.5412f,.4549f), Haze = new Color(.0142f,.0209f,.0349f),
+            SunPitch = 4, MoonIntensity = .16f, FogDensity = .04f, Glow = .03f, Reflections = .05f, Moon = 1, Stars = 1, Mist = .7f, Fireflies = .3f, Shine = 1, Exposure = 1.6f, Bloom = .45f, Split = .5f };
+        public SkyLook Dawn = new SkyLook { Top = new Color(.4366f,.4236f,.4366f), Horizon = new Color(.5564f,.5117f,.4956f), Ambient = new Color(.4845f,.4845f,.5169f), Sun = new Color(1,.7977f,.65f), Haze = new Color(.8808f,.7014f,.5657f),
+            SunIntensity = 2.6f, SunPitch = 11, FogDensity = .024f, Glow = .2f, Reflections = .5f, Moon = .2f, Mist = 1, Rays = .9f, Shine = .4f, Life = .5f, Exposure = .3f, Contrast = 5, Saturation = -2, Bloom = .35f, Split = .8f, Clouds = .5f };
         public float TreeDistance = 150, PlantDistance = 70, CoverDistance = 50;
     }
 }

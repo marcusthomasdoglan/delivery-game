@@ -63,14 +63,18 @@ namespace DeliveryGame.World
             } });
         }
 
+        private static ForestSkin Skin(int id) => ForestKit.Kind(id) switch
+        {
+            ForestKind.Tree => ForestSkin.Tree, ForestKind.Vine => ForestSkin.Liana, ForestKind.Deadwood or ForestKind.Root => ForestSkin.Wood,
+            ForestKind.Plant => ForestSkin.Plant, ForestKind.Cover => ForestSkin.Plant, _ => ForestSkin.Stone
+        };
+
         // Wind for what is soft, moss for what is old. Heights and distances come from the measured model.
         private void Enliven(int id, Prototype model, Material material)
         {
+            ForestWind.Made(material,Skin(id));
             float wind = s.Wind;
             if (roots.TryGetValue(id,out var foot)) ForestWind.Rooted(material,FollowTop,foot.Lift,groundMap,data.MapSize.x);
-            var shape = ForestKit.Kind(id); bool rock = shape == ForestKind.Boulder || shape == ForestKind.Pebble, soft = shape == ForestKind.Plant || shape == ForestKind.Cover;
-            float grain = shape == ForestKind.Deadwood && id != Env.Stump ? model.LongX ? 1 : 2 : 0;
-            ForestWind.Surface(material,soft ? 0 : 1,rock ? 1.6f : shape == ForestKind.Tree ? 2.4f : 1.5f,rock ? 0 : 1,grain,rock);
             switch (ForestKit.Kind(id))
             {
                 case ForestKind.Tree:
@@ -109,7 +113,7 @@ namespace DeliveryGame.World
             Material bright = Surface(2);
             floorSurfaces = new[] { moss, cap, bright };
             Renderer.ShineAtNight(bright,new Color(.2f,.95f,.72f));
-            ForestWind.Mossy(moss,1,1,100);
+            ForestWind.Made(moss,ForestSkin.Moss);
             var domes = new ForestRenderer.Part[3]; var caps = new ForestRenderer.Part[6];
             for (int i = 0; i < 3; i++)
             {

@@ -195,7 +195,7 @@ namespace DeliveryGame.World.EditorTools
             var mat = Material("Houses/M_House_" + variant, tint);
             mat.SetColor("_BaseColor", tint);
             mat.SetTexture("_BaseMap", HouseTexture(path));
-            mat.SetFloat("_Smoothness", .08f);
+            mat.SetFloat("_Smoothness", .08f); ForestThingSetup.Dress(mat, ForestThingSetup.Skin.House);
             EditorUtility.SetDirty(mat);
 
             var root = new GameObject("PF_House_" + variant);

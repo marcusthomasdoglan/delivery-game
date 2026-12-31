@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace DeliveryGame.World
 {
-    // Places the low mist over the rivers, the fireflies and the sun rays. ForestAir.shader moves them.
+    // Places the low mist over the rivers, and the fireflies. ForestAir.shader moves them.
     public sealed partial class ForestDressing
     {
         // Sheets of one kind, split over tiles so far ones can be skipped.
@@ -39,7 +39,7 @@ namespace DeliveryGame.World
                 }
             }
         }
-        private int mists, fireflies, rays;
+        private int mists, fireflies;
 
         private void Atmosphere()
         {
@@ -47,7 +47,6 @@ namespace DeliveryGame.World
             if (!shader) return;
             mists = Fill(shader,ForestRenderer.Air.Mist,Color.white,RiverMist());
             fireflies = Fill(shader,ForestRenderer.Air.Fireflies,new Color(.85f,1,.32f),Fireflies());
-            rays = Fill(shader,ForestRenderer.Air.Rays,Color.white,SunRays());
         }
         private int Fill(Shader shader, ForestRenderer.Air kind, Color color, Sheets sheets)
         {
@@ -106,30 +105,7 @@ namespace DeliveryGame.World
             return sheets;
         }
 
-        // Two or three together where the trunks leave a gap.
-        private Sheets SunRays()
-        {
-            var sheets = new Sheets(); var rng = new LayoutRandom(data.Seed,125);
-            for (int i = 0; i < 6000 && sheets.Count < 1700; i++)
-            {
-                var p = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y); int count = rng.Range(2,5);
-                float room = 9; foreach (var neighbour in treeNeighbours.Near(p,9))
-                {
-                    var trunk = axes[neighbour.Index];
-                    room = Mathf.Min(room,LayoutGeometry.Distance(p,trunk.Center)-trunk.Radius);
-                }
-                if (room < 2.6f || Sample(water,p) < -3 || Zone(p) > .1f || Weight(Biome.Swamp,p) > .1f) continue;
-                for (int k = 0; k < count; k++)
-                {
-                    var q = p+Heading(rng.Unit()*360)*rng.Range(0,2.4f); float own = rng.Unit(), light = rng.Range(.45f,1), wide = rng.Range(.35f,1.25f), tall = rng.Range(15,24f);
-                    q.y = Ground(q)-1.5f;
-                    sheets.Add(q,own,light,wide,tall,tall+1);
-                }
-            }
-            return sheets;
-        }
-
         private void ValidateAtmosphere(RainforestValidationResult result) =>
-            result.Check("mist, fireflies and sun rays",mists >= 100 && fireflies >= 300 && rays >= 200,$"{mists} wisps, {fireflies} fireflies, {rays} rays");
+            result.Check("mist and fireflies",mists >= 100 && fireflies >= 300,$"{mists} wisps, {fireflies} fireflies");
     }
 }

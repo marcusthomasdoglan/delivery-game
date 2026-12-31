@@ -116,7 +116,7 @@ namespace DeliveryGame.World
             var terrain = go.GetComponent<Terrain>(); var shader = Shader.Find("Universal Render Pipeline/Terrain/Lit");
             if (Settings.TerrainMaterial != null) terrain.materialTemplate = Own(new Material(Settings.TerrainMaterial));
             else if (shader != null) terrain.materialTemplate = Own(new Material(shader));
-            terrain.heightmapPixelError = .5f; terrain.drawInstanced = true; return terrain;
+            terrain.heightmapPixelError = .5f; terrain.drawInstanced = true; terrain.basemapDistance = 2000; return terrain;
         }
         private void BuildWalls()
         {

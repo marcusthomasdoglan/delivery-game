@@ -360,7 +360,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.2901961, g: 0.25882354, b: 0.22352941, a: 1}
+  m_BackGroundColor: {r: 0.28918967, g: 0.26006746, b: 0.22376978, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -678,18 +678,9 @@ MonoBehaviour:
   Stump: {fileID: 8744614407695642010, guid: 0facc9df4c8839a4a9a5bd85227ce433, type: 3}
   TriggerRadius: 4
   Speed: 5
---- !u!114 &1842200077
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1842200001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 93205ba246f04ae2b8d5949b4c425fe2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.ZoneSounds
+  Patience: {x: 30, y: 75}
+  ChaseSeconds: 14
+  LoseDistance: 17
 --- !u!114 &1842200009
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -713,6 +704,19 @@ MonoBehaviour:
   hushFull: 16
   hushSeconds: 1.5
   returnSeconds: 7
+--- !u!114 &1842200077
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1842200001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93205ba246f04ae2b8d5949b4c425fe2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.ZoneSounds
+  rainVolume: 0.5
 --- !u!1 &1900300010
 GameObject:
   m_ObjectHideFlags: 0

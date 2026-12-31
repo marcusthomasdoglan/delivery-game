@@ -49,6 +49,7 @@ namespace DeliveryGame.World
                     m.enableInstancing = true;
                 }
             }
+            foreach (var m in lianaMaterials) ForestWind.Made(m,ForestSkin.Liana);
             ropes = new Mesh[LianaKit.Spans.Length];
             for (int i = 0; i < ropes.Length; i++) ropes[i] = owner.Own(LianaKit.Rope(piece,length,i));
             drops = new Mesh[LianaKit.Drops.Length];

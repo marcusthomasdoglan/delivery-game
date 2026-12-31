@@ -1,4 +1,4 @@
-// Low mist, fireflies and sun rays. All three are flat sheets that turn toward the camera and only add to the picture
+// Low mist and fireflies. Both are flat sheets that turn toward the camera and only add to the picture
 // behind them. The meshes stay still; everything that moves is worked out here.
 Shader "Delivery Game/Forest Air"
 {
@@ -6,8 +6,7 @@ Shader "Delivery Game/Forest Air"
     {
         _Color ("Color", Color) = (1,1,1,1)
         _Strength ("Strength", Float) = 0
-        _Kind ("0 mist, 1 fireflies, 2 rays", Float) = 0
-        _SunWay ("Toward the sun", Vector) = (0,1,0,0)
+        _Kind ("0 mist, 1 fireflies", Float) = 0
     }
     SubShader
     {
@@ -26,7 +25,6 @@ Shader "Delivery Game/Forest Air"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             CBUFFER_START(UnityPerMaterial)
             half4 _Color;
-            float4 _SunWay;
             float _Strength, _Kind;
             CBUFFER_END
             float _ForestWater; // Height of the river, which does not show in the depth texture.
@@ -56,7 +54,7 @@ Shader "Delivery Game/Forest Air"
                     float3 side = normalize(cross(float3(0, 1, 0), float3(eye.x - p.x, 0, eye.z - p.z) + float3(.0001, 0, 0)));
                     p += side * (corner.x * v.size.x) + float3(0, corner.y * v.size.y, 0);
                 }
-                else if (_Kind < 1.5)
+                else
                 {
                     float a = own * 90;
                     p += float3(sin(t * .37 + a) + .4 * sin(t * 1.3 + a * 2.1), .45 * sin(t * .51 + a * 1.7), cos(t * .33 + a * 1.3) + .4 * sin(t * 1.1 + a)) * .8;
@@ -66,11 +64,6 @@ Shader "Delivery Game/Forest Air"
                     // Far ones stay at least about a pixel wide.
                     float size = v.size.x * max(1, distance(p, eye) / 14);
                     p += (UNITY_MATRIX_V[0].xyz * corner.x + UNITY_MATRIX_V[1].xyz * corner.y) * size;
-                }
-                else
-                {
-                    float3 up = _SunWay.xyz, side = normalize(cross(up, eye - p) + float3(.0001, 0, 0));
-                    p += up * ((corner.y * .5 + .5) * v.size.y) + side * (corner.x * v.size.x);
                 }
                 o.world = p;
                 o.position = TransformWorldToHClip(p);
@@ -102,19 +95,9 @@ Shader "Delivery Game/Forest Air"
                     half3 color = lerp(unity_FogColor.rgb, _Color.rgb, clear);
                     return half4(color * alpha, alpha);
                 }
-                if (_Kind < 1.5)
-                {
-                    float r = length(c), glow = saturate(1 - r); glow *= glow;
-                    float light = (smoothstep(.3, .12, r) * 2.6 + glow * glow * .9) * i.light * clear * saturate((far - .5) / 1.5);
-                    return half4(_Color.rgb * (light * _Strength), 0);
-                }
-                float streak = .55 + .45 * Noise(float2(c.x * 3 + own * 30, own * 9 + t * .05));
-                float across = 1 - c.x * c.x, along = smoothstep(-1, -.2, c.y) * smoothstep(1, .1, c.y);
-                float3 view = normalize(i.world - GetCameraPositionWS());
-                // Dust shines most when looking toward the sun.
-                float facing = lerp(.3, 1, pow(saturate(dot(view, normalize(float3(_SunWay.x, _SunWay.y * .35, _SunWay.z)))), 2));
-                float ray = across * across * along * streak * facing * i.light * saturate(behind / 2) * saturate((far - 2) / 6) * (.35 + .65 * clear) * smoothstep(75, 45, far);
-                return half4(_Color.rgb * (ray * _Strength * _Color.a), 0);
+                float r = length(c), glow = saturate(1 - r); glow *= glow;
+                float light = (smoothstep(.3, .12, r) * 2.6 + glow * glow * .9) * i.light * clear * saturate((far - .5) / 1.5);
+                return half4(_Color.rgb * (light * _Strength), 0);
             }
             ENDHLSL
         }

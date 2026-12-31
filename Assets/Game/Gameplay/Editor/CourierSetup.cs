@@ -77,7 +77,7 @@ namespace DeliveryGame.Gameplay.Editor
             material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "T_Char_Courier_BaseColor.png"));
             material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "T_Char_Courier_Normal.png"));
             material.EnableKeyword("_NORMALMAP");
-            material.SetColor("_BaseColor", Color.white); material.SetFloat("_Metallic", 0); material.SetFloat("_Smoothness", .12f);
+            material.SetColor("_BaseColor", Color.white); material.SetFloat("_Metallic", 0); material.SetFloat("_Smoothness", .12f); World.EditorTools.ForestThingSetup.Dress(material, World.EditorTools.ForestThingSetup.Skin.Cloth);
             EditorUtility.SetDirty(material);
             return material;
         }

@@ -125,7 +125,7 @@ namespace DeliveryGame.Gameplay.Editor
             if (material == null) { material = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(material, path); }
             material.SetTexture("_BaseMap", Map("BaseColor", true, false)); material.SetColor("_BaseColor", model == "oar" ? new Color(.84f, .95f, .88f) : new Color(.93f, .95f, .93f));
             material.SetTexture("_BumpMap", Map("Normal", false, true)); material.EnableKeyword("_NORMALMAP");
-            var smooth = Map("Smooth", false, false); material.SetTexture("_MetallicGlossMap", smooth); material.EnableKeyword("_METALLICSPECGLOSSMAP"); material.SetFloat("_Smoothness", .55f);
+            var smooth = Map("Smooth", false, false); material.SetTexture("_MetallicGlossMap", smooth); material.EnableKeyword("_METALLICSPECGLOSSMAP"); material.SetFloat("_Smoothness", .55f); World.EditorTools.ForestThingSetup.Dress(material, World.EditorTools.ForestThingSetup.Skin.PaintedWood, model == "oar" ? 1.3f : 1);
             EditorUtility.SetDirty(material); return material;
         }
     }

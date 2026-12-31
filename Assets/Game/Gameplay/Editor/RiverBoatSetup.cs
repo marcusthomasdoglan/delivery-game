@@ -127,6 +127,7 @@ namespace DeliveryGame.Gameplay.Editor
                 material.EnableKeyword("_EMISSION"); material.SetColor("_EmissionColor", glow.Value);
                 material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             }
+            if (name == "Bench" || name == "Paint" || name == "Wood") World.EditorTools.ForestThingSetup.Dress(material, World.EditorTools.ForestThingSetup.Skin.PaintedWood);
             EditorUtility.SetDirty(material); return material;
         }
         private static Mesh SaveHull()

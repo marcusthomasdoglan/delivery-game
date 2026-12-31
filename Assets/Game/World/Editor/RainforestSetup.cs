@@ -26,8 +26,8 @@ namespace DeliveryGame.World.EditorTools
             if (settings == null) { settings = ScriptableObject.CreateInstance<RainforestMapSettings>(); AssetDatabase.CreateAsset(settings, SettingsPath); }
             if (settings.GroundMaterial == null) settings.GroundMaterial = Material("M_Env_LeafLitter", settings.GroundColor);
             if (settings.TrackMaterial == null) settings.TrackMaterial = Material("M_Env_DirtPath", settings.TrackColor);
-            if (settings.StructureMaterial == null) settings.StructureMaterial = Material("M_Placeholder_Structure", new Color(.36f, .29f, .23f));
-            if (settings.DoorMaterial == null) settings.DoorMaterial = Material("M_Placeholder_Door", new Color(.79f, .59f, .29f));
+            if (settings.StructureMaterial == null) settings.StructureMaterial = ForestThingSetup.Dress(Material("M_Placeholder_Structure", new Color(.36f, .29f, .23f)), ForestThingSetup.Skin.PaintedWood);
+            if (settings.DoorMaterial == null) settings.DoorMaterial = ForestThingSetup.Dress(Material("M_Placeholder_Door", new Color(.79f, .59f, .29f)), ForestThingSetup.Skin.PaintedWood);
             Material("M_Env_RiverWater", settings.WaterColor); // Water slot can remain empty to exercise the runtime fallback.
             Prefab("PF_House_Placeholder", () => RainforestPlaceholders.House(settings.StructureMaterial, settings.DoorMaterial));
             Prefab("PF_Env_Bridge_Deck_A", () => RainforestPlaceholders.Deck(settings.StructureMaterial));

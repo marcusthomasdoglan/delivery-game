@@ -1,4 +1,4 @@
-// The brown pools of the swamp. Flat water that mirrors the sky at a low angle, with rings where raindrops hit it.
+// The brown pools of the swamp. Flat water that mirrors dark trees low down and the sky above them, with rings where raindrops hit it.
 Shader "Delivery Game/Forest Pool"
 {
     Properties
@@ -50,8 +50,8 @@ Shader "Delivery Game/Forest Pool"
                 float3 normal = normalize(float3(-slope.x, 1, -slope.y));
                 float depth = max(0, LinearEyeDepth(SampleSceneDepth(GetNormalizedScreenSpaceUV(i.position)), _ZBufferParams) - i.position.w) * saturate(-view.y + .06);
                 float3 bounce = reflect(view, normal); float fresnel = .03 + .97 * pow(1 - saturate(dot(-view, normal)), 4);
-                half3 light = SampleSH(float3(0, 1, 0)) + _MainLightColor.rgb * saturate(_MainLightPosition.y) * .4;
-                half3 color = lerp(_Mud.rgb * light * 2, lerp(_SkyLow.rgb, _SkyTop.rgb, smoothstep(0, .6, bounce.y)) * .62, saturate(fresnel + length(slope) * .25));
+                half3 light = SampleSH(float3(0, 1, 0)) + _MainLightColor.rgb * saturate(_MainLightPosition.y) * .08;
+                half3 color = lerp(_Mud.rgb * light * 2, lerp(_SkyLow.rgb * lerp(.12, .5, smoothstep(.06, .34, bounce.y + slope.x * .4 + .05 * sin(i.world.x * .9 + i.world.z * 1.7))), _SkyTop.rgb * .6, smoothstep(.3, .8, bounce.y)), saturate(fresnel + length(slope) * .25));
                 float alpha = smoothstep(.003, .05, depth) * saturate(.62 + depth * 2 + fresnel);
                 float fog = far * unity_FogParams.x; color = lerp(unity_FogColor.rgb, color, saturate(exp2(-fog * fog)));
                 return half4(color, alpha);

@@ -1,6 +1,7 @@
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using DeliveryGame.World.EditorTools;
 
 namespace DeliveryGame.Gameplay.Editor
 {
@@ -98,8 +99,7 @@ namespace DeliveryGame.Gameplay.Editor
             string path = Art + "M_HandLight_" + name + ".mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null) { material = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(material, path); }
-            EditorUtility.SetDirty(material);
-            return material;
+            return ForestThingSetup.Dress(material, ForestThingSetup.Skin.Plain);
         }
         private static GameObject Load(string name) => AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + name + ".prefab");
         private static void Save(GameObject root, string name)

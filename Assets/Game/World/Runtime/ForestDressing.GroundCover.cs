@@ -158,7 +158,7 @@ namespace DeliveryGame.World
                     surfaces[i].SetColor("_BaseColor",new Color(.69f,.60f,.71f));
                     surfaces[i].SetColor("_EmissionColor",new Color(.20f,.15f,.22f));
                 }
-                ForestWind.Surface(surfaces[i],0,1,2);
+                ForestWind.Made(surfaces[i],ForestSkin.Carpet);
                 if (s.Wind > 0 && i/tones != GroundCoverKit.MaterialSet(GroundCoverKit.Litter)) ForestWind.Sway(surfaces[i],.11f,.58f,.021f*s.Wind,.004f*s.Wind, grass:true);
             }
             carpetParts = new ForestRenderer.Part[kinds*tones];

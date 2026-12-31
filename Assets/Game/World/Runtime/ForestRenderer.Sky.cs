@@ -13,6 +13,7 @@ namespace DeliveryGame.World
         private RainforestMapSettings settings;
         private SkyLook look;
         private Material sky;
+        private ForestLook surfaces;
         private Collider warehouse;
         private float blend, arrival, glow = -1;
         private List<(Material Material, Color Glow)> glowing;
@@ -28,7 +29,7 @@ namespace DeliveryGame.World
 
         internal void SetUpSky(RainforestMapSettings s, float arrivalYaw)
         {
-            settings = s; arrival = arrivalYaw;
+            settings = s; arrival = arrivalYaw; surfaces ??= new ForestLook();
             oldEnabled = RenderSettings.fog;
             oldSkybox = RenderSettings.skybox;
             oldMode = RenderSettings.fogMode;
@@ -82,8 +83,8 @@ namespace DeliveryGame.World
             if (!settings) return;
             Feel();
             look = Mood(Look(settings, phase, progress));
-            // Up behind the arriving players, down ahead of them.
-            float yaw = arrival + (phase == DayPhase.Day ? Mathf.Lerp(195, 15, progress) : phase == DayPhase.Dawn ? 195 : 15);
+            // It stays ahead of the arriving players all day, so they row into the light, and sinks where the river leads.
+            float yaw = arrival + (phase == DayPhase.Day ? Mathf.Lerp(62, 15, progress) : phase == DayPhase.Dawn ? 62 : 15);
             var sunDirection = Quaternion.Euler(-look.SunPitch, yaw, 0) * Vector3.forward;
             var moonDirection = Quaternion.Euler(-MoonPitch, arrival + MoonYaw, 0) * Vector3.forward;
             // One light plays both parts. It changes over when each is almost dark.
@@ -92,12 +93,13 @@ namespace DeliveryGame.World
             sun.intensity = moonlit ? look.MoonIntensity : look.SunIntensity;
             // Moonlight falls a little steeper than the moon hangs, or no light would reach the ground.
             sun.transform.rotation = moonlit ? Quaternion.Euler(MoonShadowPitch, arrival + MoonYaw + 180, 0) : Quaternion.LookRotation(-sunDirection);
-            ShowAir(sunDirection);
-            // Shade is lit by the sky from above and by leaves from below.
-            float split = settings.Grading ? look.Split : 0; var shade = look.Ambient;
-            RenderSettings.ambientEquatorColor = shade;
-            RenderSettings.ambientSkyColor = Color.Lerp(shade,shade*new Color(1.02f,1.2f,1.38f),split);
-            RenderSettings.ambientGroundColor = Color.Lerp(shade,shade*new Color(.92f,.82f,.5f),split);
+            ShowAir();
+            // Shade is lit by the sky from above and hardly at all from below.
+            var shade = look.Ambient.linear;
+            RenderSettings.ambientSkyColor = look.Ambient;
+            RenderSettings.ambientEquatorColor = Color.Lerp(shade,shade*new Color(.56f,.55f,.52f),look.Split).gamma;
+            RenderSettings.ambientGroundColor = Color.Lerp(shade,shade*new Color(.14f,.125f,.05f),look.Split).gamma;
+            surfaces.Show(look,moonlit ? moonDirection : sunDirection,moonDirection);
             ShowPicture();
             RenderSettings.fogColor = look.Horizon;
             RenderSettings.reflectionIntensity = oldReflections * look.Reflections;
@@ -105,7 +107,7 @@ namespace DeliveryGame.World
             if (sky)
             {
                 sky.SetColor("_Top", look.Top);
-                sky.SetColor("_Horizon", look.Horizon);
+                sky.SetFloat("_Clouds", look.Clouds);
                 sky.SetColor("_Sun", look.Sun * Mathf.Clamp01(look.SunIntensity));
                 sky.SetVector("_SunDirection", sunDirection);
                 sky.SetVector("_MoonDirection", moonDirection);
@@ -166,6 +168,7 @@ namespace DeliveryGame.World
                 sun.transform.rotation = oldRotation;
             }
             ClosePicture(); StopRain();
+            surfaces?.Close(); surfaces = null;
             if (sky) { if (Application.isPlaying) Destroy(sky); else DestroyImmediate(sky); }
             settings = null; look = null;
         }
