@@ -10,6 +10,7 @@ namespace DeliveryGame.World
     {
         private const float ChangeSeconds = 2.2f; private const int Drops = 2600, Splashes = 700;
         private static readonly int Rings = Shader.PropertyToID("_Rain");
+        private static readonly float[] NightLift = { 1.65f,2.05f,.9f };
         internal Func<Vector3, Vector3> Climate { get; set; }
         internal Material Pool { get; set; }
         // Dark, rain and mist around the eye, from 0 to 1.
@@ -34,12 +35,16 @@ namespace DeliveryGame.World
                 if (Around[i] <= 0) continue;
                 var own = i == 0 ? settings.Dark : i == 1 ? settings.Rain : settings.Mist; var look = SkyLook.Blend(settings.Night,own,day);
                 look.Stars = look.Moon = 0; look.MoonIntensity = i == 0 ? 0 : outside.MoonIntensity*.4f; look.SunPitch = outside.SunPitch;
+                // Under a closed roof or thick air nothing of the open sky is left: a little more glow in the air keeps shapes readable at night.
+                look = Lift(look,Mathf.Lerp(NightLift[i],1,day));
                 // Fog never gets thinner than outside, but black night fog must not turn into a wall in the mist.
                 look.FogDensity = Mathf.Max(outside.FogDensity,own.FogDensity);
                 mixed = SkyLook.Blend(mixed,look,Around[i]);
             }
             return mixed;
         }
+
+        private static SkyLook Lift(SkyLook look, float by) { look.Top *= by; look.Horizon *= by; look.Haze *= by; look.Ambient *= by; return look; }
 
         internal void SetUpRain(Texture ground, float mapSize)
         {
