@@ -16,9 +16,19 @@ Assign Settings/RainforestMapSettings.asset to DeliveryGame.World.RainforestMapG
 
 LayoutRandom streams 101 through 111 drive canopy regions and scatter independently of layout. The stage paints the generated terrain alphamaps without changing heights. It transforms local renderer and box bounds using each placed house's current transforms, reserves 1.65 m beyond those oriented bounds for trunks, large rocks and logs, and protects a 2.7 m wide by 3 m deep pocket centered on the drop-off. Understory keeps normal scale all the way to the walls. Each house needs at least one trunk and 30 plants in the 1.65 to 8 m band. Sparse sites get extra tree candidates at normal spacing. The full crown footprint also stays outside the start clearing. Trunks, large stones and plants avoid the track surfaces. Random trunk candidates use an 8.2 m minimum in ordinary forest, blending toward 6.3 m across roughly 18 m of warped canopy transition. Boundary bands use 6.5 m. Sightline blockers can approach within 5.5 m. Trail edges receive no extra rows of trees. Canopies can overhang paths above walking height.
 
-## Mist, fireflies, sun rays and fallen giants
+## The realistic look
 
-`ForestDressing.Air.cs` places low mist along the rivers, fireflies near water, fallen leaves and trunks, and sun rays where the trees leave a gap. They are flat sheets in one mesh per 48 m tile and kind; `Resources/ForestAir.shader` turns them to the camera and moves them. `ForestRenderer.Air.cs` draws them. How strong each one is belongs to the time of day: `Mist`, `Rays`, `Fireflies` and `Shine` in the sky settings (`Day`, `Golden`, `Dusk`, `Night`, `Dawn`). `Shine` is the glow of about a third of the mushroom groups.
+Everything in the forest shares one look, kept in `Resources/ForestLook.hlsl`: photo surfaces laid on from three sides (so models keep their simple shapes and need no new textures), moss, wet gloss, light through leaves, and one way of lighting. `ForestWind.shader` uses it for trees, plants and stones, `ForestGround.shader` for the terrain, `ForestThing.shader` for what people made (boat, houses, packages, couriers, hand lights). `ForestThingSetup.Dress` gives a material that last shader; the setup scripts call it, so a rebuilt prefab keeps the look. The photos are in `Resources/Surfaces`, CC0, see `SOURCE.txt` there.
+
+`ForestHorizon.hlsl` holds the color of the air in every direction. The sky and the haze on far trees both use it, so treetops melt into the sky behind them and never stand out brighter than it; change it there, not in one of the two.
+
+`ForestLook.cs` hands the shaders their textures and sky colors and adds the pass of `ForestHaze.shader`: haze that turns golden toward the sun, low mist on the river, and sun shafts read from the shadow map (half size, up to 48 m away). `ForestRenderer.Picture.cs` grades the result (ACES, bloom, vignette, film grain). ACES swallows very dark tones, so judge the night in a build and not only in the editor; the daynight playtest fails when it gets much brighter than the chosen 12 of 255 on average. Light from lamps is evened out in `ForestLight`: less glare beside the lamp, more reach.
+
+None of this touches the layout. `DeliveryGame.World.ForestSkin` lists the kinds of surface.
+
+## Mist, fireflies and fallen giants
+
+`ForestDressing.Air.cs` places low mist along the rivers and fireflies near water, fallen leaves and trunks. They are flat sheets in one mesh per 48 m tile and kind; `Resources/ForestAir.shader` turns them to the camera and moves them. `ForestRenderer.Air.cs` draws them. How strong each one is belongs to the time of day: `Mist`, `Rays`, `Fireflies` and `Shine` in the sky settings (`Day`, `Golden`, `Dusk`, `Night`, `Dawn`). `Shine` is the glow of about a third of the mushroom groups.
 
 `ForestDressing.Giants.cs` lays a huge fallen trunk over the way to a house, low end on the ground, high end against a tree, with at least 2.1 m of head room. Its shelf mushrooms have the color of that house and glow faintly after dark. They stay 9 m away from the first trail, where the Bellringer walks. A map needs at least three of them to pass validation; where no spot fits, a house has none. `FallenGiants` in the settings turns them off.
 
@@ -30,13 +40,13 @@ ForestDressing.GroundCover.cs covers the whole floor with instanced clumps from 
 
 Clumps are 0.40 to 0.65 m tall, about a quarter lower on the track, 0.15 to 0.25 m at doorways and 0.08 to 0.18 m in the start clearing. River water, the bridge, house walls and the cores of trunks, stones and logs stay empty. House outlines are measured from the mesh below 0.75 m, so the four Tripo house FBXs are imported as readable. Houses without readable meshes use their box colliders. The carpet has no colliders and casts no shadows. An emission gradient (Glow in GroundCoverKit.cs) keeps it green in unlit canopy shade. URP strips the _EMISSION keyword from saved materials unless the RealtimeDirectEmission flag is set, so always go through GroundCoverKit.EnableGlow. Runtime copies of the low art plants get a fainter glow from their own base map.
 
-KneePlants (6500 candidates, stream 115) adds art plants at 0.55 to 0.95 scale between the thickets, mostly in dark zones, plus a row along the riverbanks. Placeholder soil layers other than the riverbed get moss tints at runtime. Layers with other names keep their own color.
+KneePlants (6500 candidates, stream 115) adds art plants at 0.55 to 0.95 scale between the thickets, mostly in dark zones, plus a row along the riverbanks. `ForestGround.shader` draws the soil: mud, leaf litter and moss from the terrain's painted layers.
 
 ## Forest floor, moss and wind
 
 `ForestDressing.Floor.cs` decides where fallen leaves lie: patches that follow the seed, thicker around the big trees, never on the river bank, at doors or in the clearing. There the carpet uses the `Litter` and `Sorrel` kinds of `GroundCoverKit` instead of knee-high green. Moss cushions and mushrooms (`FloorKit.cs`) stand in the same patches. None of it has a collider, and nothing changes the layout, the trees or the walking routes.
 
-`Resources/ForestWind.shader` is URP Lit with two additions from `ForestWind.hlsl`: the wind moves vertices, and moss colors wood and stone near the ground and on top. `ForestDressing.Enliven` sets both per model from its measured size: only the crown of a tree moves, plants bend from the foot, vines swing from the top. Bamboo and lianas stand still; moving bamboo would give the stalker away. `Resources/ForestWind.mat` keeps the instanced shader variants in player builds (menu `Delivery Game > World > Save ground cover and wind material`). When URP is upgraded, compare the passes in the shader with the new `Lit.shader`.
+`Resources/ForestWind.shader` draws the forest models in the shared look; its shadow and depth passes are those of URP Lit. `ForestWind.hlsl` moves the vertices in the wind and grows moss on wood and stone near the ground and on top. `ForestDressing.Enliven` sets both per model from its measured size: only the crown of a tree moves, plants bend from the foot, vines swing from the top. Bamboo and lianas stand still; moving bamboo would give the stalker away. `Resources/ForestWind.mat` keeps the instanced shader variants in player builds (menu `Delivery Game > World > Save ground cover and wind material`). When URP is upgraded, compare the passes in the shader with the new `Lit.shader`.
 
 Settings: `Litter` (0 = green everywhere), `Wind` (0 = still), `Moss` (0 = none). All shapes and textures are generated in code; no outside assets.
 
@@ -69,7 +79,7 @@ GenerateDressing fills empty slots with reusable assets under Placeholders and p
 | River | Water accepts M_Env_RiverWater. The opaque fallback is #14282C. |
 | Buildings | HobbitHousePrefabs and TreehousePrefabs accept ground-centered buildings facing +Z. When both arrays are empty, Houses supplies legacy prefabs or an empty Houses array uses PF_House_Placeholder behavior. |
 
-The original RainforestRoundedPlaceholder meshes automatically use the rich runtime kit until GenerateDressing replaces their references. The default TL_RainforestMudPlaceholder gets a moss tint at runtime. Assign a differently named layer for a custom mud color. Generated leaf surfaces use two-sided matte materials. Large rocks and logs use the root box if supplied. Water plants and bank logs may enter the river mask, with crossings and tracks still reserved.
+The original RainforestRoundedPlaceholder meshes automatically use the rich runtime kit until GenerateDressing replaces their references. Generated leaf surfaces use two-sided matte materials. Large rocks and logs use the root box if supplied. Water plants and bank logs may enter the river mask, with crossings and tracks still reserved.
 
 BankPlantSpacing sets the spacing of bank samples in meters (default 1.15). ForestLogAttempts (210) and ExtraTuftAttempts (65000) control additional scatter candidates before exclusions. Counts vary with clearance. Validation expects logs on both land and water.
 
@@ -77,7 +87,7 @@ BridgeDeck, BridgeRamp, Ford and StartDepot retain the 01a contracts. The five T
 
 ## Light and performance
 
-The stage reuses an enabled scene directional light, preferring WorldSun. The light, sky, ambient color and fog follow the time of day, see Gameplay/GP-06-day-night.md. Without a clock the map shows daytime. Unlit houses get shadowless #D09A45 door lights. The main camera inside SafeZone_Warehouse blends to 20 percent density over one second. Warehouse lights are left alone. The trigger must exist when Generate runs.
+The stage reuses an enabled scene directional light, preferring WorldSun. The light, sky, ambient color and fog follow the time of day, see Gameplay/GP-06-day-night.md. Without a clock the map shows daytime. The sun stands ahead of players who arrive by boat, so the river lies in the light. Unlit houses get shadowless #D09A45 door lights. The main camera inside SafeZone_Warehouse blends to 20 percent density over one second. Warehouse lights are left alone. The trigger must exist when Generate runs.
 
 ForestRenderer submits GPU instances in 24 m chunks to Camera.main. Default chunk-center ranges are 50 m for cover, 70 m for plants and 150 m for trees and large stones. Aerial captures draw all chunks without fog. Graphics hardware must support instancing. A null graphics device still allows CPU validation.
 

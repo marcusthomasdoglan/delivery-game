@@ -1,22 +1,11 @@
-// Sways plants in the wind and grows moss on wood and stone. Included by ForestWind.shader in front of the URP Lit passes.
+// Sways plants in the wind, grows moss on wood and stone, and decides what each thing is made of.
 #ifndef FOREST_WIND_INCLUDED
 #define FOREST_WIND_INCLUDED
 
 float4 _WindShape; // Height where the sway starts and where it is full, then the same for the distance from the middle.
 float4 _WindMove;  // Sway and flutter in metres.
 float4 _Moss;      // Strength, height up to which moss climbs the sides, height up to which it lies on top.
-
-float ForestHash(float3 p)
-{
-    p = frac(p * .3183099 + float3(.71, .113, .419)); p *= 17;
-    return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-float ForestNoise(float3 x)
-{
-    float3 i = floor(x), f = frac(x); f = f * f * (3 - 2 * f);
-    return lerp(lerp(lerp(ForestHash(i), ForestHash(i + float3(1, 0, 0)), f.x), lerp(ForestHash(i + float3(0, 1, 0)), ForestHash(i + float3(1, 1, 0)), f.x), f.y),
-        lerp(lerp(ForestHash(i + float3(0, 0, 1)), ForestHash(i + float3(1, 0, 1)), f.x), lerp(ForestHash(i + float3(0, 1, 1)), ForestHash(i + float3(1, 1, 1)), f.x), f.y), f.z);
-}
+float _Skin;       // 0 plain, 1 tree, 2 plant, 3 carpet, 4 stone, 5 dead wood, 6 moss, 7 bamboo, 8 liana.
 
 void ForestSway(inout float4 positionOS)
 {
@@ -37,15 +26,55 @@ void ForestSway(inout float4 positionOS)
     positionOS.xyz = TransformWorldToObject(p + move * bend);
 }
 
-half3 ForestMoss(half3 albedo, float3 positionWS, half3 normalWS)
+#ifdef FOREST_LOOK_INCLUDED
+half ForestMoss(float3 p, half up, float height, float broad, float fine)
 {
-    if (_Moss.x <= 0) return albedo;
-    float height = positionWS.y - TransformObjectToWorld(float3(0, 0, 0)).y;
-    float broad = ForestNoise(positionWS * 1.3), fine = ForestNoise(positionWS * 9);
-    float top = smoothstep(.25, .7, normalWS.y + (broad - .5) * .9) * (1 - smoothstep(_Moss.z * .7, _Moss.z, height));
+    if (_Moss.x <= 0) return 0;
+    float top = smoothstep(.25, .7, up + (broad - .5) * .9) * (1 - smoothstep(_Moss.z * .7, _Moss.z, height));
     float side = smoothstep(.42, .62, broad + .32 * (1 - saturate(height / _Moss.y)) - .12) * (1 - smoothstep(_Moss.y * .55, _Moss.y, height + broad));
-    float moss = saturate(max(top, side)) * smoothstep(.12, .42, fine + max(top, side) * .5) * _Moss.x;
-    half3 deep = half3(.036, .062, .016), light = half3(.088, .155, .036);
-    return lerp(albedo, lerp(deep, light, saturate(fine * .75 + normalWS.y * .3)), moss);
+    return saturate(max(top, side)) * smoothstep(.12, .42, fine + max(top, side) * .5) * _Moss.x;
 }
+
+// "p" is where the point would be without wind, so that nothing crawls over a swaying plant.
+ForestSurface ForestSkin(half3 a, half3 n, float3 p, float height, half own)
+{
+    ForestSurface s; s.glow = 0; s.thin = 0; s.shade = 1; s.wet = 1; s.rough = .8;
+    int skin = (int)(_Skin + .5); half3 round = n;
+    float broad = Grain(p * .7).x, patches = Grain(p * 1.3).y;
+    half moss = ForestMoss(p, n.y, height, patches, Grain(p * 9).z);
+    half leaf = skin == 2 || skin == 3 ? 1 : skin == 1 || skin == 8 ? smoothstep(-.005, .02, a.g - a.r * .98) * (1 - moss) : 0;
+    [branch] if (leaf < .5 && skin > 0 && skin != 6)
+    {
+        half3 photo;
+        if (skin == 4)
+        {
+            ForestWrap(TEXTURE2D_ARGS(_ForestStone, sampler_LinearRepeat_Aniso4), _ForestStoneN, p, .5, 1.1, n, photo);
+            a = lerp(photo * .75, half3(.055, .085, .015) * (.4 + 1.2 * Grain(p * 14).x), moss * .8); s.rough = .6;
+        }
+        else
+        {
+            half scale = skin == 5 ? .55 : .38, deep = skin == 7 ? .2 : 1.3;
+            ForestWrap(TEXTURE2D_ARGS(_ForestBark, sampler_LinearRepeat_Aniso4), _ForestBarkN, p * float3(1, .8, 1), scale, deep, n, photo);
+            a = skin == 7 ? lerp(a * .9, photo * .3, .25) : skin == 8 ? photo * half3(.45, .40, .28) : photo * lerp(half3(.62, .50, .40), half3(.42, .40, .36), broad);
+            half fuzz = saturate(moss * 1.1 + (skin == 7 ? 0 : smoothstep(.6, .8, broad + round.y * .25) * .45));
+            float4 tuft = Grain(p * 38);
+            a = lerp(a, half3(.058, .082, .014) * (.35 + 1.3 * tuft.x), fuzz); n = normalize(n + (tuft.yzw - .5) * (fuzz * .7)); s.rough = skin == 7 ? .5 : .75;
+        }
+    }
+    else if (skin == 6)
+    {
+        float4 tuft = Grain(p * 38); a = half3(.058, .082, .014) * (.35 + 1.3 * tuft.x) * (.7 + .6 * patches); n = normalize(n + (tuft.yzw - .5) * .9); s.rough = .85; s.thin = .3;
+    }
+    else if (skin > 0)
+    {
+        // Muted greens, some leaves older than others, wet and slightly bumpy.
+        float4 fine = Grain(p * 21); half old = smoothstep(.62, .85, Grain(p * 2.3 + own * 9).x);
+        a = ForestMute(a, .72) * half3(1.02, .92, .62) * lerp(.65, 1.35, own); a = lerp(a, a * half3(1.5, 1.12, .5), old * .35);
+        a *= 1 + .9 * saturate(1 - dot(a, half3(.2126, .7152, .0722)) / .05); // Nothing is pitch black by itself.
+        a *= .72 + .5 * Grain(p * float3(26, 9, 26)).x; a = lerp(a, half3(.10, .065, .028), smoothstep(.76, .9, Grain(p * 6).y) * .25);
+        n = normalize(n + (fine.xyz - .5) * .7); s.rough = .42; s.thin = 1; s.wet = skin == 3 ? .12 : 1; // The carpet has made-up normals that all point up.
+    }
+    s.color = a; s.normal = n; return s;
+}
+#endif
 #endif

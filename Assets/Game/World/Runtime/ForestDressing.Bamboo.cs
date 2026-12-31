@@ -20,6 +20,7 @@ namespace DeliveryGame.World
             var paint = BambooKit.Paint(s.NightTint);
             foreach (var m in paint) owner.Own(m);
             owner.Own(paint[0].GetTexture("_BaseMap"));
+            ForestWind.Made(paint[0],ForestSkin.Bamboo); ForestWind.Made(paint[1],ForestSkin.Plant);
             BambooKit.Current = paint;
             var shell = owner.Own(BambooKit.PaintShell(s.NightTint)); owner.Own(shell.GetTexture("_BaseMap")); BambooKit.Shell = shell;
             var shapes = new ForestRenderer.Part[BambooKit.Heights.Length][];

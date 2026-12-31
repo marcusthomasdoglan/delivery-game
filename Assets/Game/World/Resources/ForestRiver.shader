@@ -5,9 +5,9 @@ Shader "Delivery Game/Forest River"
 {
     Properties
     {
-        _Deep ("Deep water", Color) = (.05,.12,.10,1)
-        _Shallow ("Shallow water", Color) = (.23,.33,.20,1)
-        _Foam ("Foam", Color) = (.78,.84,.76,1)
+        _Deep ("Deep water", Color) = (.222,.252,.167,1)
+        _Shallow ("Shallow water", Color) = (.222,.252,.167,1)
+        _Foam ("Foam", Color) = (.68,.665,.6,1)
         _SkyTop ("Sky", Color) = (.4,.6,.8,1)
         _SkyLow ("Horizon", Color) = (.6,.7,.7,1)
         _Trees ("Trees that are not in the picture", Color) = (.1,.16,.12,1)
@@ -34,6 +34,7 @@ Shader "Delivery Game/Forest River"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
+            #include "ForestLook.hlsl"
             CBUFFER_START(UnityPerMaterial)
             half4 _Deep, _Shallow, _Foam, _SkyTop, _SkyLow, _Trees;
             float _Clear, _Flow, _Ripple;
@@ -117,38 +118,36 @@ Shader "Delivery Game/Forest River"
                 float3 normal = normalize(float3(-(across * slope.x + flow * slope.y), 1).xzy);
 
                 // How much water is below, straight down.
-                float bed = SceneDepth(uv), here = i.position.w; float depth = max(0, bed - here) * saturate(-view.y + .05);
+                float bed = SceneDepth(uv), here = i.position.w; float depth = max(0, bed - here) * saturate(-view.y + .05), thick = max(0, bed - here);
                 float2 bent = uv + normal.xz * .045 * saturate(depth * 1.5) / (1 + far * .08);
-                float bedBent = SceneDepth(bent); if (bedBent > here) { depth = (bedBent - here) * saturate(-view.y + .05); } else bent = uv;
+                float bedBent = SceneDepth(bent); if (bedBent > here) { thick = bedBent - here; depth = thick * saturate(-view.y + .05); } else bent = uv;
 
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.world));
                 float lit = sun.shadowAttenuation;
-                half3 ambient = SampleSH(float3(0, 1, 0)), light = ambient + sun.color * lit * saturate(sun.direction.y) * .55;
+                half3 ambient = SampleSH(float3(0, 1, 0)), light = ambient * .55 + sun.color * lit * .34;
 
-                float hide = 1 - exp(-depth * 2.6 / _Clear);
+                float hide = 1 - exp(-thick * 1.2 / _Clear); // Murky: what counts is how much water one looks through.
                 half3 body = lerp(_Shallow.rgb, _Deep.rgb, smoothstep(.1, 1.6, depth / _Clear)) * light;
-                half3 color = lerp(SampleSceneColor(bent) * lerp(half3(1, 1, 1), half3(.72, .86, .66), saturate(depth * 2)), body, hide);
+                half3 color = lerp(SampleSceneColor(bent) * lerp(half3(1, 1, 1), half3(.75, .72, .5), saturate(depth * 2)), body, hide);
 
                 // The mirror.
                 float3 bounce = reflect(view, normal); bounce.y = max(bounce.y, .03); bounce = normalize(bounce);
-                half3 sky = lerp(_SkyLow.rgb, _SkyTop.rgb, smoothstep(0, .55, bounce.y));
-                half3 back = lerp(_Trees.rgb, sky, smoothstep(.12, .5, bounce.y + (Noise(i.world.xz * .13) - .5) * .16));
+                half3 back = lerp(_Trees.rgb, ForestSky(bounce), smoothstep(.30, .75, bounce.y + (Noise(i.world.xz * .4) - .5) * .2));
                 half4 seen = Mirror(i.world + float3(0, .02, 0), bounce, Hash(i.position.xy));
                 half3 mirror = lerp(back, seen.rgb, seen.a);
-                float facing = saturate(dot(-view, normal)), fresnel = .03 + .97 * pow(1 - facing, 4.2);
-                color = lerp(color, mirror, saturate(fresnel * 1.05) * .92);
+                float facing = saturate(dot(-view, normal)), fresnel = .02 + .98 * pow(1 - facing, 5);
+                color = lerp(color, mirror, saturate(fresnel * 1.15 + .03));
 
-                // Glints of the sun, or of the moon.
-                float3 half_ = normalize(sun.direction - view); // Moonlight only just shows on the water.
-                float glint = pow(saturate(dot(normal, half_)), 420) * 7 + pow(saturate(dot(normal, half_)), 60) * .16;
-                color += sun.color * glint * lit * min(1, max(sun.color.r, sun.color.g) * 1.6 + .06);
+                // Sharp glints of the sun, or of the moon. Moonlight only just shows on the water.
+                float glint = ForestGloss(normal, -view, sun.direction, .14);
+                color += sun.color * (glint * .4 * lit * min(1, max(sun.color.r, sun.color.g) * 1.6 + .06));
 
                 // Foam where the water meets something, and a few lazy streaks that follow the current.
                 float lace = Noise(q * 3.1 + float2(t * .1, 0)) * .6 + Noise(q * 7.3 - float2(0, t * .25)) * .4;
                 float shore = smoothstep(.2, .01, depth) * smoothstep(.5, .74, lace + smoothstep(.09, 0, depth) * .34);
                 float streak = smoothstep(.6, .72, Noise(float2(q.x * .7, q.y * .11))) * smoothstep(.6, .72, Noise(float2(q.x * 5.2, q.y * .9)) * .6 + lace * .4) * .16;
-                float foam = saturate(shore * .6 + streak) * smoothstep(70, 25, far);
-                color = lerp(color, _Foam.rgb * (light * .62), foam);
+                float foam = saturate(shore * .35 + streak * .4) * smoothstep(70, 25, far);
+                color = lerp(color, _Foam.rgb * (ambient * .3 + sun.color * lit * .13), foam);
 
                 #if defined(_CLUSTER_LIGHT_LOOP)
                 // Lanterns and flashlights light the water too.

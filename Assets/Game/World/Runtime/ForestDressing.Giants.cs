@@ -110,7 +110,7 @@ namespace DeliveryGame.World
                 {
                     bark.Add(part.Material,material = owner.Own(new Material(part.Material)));
                     // Moss is measured from the middle of the trunk here, and lies along its whole back.
-                    ForestWind.Mossy(material,s.Moss,.01f,100);
+                    ForestWind.Made(material,ForestSkin.Wood); ForestWind.Mossy(material,s.Moss,.01f,100);
                 }
                 Renderer.Add(middle,matrix,new ForestRenderer.Part { Local = part.Local, Mesh = part.Mesh, Submesh = part.Submesh, Material = material, Near = 0, Far = s.TreeDistance, Shadow = 80 });
             }

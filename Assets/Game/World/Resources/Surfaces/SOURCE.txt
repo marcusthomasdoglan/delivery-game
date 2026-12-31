@@ -1,0 +1,7 @@
+Photo textures for bark, mud, stone and planks. All from Poly Haven (https://polyhaven.com), license CC0: free for any use, no credit needed.
+
+T_Bark, T_Bark_Normal       bark_willow_02      https://polyhaven.com/a/bark_willow_02
+T_Mud, T_Mud_Normal         mud_forest          https://polyhaven.com/a/mud_forest
+T_Stone, T_Stone_Normal     mossy_rock          https://polyhaven.com/a/mossy_rock
+T_Planks, T_Planks_Normal   weathered_planks    https://polyhaven.com/a/weathered_planks
+Downloaded 2026-12-31, 1K JPG, normal maps in the OpenGL direction. Nothing was changed in the pictures.

@@ -498,7 +498,7 @@ namespace DeliveryGame.Testing
             FindAnyObjectByType<RainforestFlyCamera>().enabled = false;
             var terrain = FindAnyObjectByType<Terrain>();
             var shader = terrain != null && terrain.materialTemplate != null ? terrain.materialTemplate.shader : null;
-            Check("rainforest ground can be drawn", shader != null && shader.isSupported && shader.name == "Universal Render Pipeline/Terrain/Lit", shader != null ? shader.name : "no terrain shader in the build");
+            Check("rainforest ground can be drawn", shader != null && shader.isSupported && shader.name == "Delivery Game/Forest Ground", shader != null ? shader.name : "no terrain shader in the build");
             Check("rainforest fog is on", RenderSettings.fog, $"density {RenderSettings.fogDensity}");
             yield return FrameShot("forest-start", camera);
             yield return Speed("start clearing", camera);

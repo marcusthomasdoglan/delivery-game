@@ -487,80 +487,87 @@ MonoBehaviour:
   LivingRiver: 1
   Grading: 1
   Day:
-    Top: {r: 0.4157, g: 0.6275, b: 0.7647, a: 1}
-    Horizon: {r: 0.6196, g: 0.7216, b: 0.6745, a: 1}
-    Ambient: {r: 0.4627, g: 0.5255, b: 0.4902, a: 1}
-    Sun: {r: 1, g: 0.8863, b: 0.6745, a: 1}
-    SunIntensity: 2.9
-    SunPitch: 57
+    Top: {r: 0.8322835, g: 0.85430574, b: 0.85430574, a: 1}
+    Horizon: {r: 0.84338915, g: 0.83786047, b: 0.76111215, a: 1}
+    Ambient: {r: 0.9776915, g: 1.0442749, b: 1.0528629, a: 1}
+    Sun: {r: 1, g: 0.9063317, b: 0.748379, a: 1}
+    Haze: {r: 1.1067512, g: 0.982207, b: 0.79773766, a: 1}
+    SunIntensity: 8.2
+    SunPitch: 34
     MoonIntensity: 0
-    FogDensity: 0.016
-    Glow: 1
+    FogDensity: 0.0125
+    Glow: 0.15
     Reflections: 1
     Moon: 0
     Stars: 0
-    Mist: 0.35
+    Mist: 0.55
     Rays: 0.75
     Fireflies: 0
     Shine: 0.1
-    Exposure: 0.2
+    Exposure: 0.32
     Contrast: 9
-    Saturation: 16
-    Bloom: 0.5
-    Split: 0.35
+    Saturation: -4
+    Bloom: 0.25
+    Split: 1
+    Clouds: 1
   Golden:
-    Top: {r: 0.4392157, g: 0.4392157, b: 0.4627451, a: 1}
-    Horizon: {r: 0.74509805, g: 0.5568628, b: 0.3764706, a: 1}
-    Ambient: {r: 0.21960784, g: 0.19215687, b: 0.1764706, a: 1}
-    Sun: {r: 1, g: 0.65882355, b: 0.36078432, a: 1}
-    SunIntensity: 1.3
-    SunPitch: 17
+    Top: {r: 0.8094681, g: 0.7353569, b: 0.6342527, a: 1}
+    Horizon: {r: 0.66518503, g: 0.6180314, b: 0.56572837, a: 1}
+    Ambient: {r: 0.79773766, g: 0.773573, b: 0.773573, a: 1}
+    Sun: {r: 1, g: 0.7673756, b: 0.50638634, a: 1}
+    Haze: {r: 1.0864043, g: 0.8094681, b: 0.5370987, a: 1}
+    SunIntensity: 5.5
+    SunPitch: 15
     MoonIntensity: 0
-    FogDensity: 0.022
-    Glow: 0.7
-    Reflections: 0.7
+    FogDensity: 0.015
+    Glow: 0.15
+    Reflections: 0.8
     Moon: 0
     Stars: 0
-    Mist: 0.6
-    Rays: 0.75
+    Mist: 0.7
+    Rays: 1
     Fireflies: 0.15
     Shine: 0.2
-    Exposure: 0.25
-    Contrast: 12
-    Saturation: 10
-    Bloom: 0.7
-    Split: 0.5
+    Exposure: 0.2
+    Contrast: 8
+    Saturation: 0
+    Bloom: 0.35
+    Split: 0.9
+    Clouds: 0.8
   Dusk:
-    Top: {r: 0.36078432, g: 0.34901962, b: 0.3372549, a: 1}
-    Horizon: {r: 0.2901961, g: 0.25882354, b: 0.22352941, a: 1}
-    Ambient: {r: 0.16078432, g: 0.14117648, b: 0.12156863, a: 1}
-    Sun: {r: 0.65882355, g: 0.5411765, b: 0.45490196, a: 1}
-    SunIntensity: 0.14
+    Top: {r: 0.32272607, g: 0.26711732, b: 0.23479503, a: 1}
+    Horizon: {r: 0.28918967, g: 0.26006746, b: 0.22376978, a: 1}
+    Ambient: {r: 0.26006746, g: 0.24009365, b: 0.22658291, a: 1}
+    Sun: {r: 1, g: 0.6799757, b: 0.4613561, a: 1}
+    Haze: {r: 0.5271128, g: 0.36556458, b: 0.23479503, a: 1}
+    SunIntensity: 0.35
     SunPitch: 8
     MoonIntensity: 0
     FogDensity: 0.019
-    Glow: 0.35
+    Glow: 0.2
     Reflections: 0.3
     Moon: 1
     Stars: 0.1
     Mist: 0.9
-    Rays: 0
+    Rays: 0.5
     Fireflies: 1
     Shine: 0.6
-    Exposure: 0.1
-    Contrast: 6
-    Saturation: 14
-    Bloom: 0.6
-    Split: 0
+    Exposure: 0.55
+    Contrast: 0
+    Saturation: 0
+    Bloom: 0.5
+    Split: 0.6
+    Clouds: 0.3
   Night:
-    Top: {r: 0.02745098, g: 0.03529412, b: 0.05882353, a: 1}
-    Horizon: {r: 0.019607844, g: 0.023529412, b: 0.03529412, a: 1}
-    Ambient: {r: 0.03137255, g: 0.03529412, b: 0.050980393, a: 1}
+    Top: {r: 0.017442001, g: 0.0263568, b: 0.049263418, a: 1}
+    Horizon: {r: 0.0125324, g: 0.017442001, b: 0.031266402, a: 1}
+    Ambient: {r: 0.06570822, g: 0.08004368, b: 0.11207492, a: 1}
     Sun: {r: 0.65882355, g: 0.5411765, b: 0.45490196, a: 1}
+    Haze: {r: 0.0263568, g: 0.03876, b: 0.064046204, a: 1}
     SunIntensity: 0
     SunPitch: 4
-    MoonIntensity: 0.07
-    FogDensity: 0.05
+    MoonIntensity: 0.16
+    FogDensity: 0.04
     Glow: 0.03
     Reflections: 0.05
     Moon: 1
@@ -569,33 +576,36 @@ MonoBehaviour:
     Rays: 0
     Fireflies: 0.3
     Shine: 1
-    Exposure: 0
+    Exposure: 1.6
     Contrast: 0
     Saturation: 0
     Bloom: 0.45
-    Split: 0
+    Split: 0.5
+    Clouds: 0
   Dawn:
-    Top: {r: 0.3764706, g: 0.43137255, b: 0.50980395, a: 1}
-    Horizon: {r: 0.5568628, g: 0.50980395, b: 0.49411765, a: 1}
-    Ambient: {r: 0.1882353, g: 0.20392157, b: 0.22745098, a: 1}
-    Sun: {r: 1, g: 0.74509805, b: 0.5882353, a: 1}
-    SunIntensity: 0.55
+    Top: {r: 0.436627, g: 0.42358282, b: 0.436627, a: 1}
+    Horizon: {r: 0.5563933, g: 0.5116677, b: 0.49560964, a: 1}
+    Ambient: {r: 0.48452914, g: 0.48452914, b: 0.516881, a: 1}
+    Sun: {r: 1, g: 0.79773766, b: 0.6499564, a: 1}
+    Haze: {r: 0.880825, g: 0.70141065, b: 0.56572837, a: 1}
+    SunIntensity: 2.6
     SunPitch: 11
     MoonIntensity: 0
-    FogDensity: 0.034
-    Glow: 0.6
+    FogDensity: 0.024
+    Glow: 0.2
     Reflections: 0.5
     Moon: 0.2
     Stars: 0
     Mist: 1
-    Rays: 0.5
+    Rays: 0.9
     Fireflies: 0
     Shine: 0.4
-    Exposure: 0.1
-    Contrast: 8
-    Saturation: 8
-    Bloom: 0.5
-    Split: 0.4
+    Exposure: 0.3
+    Contrast: 5
+    Saturation: -2
+    Bloom: 0.35
+    Split: 0.8
+    Clouds: 0.5
   TreeDistance: 150
   PlantDistance: 70
   CoverDistance: 50

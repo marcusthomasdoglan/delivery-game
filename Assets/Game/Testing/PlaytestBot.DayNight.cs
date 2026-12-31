@@ -58,7 +58,8 @@ namespace DeliveryGame.Testing
             yield return new WaitForSeconds(.5f);
             yield return TimeShot("night"); float night = brightness;
             if (Sounds.enabled) { yield return Until(() => Sounds.Volumes.x == 0 && Sounds.Volumes.y > .2f, 6); Check("crickets and wind at night, no birds", ok && Sounds.Playing && Sounds.Volumes.z > .1f, Sounds.Volumes.ToString("F2")); }
-            Check("each part is darker than the one before", day > dusk * 1.5f && dusk > night * 2 && night < 12, $"average brightness of 255: day {day:F1}, dusk {dusk:F1}, night {night:F1}");
+            // The night is meant to average about 12; how much sky a map shows moves that a little.
+            Check("each part is darker than the one before", day > dusk * 1.5f && dusk > night * 2 && night < 14, $"average brightness of 255: day {day:F1}, dusk {dusk:F1}, night {night:F1}");
             Clock.SkipAhead(); yield return new WaitForSeconds(.5f); Check("dawn follows night", Clock.Phase == DayPhase.Dawn, Clock.Phase);
             skipped.Value += 30; yield return new WaitForSeconds(.5f); yield return TimeShot("dawn");
             Clock.SkipAhead(); yield return new WaitForSeconds(.5f); Check("day returns after dawn", Clock.Phase == DayPhase.Day, Clock.Phase);

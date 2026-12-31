@@ -44,7 +44,7 @@ namespace DeliveryGame.Gameplay.Editor
             if (material == null)
             {
                 material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                material.SetColor("_BaseColor", new Color(0.47f, 0.29f, 0.12f));
+                material.SetColor("_BaseColor", new Color(0.47f, 0.29f, 0.12f)); World.EditorTools.ForestThingSetup.Dress(material, World.EditorTools.ForestThingSetup.Skin.Cloth, .6f);
                 AssetDatabase.CreateAsset(material, Root + "PackageCardboard.mat");
             }
             var package = EnsurePackage(definition, material);
