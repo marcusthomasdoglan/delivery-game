@@ -27,7 +27,7 @@ namespace DeliveryGame.Gameplay
         [SerializeField, Min(.3f)] private float swimGap = .95f;
 
         // When the left foot comes down in the walk and run clips; the right one follows half a cycle later.
-        private const float TouchDown = .27f, SwimDepth = .42f;
+        private const float TouchDown = .27f, SwimDepth = .67f;
         private readonly RaycastHit[] below = new RaycastHit[12];
         private readonly AudioSource[] voices = new AudioSource[3];
         private FirstPersonPlayer player;
@@ -69,7 +69,7 @@ namespace DeliveryGame.Gameplay
             var layout = runs != null ? runs.CurrentLayout : null;
             if (!player.IsSpawned || !player.IsAlive || player.IsSeated || layout == null || animator == null || moved > 3) { airborne = 0; foot = Foot(); return; }
 
-            bool wet = layout.WaterAt(at, out float level) && at.y < level - .04f, swims = wet && at.y < level - SwimDepth;
+            bool wet = layout.WaterAt(at, out float level) && at.y < level - .04f || layout.PoolAt(at, out level), swims = wet && at.y < level - SwimDepth;
             var ground = Footing.Water; bool stands = wet || Under(at, layout, out ground);
             if (!stands) { airborne += Time.deltaTime; foot = Foot(); return; }
             if (airborne > .22f)
@@ -111,6 +111,13 @@ namespace DeliveryGame.Gameplay
             if (top is TerrainCollider) ground = layout.GroundAt != null ? layout.GroundAt(at) : Footing.Grass;
             else ground = top.name.Contains("Stone") || top.name.Contains("Rock") ? Footing.Stone : Footing.Wood;
             return true;
+        }
+
+        // For sounds that nobody made.
+        internal AudioClip Recording(Footing ground)
+        {
+            foreach (var s in surfaces) if (s.Ground == ground && s.Clips.Length > 0) return s.Clips[UnityEngine.Random.Range(0, s.Clips.Length)];
+            return null;
         }
 
         private void Play(Footing ground, float loud, float pitch, bool landed)

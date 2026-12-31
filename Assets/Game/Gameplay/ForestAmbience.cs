@@ -4,7 +4,8 @@ using UnityEngine;
 namespace DeliveryGame.Gameplay
 {
     // The sound of the forest: birds by day, crickets at night and a calm wind all the time. Every machine plays its own.
-    // Close to a monster everything goes quiet, even while it still hides.
+    // Close to a monster everything goes quiet, even while it still hides. No bird sings in
+    // the dark forest, the swamp and the mist. ZoneSounds.cs adds the rain.
     [RequireComponent(typeof(DayNightClock), typeof(RunSession))]
     public sealed class ForestAmbience : MonoBehaviour
     {
@@ -64,7 +65,9 @@ namespace DeliveryGame.Gameplay
             float night = NightShare(clock.Phase, clock.Progress), t = Time.unscaledTime;
             // The wind comes and goes slowly, and nothing is ever quite steady.
             float gust = Mathf.Lerp(.55f, 1, Mathf.PerlinNoise(t * .06f, 3)), drift = Mathf.Lerp(.75f, 1, Mathf.PerlinNoise(t * .045f, 11));
-            Set(birdsSource, birdsVolume * drift * Mathf.Clamp01(1 - night * 1.5f));
+            var climate = here && ears != null && runs.CurrentLayout.Climate != null ? runs.CurrentLayout.Climate(ears.transform.position) : Vector3.zero;
+            float gloom = 1 - .92f * Mathf.Max(climate.x, Mathf.Max(climate.y * .9f, climate.z * .85f));
+            Set(birdsSource, birdsVolume * drift * gloom * Mathf.Clamp01(1 - night * 1.5f));
             Set(cricketsSource, cricketsVolume * drift * Mathf.Clamp01(night * 1.5f - .5f));
             Set(windSource, windVolume * gust * Mathf.Lerp(1, .8f, night));
         }

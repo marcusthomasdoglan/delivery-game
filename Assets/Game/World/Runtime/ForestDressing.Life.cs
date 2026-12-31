@@ -36,7 +36,7 @@ namespace DeliveryGame.World
 
         private bool OpenFloor(Vector3 p, float slope)
         {
-            if (p.x < 2 || p.z < 2 || p.x > data.MapSize.x-2 || p.z > data.MapSize.y-2 || Buried(p) || OnDeck(p,1) || HouseGap(p,out bool door) < 1 || door) return false;
+            if (p.x < 2 || p.z < 2 || p.x > data.MapSize.x-2 || p.z > data.MapSize.y-2 || Buried(p) || OnDeck(p,1) || owner.Plan.InPool(p,.5f) || owner.Plan.InHole(p,.5f) || HouseGap(p,out bool door) < 1 || door) return false;
             Floor(p.x,p.z,out float slopeX,out float slopeZ); return slopeX*slopeX+slopeZ*slopeZ < slope;
         }
 
@@ -59,8 +59,8 @@ namespace DeliveryGame.World
             var parts = new ForestRenderer.Part[LifeKit.FlowerKinds,2];
             for (int k = 0; k < LifeKit.FlowerKinds; k++) for (int v = 0; v < 2; v++)
                 parts[k,v] = new ForestRenderer.Part { Local = Matrix4x4.identity, Mesh = owner.Own(LifeKit.Flowers(k,v)), Material = material, Far = s.CoverDistance, Shadow = 16 };
-            int wanted = Mathf.RoundToInt(160*s.Flowers);
-            for (int i = 0; i < 4200 && patches.Count < wanted; i++)
+            int wanted = Mathf.RoundToInt(420*s.Flowers);
+            for (int i = 0; i < 17000 && patches.Count < wanted; i++)
             {
                 // Draw everything first, so that one rejected patch never shifts the rest.
                 var center = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y);

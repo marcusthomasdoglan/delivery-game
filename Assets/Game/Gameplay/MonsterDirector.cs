@@ -10,9 +10,9 @@ namespace DeliveryGame.Gameplay
     public sealed class MonsterDirector : MonoBehaviour
     {
         [SerializeField] private BambooStalker stalkerPrefab = null;
-        [SerializeField, Min(0)] private int byDay = 1;
+        [SerializeField, Min(0)] private int byDay = 3;
         [Tooltip("From nightfall on.")]
-        [SerializeField, Min(0)] private int atNight = 2;
+        [SerializeField, Min(0)] private int atNight = 5;
         [Tooltip("They start at least this far from every player and from where the run begins.")]
         [SerializeField, Min(0)] private float startDistance = 60;
         [SerializeField, Min(0)] private float restartSeconds = 10;
@@ -23,6 +23,9 @@ namespace DeliveryGame.Gameplay
         private float everyoneGoneAt = -1;
         private GUIStyle style;
         internal IReadOnlyList<BambooStalker> Spawned => spawned;
+
+        // For the test robots.
+        internal void Limit(int day, int night) { byDay = day; atNight = night; }
 
         private void Awake()
         {
@@ -68,7 +71,7 @@ namespace DeliveryGame.Gameplay
                 bool free = Vector3.Distance(runs.CurrentLayout.ArrivesByRiver ? runs.CurrentLayout.BoatSpawn.position : runs.CurrentLayout.PlayerSpawn.position, spot.position) > startDistance;
                 foreach (var player in FirstPersonPlayer.Active)
                     if (player != null && player.NetworkManager == runs.NetworkManager) free &= Vector3.Distance(player.transform.position, spot.position) > startDistance;
-                foreach (var other in spawned) free &= other == null || Vector3.Distance(other.transform.position, spot.position) > 40;
+                foreach (var other in spawned) free &= other == null || Vector3.Distance(other.transform.position, spot.position) > 90;
                 if (free) options.Add(spot);
             }
             if (options.Count == 0) return; // Tries again while the players move about.

@@ -537,6 +537,7 @@ GameObject:
   - component: {fileID: 1842200007}
   - component: {fileID: 1842200008}
   - component: {fileID: 1842200009}
+  - component: {fileID: 1842200077}
   m_Layer: 0
   m_Name: RunSession
   m_TagString: Untagged
@@ -608,7 +609,7 @@ MonoBehaviour:
   fixedSeed: 1
   seedPool: c83bb485de0d2989c712dd8b72a3c18d9b6d6f8ffb28f49131c1f2955b3b329a59e2a6a218afcea56e984ca7e9efc3ae0cb083b0974944b1f5c78cb2f54dd3b4cf1d75bd9c07acc354a1cfc6aab7fec635d9bccdb450c1d0ede956d21a59ebd3c8ee2bd978c262e0d366c2ea559f38f1dc1f6ff535899cf9fb1023fcf9ffffff010000000400000077defb041632100d9f9d5a13edeafd134a4bc31416976a15f902ba17d316161c80f71626fda26f29f861d12aa4cda32c65496c33774cd63376669e34637aa83586af1337bddeac3c1435e63c90b45e3f8e57114275d9f942b3b5504b73f3a34b6fa9bf4dbb14fb4f297b5351ed854f578750fc62c3487363b3bfed643f082f68229b8f6802076469e77fab6b4ec0276dfacd0e70ae55a57768baf77740c5807b5040077e1fbb397ei
   logLayouts: 1
-  readyTimeout: 20
+  readyTimeout: 60
   spawnSpacing: 2
 --- !u!114 &1842200005
 MonoBehaviour:
@@ -654,8 +655,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.MonsterDirector
   stalkerPrefab: {fileID: 5365278798877502043, guid: f18986f64414ae14db73b1e777a334ec, type: 3}
-  byDay: 1
-  atNight: 2
+  byDay: 3
+  atNight: 5
   startDistance: 60
   restartSeconds: 10
 --- !u!114 &1842200008
@@ -665,7 +666,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1842200001}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 96f56232c9e845d1b41123b40f8e5ccd, type: 3}
   m_Name: 
@@ -677,6 +678,18 @@ MonoBehaviour:
   Stump: {fileID: 8744614407695642010, guid: 0facc9df4c8839a4a9a5bd85227ce433, type: 3}
   TriggerRadius: 4
   Speed: 5
+--- !u!114 &1842200077
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1842200001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93205ba246f04ae2b8d5949b4c425fe2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.ZoneSounds
 --- !u!114 &1842200009
 MonoBehaviour:
   m_ObjectHideFlags: 0

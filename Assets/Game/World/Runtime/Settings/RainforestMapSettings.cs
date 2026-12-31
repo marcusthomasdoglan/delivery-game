@@ -25,7 +25,7 @@ namespace DeliveryGame.World
     [CreateAssetMenu(menuName = "Delivery Game/World/Rainforest settings")]
     public sealed class RainforestMapSettings : ScriptableObject
     {
-        public Vector2 MapSize = new Vector2(400, 400);
+        public Vector2 MapSize = new Vector2(800, 800);
         public float TerrainHeight = 60;
         public int HeightmapResolution = 513;
         public float LowlandHeight = 12, HillAmplitude = 7, HillWavelength = 110;
@@ -60,7 +60,7 @@ namespace DeliveryGame.World
         public float OverheadClearance = 3.5f, SurfaceStepLimit = .15f;
         public float BridgeModuleLength = 4, BridgeWidth = 6, BridgeRampDrop = .8f;
         public float FordLength = 8, FordOverallWidth = 10, FordDepth = .25f, MaxFordDepth = .3f;
-        public float CameraHeight = 1.02f, GridCellSize = 4, SampleSpacing = 2;
+        public float CameraHeight = 1.45f, GridCellSize = 4, SampleSpacing = 2;
         public int AttemptLimit = 50;
         public string[] HouseLabels = { "Red House", "Green House", "Blue House", "Yellow House", "White House", "Black House", "Orange House", "Purple House" };
         public GameObject[] HobbitHousePrefabs = new GameObject[0];
@@ -135,6 +135,26 @@ namespace DeliveryGame.World
         [Range(0, 2)] public float Flowers = 1;
         [Tooltip("Butterflies, fish and macaws.")]
         public bool Wildlife = true;
+        [Header("Winding ways")]
+        [Tooltip("About the distance between the places where ways meet, and half the width of a way, in metres.")]
+        [Range(24, 60)] public float MazeStep = 33;
+        public Vector2 WayHalfWidth = new Vector2(2.7f, 5.2f);
+        [Tooltip("The ground between the ways. Higher than the eyes of a player, so one never sees far.")]
+        [Range(0, 8)] public float HummockHeight = 4;
+        [Tooltip("Share of the dead ends that get a second way out, of the other gaps between two ways that are open, and of the places by the river with a way down to it.")]
+        [Range(0, 1)] public float OpenedDeadEnds = .75f, ExtraWays = .3f, WaysToWater = .45f;
+        [Tooltip("Cracks and pits in the ground beside the ways. Each has a slope that leads out.")]
+        [Range(0, 60)] public int Cracks = 20, Pits = 26;
+        [Header("Biomes")]
+        [Range(0, 3)] public int ZonesPerBiome = 2;
+        public Vector2 ZoneRadius = new Vector2(78, 108);
+        [Tooltip("What the sky and the air turn into in the middle of each biome, by day. At night they are darker still.")]
+        public SkyLook Dark = new SkyLook { Top = new Color32(36,48,48,255), Horizon = new Color32(33,45,42,255), Ambient = new Color32(62,76,69,255), Sun = new Color32(120,140,120,255),
+            SunIntensity = .09f, SunPitch = 57, FogDensity = .034f, Glow = .2f, Reflections = .1f, Mist = .5f, Fireflies = .7f, Shine = 1, Exposure = .1f, Contrast = 8, Bloom = .5f };
+        public SkyLook Rain = new SkyLook { Top = new Color32(84,96,98,255), Horizon = new Color32(94,106,102,255), Ambient = new Color32(88,99,96,255), Sun = new Color32(170,184,182,255),
+            SunIntensity = .32f, SunPitch = 57, FogDensity = .027f, Glow = .6f, Reflections = .7f, Mist = 1.1f, Shine = .4f, Contrast = 5, Saturation = -14, Bloom = .4f };
+        public SkyLook Mist = new SkyLook { Top = new Color32(150,158,156,255), Horizon = new Color32(146,156,152,255), Ambient = new Color32(104,112,110,255), Sun = new Color32(214,214,200,255),
+            SunIntensity = .4f, SunPitch = 57, FogDensity = .088f, Glow = .7f, Reflections = .6f, Mist = 1.3f, Shine = .3f, Saturation = -22, Bloom = .5f };
         [Header("Time of day")]
         public SkyLook Day = new SkyLook { Top = new Color32(106,160,195,255), Horizon = new Color32(158,184,172,255),
             Ambient = new Color32(118,134,125,255), Sun = new Color32(255,226,172,255), SunIntensity = 2.9f, SunPitch = 57,

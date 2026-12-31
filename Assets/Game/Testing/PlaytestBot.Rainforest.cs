@@ -62,7 +62,7 @@ namespace DeliveryGame.Testing
             int Count(string name) => FindObjectsByType<Transform>().Count(t => t.name == name && t.parent != null && t.parent.name == "Rainforest_Generated");
             var squad = GameObject.Find("Gnome Squad");
             int gnomes = squad != null ? squad.transform.childCount - 1 : 0; // One child is the light.
-            Check(who + " has the gnomes, the Bellringer and the Hedgegrin", gnomes == GnomeSquad.Names.Length && Count("Bellringer") == 1 && Count("Hedgegrin") == 1,
+            Check(who + " has the gnomes and the Bellringer, and the Hedgegrin only when it is switched on", gnomes == GnomeSquad.Names.Length && Count("Bellringer") == 1 && Count("Hedgegrin") == (FindAnyObjectByType<HedgegrinAmbush>().enabled ? 1 : 0),
                 $"{gnomes} gnomes, {Count("Bellringer")} Bellringer, {Count("Hedgegrin")} Hedgegrin");
         }
 

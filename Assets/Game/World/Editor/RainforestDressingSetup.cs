@@ -95,13 +95,10 @@ namespace DeliveryGame.World.EditorTools
             serialized.ApplyModifiedPropertiesWithoutUndo();
             settings.HouseCount = 6;
             settings.HobbitHousePrefabs = new[] {
-                HousePrefab(settings, "Hobbit_A", "hobbit_a", 11.34f, .39f * 1.35f, 2.34f * 1.35f, false),
-                HousePrefab(settings, "Hobbit_B", "hobbit_b", 11.34f, .36f * 1.35f, 2.01f * 1.35f, false)
+                HousePrefab(settings, "Hobbit_A", "hobbit_a", LayoutPlan.HobbitSpan, .39f * LayoutPlan.HobbitScale, 2.34f * LayoutPlan.HobbitScale, false),
+                HousePrefab(settings, "Hobbit_B", "hobbit_b", LayoutPlan.HobbitSpan, .36f * LayoutPlan.HobbitScale, 2.01f * LayoutPlan.HobbitScale, false)
             };
-            settings.TreehousePrefabs = new[] {
-                HousePrefab(settings, "Treehouse_A", "treehouse_elaborate_a", 8.6f, .22f, 3.32f, true),
-                HousePrefab(settings, "Treehouse_B", "treehouse_b", 8.9f, .58f, 4.45f, true)
-            };
+            settings.TreehousePrefabs = new GameObject[0]; // Taken out of the forest. The art stays in the project.
             SaveGroundCover(settings);
             if (!settings.Water) settings.Water = Material("M_Env_RiverWaterPlaceholder",settings.WaterColor);
             EditorUtility.SetDirty(settings);
@@ -242,7 +239,7 @@ namespace DeliveryGame.World.EditorTools
                     box.center = new Vector3(0, height/2, (front+rear)/2);
                     box.size = new Vector3(width, height, front-rear);
                 }
-                float scale = elevated ? 1f : 1.35f;
+                float scale = elevated ? 1f : LayoutPlan.HobbitScale;
                 if (elevated)
                 {
                     Solid(4.6f, -3.3f, 1.2f, 5.8f);
@@ -356,7 +353,7 @@ namespace DeliveryGame.World.EditorTools
                     $"{(prefab ? prefab.name : "missing")} base gap {baseGap:F2} m" +
                     (tree ? $", stair gap {stairGap:F2} m" : ""));
             }
-            result.Check("six houses / balanced mix", data.HousePads.Count == 6 && hobbits == 3 && trees == 3,
+            result.Check("six burrows", data.HousePads.Count == 6 && hobbits == 6 && trees == 0,
                 $"hobbit={hobbits}, treehouse={trees}");
         }
 
@@ -380,7 +377,7 @@ namespace DeliveryGame.World.EditorTools
             {
                 RenderSettings.fog = !aerial;
                 if (aerial) camera.clearFlags = CameraClearFlags.SolidColor; else forest.Renderer.ShowSky(camera);
-                if (!aerial) point.y = forest.Ground(point)+1.02f;
+                if (!aerial) point.y = forest.Ground(point)+generator.Settings.CameraHeight;
                 camera.transform.SetPositionAndRotation(point,Quaternion.LookRotation(direction,
                     name == "topdown" ? Vector3.forward : Vector3.up));
                 forest.Renderer.Draw(camera,aerial);
@@ -409,10 +406,10 @@ namespace DeliveryGame.World.EditorTools
                 target.Create();
                 camera.targetTexture = target;
                 camera.orthographic = true;
-                camera.orthographicSize = 212;
-                View("topdown",new Vector3(200,500,200),Vector3.down,true);
-                camera.orthographicSize = 224;
-                View("aerial",new Vector3(200,430,-150),new Vector3(0,-415,350),true);
+                camera.orthographicSize = 412;
+                View("topdown",new Vector3(400,500,400),Vector3.down,true);
+                camera.orthographicSize = 440;
+                View("aerial",new Vector3(400,830,-300),new Vector3(0,-800,700),true);
                 camera.orthographic = false;
                 var path = d.Tracks[0].Points;
                 View("eye-clearing",d.PlayerSpawn.position,path[10]-d.PlayerSpawn.position);

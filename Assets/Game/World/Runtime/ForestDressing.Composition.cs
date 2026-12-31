@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DeliveryGame.World
@@ -8,37 +9,28 @@ namespace DeliveryGame.World
     public sealed partial class ForestDressing
     {
         private static readonly int[] Bushes = { Env.BushA, Env.BushB, Env.BushC, Env.BushD };
-        private const float OpenSpacing = 8f, DarkSpacing = 6.3f, EdgeSpacing = 6.5f;
-        private const float TargetTrunkGap = 8.28f;
+        private const float OpenSpacing = 9f, DarkSpacing = 6.3f, EdgeSpacing = 9f;
+        // On the ways there is room to walk and to run.
+        private const float WaySpacing = 15f, DarkWaySpacing = 8.5f;
 
+        // How long each part took, for tuning. Never read by the map itself.
+        internal readonly List<(string Name, double Milliseconds)> Timings = new List<(string, double)>();
+        private void Stage(Action part)
+        {
+            var timer = System.Diagnostics.Stopwatch.StartNew(); part(); Timings.Add((part.Method.Name,timer.Elapsed.TotalMilliseconds));
+        }
         private void Compose()
         {
-            Giants();
-            var treeRng = new LayoutRandom(data.Seed,102);
-            ScatterTrees(treeRng,4200);
+            foreach (var part in new Action[] { Giants,Trees,Deadwood,DressBanks,Outcrops,TreeBases,FrameHousesWithPlants,Pools,Curtains,Thickets,Darkness,
+                Undercover,FillOpenGround,SpreadLitter,Carpet,FloorDetails,Lianas,Bamboo,Life,Atmosphere,BuildRootBodies }) Stage(part);
+        }
+        private void Trees()
+        {
+            ScatterTrees(new LayoutRandom(data.Seed,102),24000);
             BankPalms();
             FrameHousesWithTrees();
             ScreenHouses(true);
-            // Top up open gaps until trunks reach the intended running distance.
-            for (int i = 0; i < 40 && MeanTrunkGap() > TargetTrunkGap; i++) ScatterTrees(treeRng,150);
             MoreTrees();
-
-            Deadwood();
-            DressBanks();
-            Outcrops();
-            TreeBases();
-            FrameHousesWithPlants();
-            Thickets();
-            Undercover();
-            FillOpenGround();
-            SpreadLitter();
-            Carpet();
-            FloorDetails();
-            Lianas();
-            Bamboo();
-            Life();
-            Atmosphere();
-            BuildRootBodies();
         }
 
         private static float Size(LayoutRandom rng, int id)
@@ -82,7 +74,7 @@ namespace DeliveryGame.World
             return pick < (wet ? .72f : .36f) ? Env.Palm : Env.Understory;
         }
 
-        private const float WalkUnder = 1.2f;
+        private const float WalkUnder = 1.45f;
         private static float TreeSize(LayoutRandom rng, int id, float shade)
         {
             float size = rng.Range(.8f,1.25f);
@@ -134,10 +126,11 @@ namespace DeliveryGame.World
                 bool edge = (data.MaskAt(p)&LayoutMask.Boundary) != 0;
                 bool wet = Sample(water,p) < 9;
                 if (rng.Unit() > .66f+.34f*shade && !edge && !wet) continue;
+                float open = OpenAt(p); bool way = open < 0;
                 int id = TreeSpecies(rng,shade,wet);
                 float scale = TreeSize(rng,id,shade);
                 TryPlace(new Placement { Id=id, Point=p, Scale=scale, Yaw=rng.Unit()*360 },
-                    closer*(edge ? EdgeSpacing : Mathf.Lerp(OpenSpacing,DarkSpacing,shade)));
+                    closer*(edge ? EdgeSpacing : way ? Mathf.Lerp(WaySpacing,DarkWaySpacing,shade) : Mathf.Lerp(OpenSpacing,DarkSpacing,shade)));
             }
         }
 
@@ -185,9 +178,9 @@ namespace DeliveryGame.World
                 int count = 0;
                 foreach (var tree in trees)
                     if (WallDistance(i,tree.Point,out _) <= 8) count++;
-                for (int k = 0; count < 2 && k < 260; k++)
+                for (int k = 0; count < 2 && k < 500; k++)
                 {
-                    var p = data.HousePads[i].Center+new Vector3(rng.Range(-14f,14f),0,rng.Range(-14f,14f));
+                    var p = data.HousePads[i].Center+new Vector3(rng.Range(-17f,17f),0,rng.Range(-17f,17f));
                     float shade = Zone(p);
                     int id = TreeSpecies(rng,shade,false);
                     float scale = TreeSize(rng,id,shade), yaw = rng.Unit()*360;
@@ -280,7 +273,7 @@ namespace DeliveryGame.World
         private void Outcrops()
         {
             var rng = new LayoutRandom(data.Seed,105);
-            for (int i = 0; i < 190; i++)
+            for (int i = 0; i < 480; i++)
             {
                 var p = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y);
                 float pick = rng.Unit();
@@ -294,7 +287,7 @@ namespace DeliveryGame.World
                 for (int j = rng.Range(2,5); j > 0; j--) Put(rng,Low(rng),Beside(0,1f));
                 if (id != Env.RockM && rng.Unit() < .4f) DrapeRock(rng,rock);
             }
-            for (int i = 0; i < 420; i++)
+            for (int i = 0; i < 1100; i++)
                 Put(rng,Env.RockS,new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y));
         }
 
@@ -354,7 +347,7 @@ namespace DeliveryGame.World
                 int count = 0;
                 for (int k = 0; k < 900*s.Vegetation && count < 64*s.Vegetation; k++)
                 {
-                    var p = data.HousePads[i].Center+new Vector3(rng.Range(-14f,14f),0,rng.Range(-14f,14f));
+                    var p = data.HousePads[i].Center+new Vector3(rng.Range(-17f,17f),0,rng.Range(-17f,17f));
                     float gap = WallDistance(i,p,out _);
                     if (gap < WallMargin || gap > 8) continue;
                     float pick = rng.Unit();
@@ -452,12 +445,12 @@ namespace DeliveryGame.World
         private bool Overlaps(Vector3 p, float foot, float radius, bool solid)
         {
             float trunkReach = solid ? foot : .25f*radius;
-            foreach (var trunk in axes)
+            foreach (var trunk in axes.Near(p,trunkReach))
             {
                 float x = trunk.Center.x-p.x, z = trunk.Center.z-p.z, limit = (solid ? Mathf.Max(trunk.Radius,trunk.Clear) : trunk.Radius)+trunkReach;
                 if (x*x+z*z < limit*limit) return true;
             }
-            foreach (var other in solids)
+            foreach (var other in solids.Near(p,solid ? foot : 0))
             {
                 float x = other.Center.x-p.x, z = other.Center.z-p.z;
                 float limit = solid ? .62f*(foot+other.Radius) : .55f*other.Radius;
@@ -480,7 +473,7 @@ namespace DeliveryGame.World
         private bool Open(int id) => roots.TryGetValue(id,out var shape) && shape.Open;
 
         // Trees to walk under stand alone: other trees and their roots leave the ways in free.
-        private const float OpenRoom = 9, OpenApart = 30;
+        private const float OpenRoom = 11, OpenApart = 34;
         private bool Alone(Vector3 p)
         {
             foreach (var other in axes) if (LayoutGeometry.Distance(p,other.Root) < (other.Clear > 0 ? OpenApart : OpenRoom)) return false;
@@ -496,6 +489,13 @@ namespace DeliveryGame.World
             bool tree = kind == ForestKind.Tree, solid = ForestKit.Solid(id);
             Vector3 p = item.Point;
             if (p.x<0 || p.z<0 || p.x>data.MapSize.x || p.z>data.MapSize.y) return false;
+            if (!item.Hang && (tree || solid || kind == ForestKind.Root) && (owner.Plan.InHole(p,1.2f) || owner.Plan.InPool(p,tree ? 1.6f : .4f))) return false;
+            if (!item.Hang && id != Env.WaterPlant && owner.Plan.InPool(p,-.3f)) return false;
+            if (!item.Hang && owner.Plan.InHole(p,-.6f)) return false;
+            // Nothing tall in the middle of a way, so that it reads as a path between the brush. Wide places keep their islands.
+            if (kind == ForestKind.Plant && !item.Hang && !item.Shore && id != Env.WaterPlant && model.Height*item.Scale > .8f)
+            { float open = OpenAt(p); if (open < -.7f && open > -4.6f) return false; }
+            if (tree && (data.MaskAt(p)&LayoutMask.Boundary) == 0 && !item.Shore && !Level(p,2.2f,2.6f)) return false;
             if (kind == ForestKind.Deadwood && id != Env.Stump && !item.Shore)
             {
                 float half = 1.6f*item.Scale;
@@ -553,6 +553,7 @@ namespace DeliveryGame.World
                 int turn = 0; while (turn < 8 && !RootsFit(id,p,rotation,item.Scale)) { turn++; item.Yaw += 45; rotation = Quaternion.Euler(item.Pitch,item.Yaw,item.Roll); }
                 if (turn == 8) return false;
                 p = SeatRoots(id,p,rotation,item.Scale,out slant);
+                if (tree && (data.MaskAt(p)&LayoutMask.Boundary) == 0 && Uneven(id,p,item.Scale,slant)) return false;
             }
             item.Point = p;
             var origin = item.Hang ? p-rotation*Vector3.up*(model.Height*item.Scale) : p;

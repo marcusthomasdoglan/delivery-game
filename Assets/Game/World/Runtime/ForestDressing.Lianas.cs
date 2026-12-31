@@ -81,9 +81,10 @@ namespace DeliveryGame.World
             var near = new List<int>();
             void Around(int i, float from, float to)
             {
-                near.Clear();
+                near.Clear(); var at = trees[i].Axis;
                 for (int j = 0; j < trees.Count; j++)
                 {
+                    float dx = trees[j].Axis.x-at.x; if (dx > to || dx < -to) continue;
                     float d = LayoutGeometry.Distance(trees[i].Axis,trees[j].Axis);
                     if (j != i && d >= from && d <= to) near.Add(j);
                 }
@@ -229,17 +230,19 @@ namespace DeliveryGame.World
 
         private bool LianaClear(int i, int j, Vector3 a, Vector3 b, float sag)
         {
+            // The trunks first: that is quicker.
+            float left = Mathf.Min(a.x,b.x)-6, right = Mathf.Max(a.x,b.x)+6, front = Mathf.Min(a.z,b.z)-6, back = Mathf.Max(a.z,b.z)+6;
+            for (int k = 0; k < trees.Count; k++)
+            {
+                var at = axes[k].Center; if (at.x < left || at.x > right || at.z < front || at.z > back || k == i || k == j) continue;
+                float gap = LayoutGeometry.SegmentDistance(trees[k].Axis,a,b,out _);
+                if (gap < trees[k].Girth+.35f) return false;
+            }
             const int steps = 24;
             for (int k = 0; k <= steps; k++)
             {
                 var p = LianaPoint(a,b,sag,(float)k/steps);
                 if (p.y-Hanging < LianaFloor(p,Aside)) return false;
-            }
-            for (int k = 0; k < trees.Count; k++)
-            {
-                if (k == i || k == j) continue;
-                float gap = LayoutGeometry.SegmentDistance(trees[k].Axis,a,b,out _);
-                if (gap < trees[k].Girth+.35f) return false;
             }
             return true;
         }

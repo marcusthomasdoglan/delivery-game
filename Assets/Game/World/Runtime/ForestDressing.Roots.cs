@@ -30,6 +30,8 @@ namespace DeliveryGame.World
             for (int z = 0; z < size; z++) for (int x = 0; x < size; x++) pixels[z*size+x] = groundHeights[z,x] *= terrain.size.y;
             groundMap = owner.Own(new Texture2D(size,size,TextureFormat.RFloat,false,true) { name = "Ground heights", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear });
             groundMap.SetPixelData(pixels,0); groundMap.Apply(false,true);
+            Renderer.Climate = p => new Vector3(owner.Plan.Weight(DeliveryGame.Shared.Biome.Dark,p),owner.Plan.Weight(DeliveryGame.Shared.Biome.Swamp,p),owner.Plan.Weight(DeliveryGame.Shared.Biome.Mist,p));
+            Renderer.SetUpRain(groundMap,data.MapSize.x);
         }
         // Safe on any thread, unlike Ground.
         private float GroundAt(float x, float z)
@@ -101,7 +103,7 @@ namespace DeliveryGame.World
                 if (Sample(trail,q) < .8f || Sample(route,q) < .8f || Sample(water,q) < -.5f || LayoutGeometry.Distance(q,data.PlayerSpawn.position) < 1.6f) return false;
                 for (int i = 0; i < houses.Count; i++)
                 {
-                    var h = data.HousePads[i]; if (LayoutGeometry.Distance(q,h.Center) > 15) continue;
+                    var h = data.HousePads[i]; if (LayoutGeometry.Distance(q,h.Center) > 20) continue;
                     if (WallDistance(i,q,out var local) < .5f) return false;
                     if (Mathf.Abs(local.x) < 1.6f && Mathf.Abs(local.z-Vector3.Dot(h.DropOff.position-h.Center,h.Forward)) < 1.8f) return false;
                 }
@@ -125,6 +127,17 @@ namespace DeliveryGame.World
             slant = det > 1e-4f ? Vector2.ClampMagnitude(new Vector2((xh*zz-zh*xz)/det,(zh*xx-xh*xz)/det),MaxSlant) : Vector2.zero;
             p.y = mean-slant.x*mx-slant.y*mz+roots[id].Lift*scale;
             return p;
+        }
+        // Whether the ground under a foot bulges or drops more than its roots can follow.
+        private bool Uneven(int id, Vector3 p, float scale, Vector2 slant)
+        {
+            float reach = Reach(id,scale), foot = p.y-roots[id].Lift*scale;
+            for (int i = 0; i < 24; i++)
+            {
+                var q = Heading(i*45)*(reach*(1+i/8)/3);
+                if (Mathf.Abs(GroundAt(p.x+q.x,p.z+q.z)-foot-slant.x*q.x-slant.y*q.z) > .32f*scale+.45f) return true;
+            }
+            return false;
         }
         private static Matrix4x4 Slanted(Vector2 slant)
         {
@@ -196,7 +209,7 @@ namespace DeliveryGame.World
                     any = plain.Raycast(new Ray(local+new Vector3(k%3-1,0,k/3-1)*.12f+Vector3.up*.02f,Vector3.up),out var above,1.3f) && above.distance > .04f;
                 Physics.queriesHitBackfaces = true; return any;
             }
-            var probe = new GameObject("Player size").AddComponent<CapsuleCollider>(); probe.radius = .4f; probe.height = 1.1f;
+            var probe = new GameObject("Player size").AddComponent<CapsuleCollider>(); probe.radius = .42f; probe.height = 1.4f;
             for (int i = 0; i < rooted.Count; i++)
             {
                 var (id,matrix,scale) = rooted[i]; var shape = roots[id]; var body = rootBodies[i]; plain = level[id]; var middle = (Vector3)matrix.GetColumn(3);
@@ -212,7 +225,7 @@ namespace DeliveryGame.World
                     {
                         float px = middle.x+(x-half)*step, pz = middle.z+(z-half)*step;
                         // Feet step over what is lower than 30 cm.
-                        return !Physics.ComputePenetration(probe,new Vector3(px,GroundAt(px,pz)+.3f+.55f,pz),Quaternion.identity,body,body.transform.position,Quaternion.identity,out _,out _);
+                        return !Physics.ComputePenetration(probe,new Vector3(px,GroundAt(px,pz)+.3f+.7f,pz),Quaternion.identity,body,body.transform.position,Quaternion.identity,out _,out _);
                     }
                     var queue = new Queue<(int,int)>(); queue.Enqueue((0,0)); seen[0,0] = true; int core = 0, reached = 0;
                     while (queue.Count > 0)

@@ -80,7 +80,8 @@ namespace DeliveryGame.World
         public void ShowTime(DayPhase phase, float progress)
         {
             if (!settings) return;
-            look = Look(settings, phase, progress);
+            Feel();
+            look = Mood(Look(settings, phase, progress));
             // Up behind the arriving players, down ahead of them.
             float yaw = arrival + (phase == DayPhase.Day ? Mathf.Lerp(195, 15, progress) : phase == DayPhase.Dawn ? 195 : 15);
             var sunDirection = Quaternion.Euler(-look.SunPitch, yaw, 0) * Vector3.forward;
@@ -164,7 +165,7 @@ namespace DeliveryGame.World
                 sun.shadows = oldShadows;
                 sun.transform.rotation = oldRotation;
             }
-            ClosePicture();
+            ClosePicture(); StopRain();
             if (sky) { if (Application.isPlaying) Destroy(sky); else DestroyImmediate(sky); }
             settings = null; look = null;
         }

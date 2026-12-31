@@ -18,7 +18,7 @@ namespace DeliveryGame.Testing
         private static string FeetText(BambooStalker s) => string.Join(";", s.Feet.Select(V));
         private static float FeetApart(string a, string b) => a.Split(';').Zip(b.Split(';'), (x, y) => Vector3.Distance(V(x), V(y))).Max();
         private static Vector3 OnLand(Vector3 p) { p.y = BambooStalker.Ground(p); return p; }
-        private bool Standable(Vector3 p) => !runs.CurrentLayout.WaterAt(p, out _) && p.x > 30 && p.z > 30 && p.x < 370 && p.z < 370 &&
+        private bool Standable(Vector3 p) => !runs.CurrentLayout.WaterAt(p, out _) && p.x > 30 && p.z > 30 && p.x < Terrain.activeTerrain.terrainData.size.x - 30 && p.z < Terrain.activeTerrain.terrainData.size.z - 30 &&
             !Physics.OverlapCapsule(p + Vector3.up * 1.1f, p + Vector3.up * 2.4f, .6f, ~0, QueryTriggerInteraction.Ignore).Any(c => !(c is TerrainCollider));
         // Somewhere at this distance from a point, seen by the stalker or hidden from it.
         private IEnumerator StandWhere(Vector3 from, float distance, bool seen, BambooStalker s)
@@ -61,7 +61,7 @@ namespace DeliveryGame.Testing
         private IEnumerator StalkerHost()
         {
             yield return OpenCoop();
-            var director = runs.GetComponent<MonsterDirector>();
+            var director = runs.GetComponent<MonsterDirector>(); director.Limit(1, 2);
             Begin(true); yield return Until(() => Playing, 40); Check("host starts", ok, Status); if (!ok) yield break;
             Signal("s_up"); yield return Await("s_joined", 60);
             var spots = runs.CurrentLayout.AmbushSpots;
@@ -203,7 +203,7 @@ namespace DeliveryGame.Testing
             yield return LookAt(() => Stalker.transform.position + Vector3.up * 7.5f); yield return PlayerShot("hunt-from-side");
             yield return Until(() => Mate.Life == FirstPersonPlayer.LifeStage.Grabbed, 12); Check("client sees the other player caught", ok, Mate.Life);
             yield return new WaitForSeconds(.9f); yield return LookAt(() => Stalker.transform.position + Vector3.up * 7.5f, .2f); yield return PlayerShot("lift-from-side");
-            Check("client sees them hang from the silk", Vector3.Distance(Mate.transform.position + Vector3.up * .75f, Stalker.Grip) < .3f, Vector3.Distance(Mate.transform.position + Vector3.up * .75f, Stalker.Grip));
+            Check("client sees them hang from the silk", Vector3.Distance(Mate.transform.position + Vector3.up * Mate.Chest, Stalker.Grip) < .3f, Vector3.Distance(Mate.transform.position + Vector3.up * Mate.Chest, Stalker.Grip));
             yield return Until(() => Mate.Life == FirstPersonPlayer.LifeStage.Dead, 6); Check("and die", ok, Mate.Life);
             yield return Await("s_yours", 40); string was = LayoutText();
             var spot = V(Received("s_yours")); for (int k = 0; k < 30 && Me.IsAlive; k++) { var p = OnLand(spot + Quaternion.Euler(0, k * 40, 0) * Vector3.forward * 4); if (Standable(p)) { yield return PutAt(p, .1f); yield return Until(() => !Me.IsAlive, 14); } }

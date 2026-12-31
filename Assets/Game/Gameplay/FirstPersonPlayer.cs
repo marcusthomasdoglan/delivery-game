@@ -17,10 +17,10 @@ namespace DeliveryGame.Gameplay
         [SerializeField] private float walkSpeed = 4;
         [SerializeField] private float sprintSpeed = 7;
         [SerializeField] private float crouchSpeed = 2;
-        [SerializeField] private float standingHeight = 1.35f;
-        [SerializeField] private float crouchingHeight = 1;
-        [SerializeField] private float standingEye = 1.02f;
-        [SerializeField] private float crouchingEye = 0.75f;
+        [SerializeField] private float standingHeight = 1.7f;
+        [SerializeField] private float crouchingHeight = 1.2f;
+        [SerializeField] private float standingEye = 1.45f;
+        [SerializeField] private float crouchingEye = 0.98f;
         [SerializeField] private float jumpHeight = 1.1f;
         [SerializeField] private float gravity = -22;
         [SerializeField] private float mouseSensitivity = 0.12f;
@@ -63,7 +63,7 @@ namespace DeliveryGame.Gameplay
         private readonly NetworkVariable<Vector2> steering = new NetworkVariable<Vector2>(default,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private static readonly HashSet<FirstPersonPlayer> active = new HashSet<FirstPersonPlayer>();
-        private const float SwimDepth = 0.5f, SwimSpeed = 2.4f;
+        private const float SwimDepth = 0.75f, SwimSpeed = 2.4f;
         private Vector3? exit;
         private float seatYaw, slopeLimit;
         private bool sitting;
@@ -97,8 +97,15 @@ namespace DeliveryGame.Gameplay
         public bool MenuOpen { get; private set; }
         public Camera PlayerCamera => playerCamera;
         public float StandingEye => standingEye;
+        public float Height => standingHeight;
+        // Where monsters aim and hold.
+        public float Chest => standingHeight * .555f;
+        // Up to the ankles in a puddle of the swamp. Known on every copy of the game.
+        public bool IsWading => runs != null && runs.CurrentLayout != null && !IsSeated && runs.CurrentLayout.PoolAt(transform.position, out _);
         public bool IsReadyForInteraction => IsSpawned && runs != null && runs.CurrentLayout != null && appliedRun == runs.RunNumber && IsAlive;
         [SerializeField, Min(0)] private float carriedWeightSlowdown = 0.08f;
+        [Tooltip("Share of the usual speed that is left in a puddle.")]
+        [SerializeField, Range(.1f, 1)] private float wadingSpeed = .5f;
 
         internal void Place(int number, Vector3 position, Quaternion rotation)
         {
@@ -288,6 +295,7 @@ namespace DeliveryGame.Gameplay
             IsSwimming = wet && transform.position.y < surface - SwimDepth + 0.06f;
             controller.slopeLimit = wet ? 70 : slopeLimit;
             float speed = IsSwimming ? SwimSpeed : crouched.Value ? crouchSpeed : running ? sprintSpeed : walkSpeed;
+            if (!IsSwimming && IsWading) speed *= wadingSpeed;
             var held = GetComponent<PlayerInteraction>()?.HeldPackage;
             if (held != null) speed /= 1 + held.Definition.Weight * carriedWeightSlowdown;
             if (controller.isGrounded && verticalSpeed < 0) verticalSpeed = -2;

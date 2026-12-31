@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
+using DeliveryGame.Shared;
 using UnityEngine;
 
 namespace DeliveryGame.World
 {
-    internal sealed class LayoutPlan
+    internal sealed partial class LayoutPlan
     {
         public readonly RainforestMapSettings Settings;
         public readonly int Seed;
@@ -22,7 +23,7 @@ namespace DeliveryGame.World
         private readonly float offsetX, offsetZ;
         private float riverX;
         private LayoutRandom houseStream;
-        private const float CrossingZ = 204;
+        private const float CrossingZ = 408, FordX = 588;
         public LayoutPlan(int seed, RainforestMapSettings settings)
         {
             Seed = seed; Settings = settings;
@@ -66,7 +67,9 @@ namespace DeliveryGame.World
                 sum += Noise((p.x + offsetX) * frequency, (p.z + offsetZ) * frequency, (uint)(Seed + o * 137)) * weight;
                 total += weight; frequency *= 2; weight *= .3f;
             }
-            return Settings.LowlandHeight + Settings.HillAmplitude * sum / total;
+            float land = Settings.LowlandHeight + Settings.HillAmplitude * sum / total;
+            // Swamps lie low and level.
+            return Mathf.Lerp(land, Settings.LowlandHeight - 1.2f + .12f * (land - Settings.LowlandHeight), Weight(Biome.Swamp, p));
         }
         internal static float Noise(float x, float z, uint salt)
         {
@@ -78,7 +81,7 @@ namespace DeliveryGame.World
         public void Build()
         {
             CheckSettings();
-            PlanStart(); PlanRivers(); PlanTracks();
+            PlanStart(); PlanRivers(); PlanBiomes(); PlanMaze(); PlanTracks(); MeasureWays();
             houseStream = new LayoutRandom(Seed, 6);
             RouteGrid grid = null;
             bool connected = false;
@@ -92,11 +95,11 @@ namespace DeliveryGame.World
                 }
                 Houses.Clear(); Routes.Clear(); Approaches.Clear();
                 if (!PlanHouses()) continue;
-                ShapeTerrain(); TerrainShaper.AddRelief(this); grid = new RouteGrid(this); connected = true;
-                for (int i = 0; i < Houses.Count; i++)
+                OpenHouses(); ShapeTerrain(); TerrainShaper.AddRelief(this); DigPools(); grid = new RouteGrid(this); connected = true;
+                var found = new List<Vector3>[Houses.Count];
+                System.Threading.Tasks.Parallel.For(0, found.Length, i => found[i] = grid.Find(Start, Houses[i].Parking, i));
+                foreach (var route in found)
                 {
-                    Vector3 end = Houses[i].Parking;
-                    var route = grid.Find(Start, end, i);
                     if (route == null) { connected = false; break; }
                     Routes.Add(new LayoutPolyline(route, Settings.RouteWidth));
                 }
@@ -104,12 +107,12 @@ namespace DeliveryGame.World
                 Warnings.Add($"Seed {Seed}: route trial {attempt + 1} rejected; retrying house sites with the house stage stream.");
             }
             if (!connected) throw new InvalidOperationException($"Seed {Seed}: no valid connected layout for these settings, including simplified fallback.");
-            BuildMasks(); PlanMonsters(grid);
+            DigHoles(); BuildMasks(); PlanMonsters(grid);
         }
         private void CheckSettings()
         {
-            if (Settings.MapSize.x != Settings.MapSize.y || Settings.MapSize.x != 400)
-                throw new ArgumentException("World 01a supports a 400 x 400 m map; scale changes require layout guide retuning.");
+            if (Settings.MapSize.x != Settings.MapSize.y || Settings.MapSize.x != 800)
+                throw new ArgumentException("The rainforest is an 800 x 800 m map; scale changes require layout guide retuning.");
             if (Settings.HouseCount < 4 || Settings.HouseCount > 6 || Settings.HouseLabels == null || Settings.HouseLabels.Length < Settings.HouseCount)
                 throw new ArgumentException("Provide 4-6 houses and at least that many distinct, non-empty labels.");
             var labels = new HashSet<string>(StringComparer.Ordinal);
@@ -125,7 +128,7 @@ namespace DeliveryGame.World
         private void PlanStart()
         {
             var r = new LayoutRandom(Seed, 4);
-            float x = r.Range(86f, 98f), z = r.Range(80f, 100f);
+            float x = r.Range(172f, 196f), z = r.Range(160f, 200f);
             Start = Ground(Orient(x, z));
             Quaternion facing = Quaternion.Euler(0, -turn * 90, 0);
             // Orient's rotations are clockwise in XZ, i.e. negative Unity yaw.
@@ -135,12 +138,12 @@ namespace DeliveryGame.World
         }
         // The main river snakes across the map: a chain of round bends joined at the bridge, where one bend tops out.
         // Each bend is a sine-generated curve, the shape natural meanders settle into.
-        private const float BendSpan = 70, LeftBendLimit = 190;
+        private const float BendSpan = 105, LeftBendLimit = 370;
         private void PlanRivers()
         {
             var r = new LayoutRandom(Seed, 5);
             float cell = Settings.GridCellSize;
-            riverX = Mathf.Round(r.Range(292f, 304f) / cell) * cell;
+            riverX = Mathf.Round(r.Range(528f, 552f) / cell) * cell;
             var bends = new List<Vector2>();
             var up = Meander(r, 1, bends); var down = Meander(r, -1, bends);
             var main = new List<Vector3>();
@@ -160,14 +163,14 @@ namespace DeliveryGame.World
                 Vector2 mouth = bends[side];
                 float wave = 5 + ((LayoutRandom.Mix(unchecked((uint)Seed) + (uint)i) >> 16) % 4);
                 var points = new List<Vector3>();
-                for (float x = mouth.x; x < 404; x += 4)
+                for (float x = mouth.x; x < 804; x += 4)
                 {
-                    float at = Mathf.Min(x, 400);
-                    float envelope = LayoutGeometry.Smooth((Mathf.Abs(at - 316) - 16) / 40);
+                    float at = Mathf.Min(x, 800);
+                    float envelope = LayoutGeometry.Smooth((Mathf.Abs(at - FordX) - 16) / 40);
                     points.Add(River(new Vector2(at, mouth.y + Mathf.Sin((at - mouth.x) / 40f) * wave * envelope)));
                 }
                 Rivers.Add(new RiverLayout(new LayoutPolyline(points, r.Range(Settings.TributaryWidth.x, Settings.TributaryWidth.y)), false, Settings.WaterLevel, r.Range(Settings.TributaryDepth.x, Settings.TributaryDepth.y)));
-                var c = Orient(316, mouth.y); c.y = Settings.WaterLevel - Settings.FordDepth;
+                var c = Orient(FordX, mouth.y); c.y = Settings.WaterLevel - Settings.FordDepth;
                 Crossings.Add(new CrossingLayout(CrossingType.Ford, c, Quaternion.Euler(0, -turn * 90, 0), Settings.BridgeWidth, Settings.FordLength, Rivers.Count - 1));
             }
         }
@@ -179,7 +182,7 @@ namespace DeliveryGame.World
             const float step = .25f;
             var points = new List<Vector2> { new Vector2(riverX, CrossingZ) };
             float x = riverX, z = CrossingZ, sinceLast = 0;
-            for (int bend = 0; bend < 6; bend++)
+            for (int bend = 0; bend < 8; bend++)
             {
                 float swing = r.Range(1.36f, 1.52f), span = BendSpan + r.Range(-3f, 3f);
                 float forward = 0, sideways = 0;
@@ -196,7 +199,7 @@ namespace DeliveryGame.World
                 {
                     float angle = swing * Mathf.Sin(Mathf.PI * (i + .5f) / steps);
                     float nextX = x + side * Mathf.Sin(angle) * step, nextZ = z + direction * Mathf.Cos(angle) * step;
-                    float edge = direction > 0 ? 400 : 0;
+                    float edge = direction > 0 ? 800 : 0;
                     if (direction > 0 ? nextZ >= edge : nextZ <= edge)
                     { points.Add(new Vector2(Mathf.Lerp(x, nextX, (edge - z) / (nextZ - z)), edge)); return points; }
                     x = nextX; z = nextZ; sinceLast += step;
@@ -222,42 +225,8 @@ namespace DeliveryGame.World
             }
         }
         private const float ArrivalDistance = 14;
-        private void PlanTracks()
-        {
-            var r = new LayoutRandom(Seed, 7);
-            Vector3 canonical = Unorient(Start);
-            float drift = r.Range(-5f, 5f);
-            Vector3 Guide(float x, float z) => Orient(x + drift, z);
-            void Trail(params Vector3[] knots)
-            {
-                var points = new List<Vector3> { Ground(knots[0]) };
-                for (int i = 1; i < knots.Length; i++)
-                {
-                    var a = knots[Mathf.Max(0, i - 2)];
-                    var b = knots[i - 1];
-                    var c = knots[i];
-                    var d = knots[Mathf.Min(knots.Length - 1, i + 1)];
-                    int steps = Mathf.CeilToInt(LayoutGeometry.Distance(b, c) / 3);
-                    for (int j = 1; j <= steps; j++)
-                    {
-                        float t = j / (float)steps;
-                        var q = .5f * (2*b + t*((c-a) + t*((2*a-5*b+4*c-d) + t*(3*b-a-3*c+d))));
-                        points.Add(Ground(q));
-                    }
-                }
-                Tracks.Add(new LayoutPolyline(points, Settings.TrackWidth));
-            }
-            var fork = Guide(116, 146);
-            var upper = Guide(125, 241);
-            Trail(Orient(canonical.x, canonical.z), Guide(93,116), fork, Guide(92,184),
-                Guide(101,219), upper, Guide(91,277), Guide(118,316), Guide(157,346));
-            Trail(fork, Guide(153,132), Guide(164,96), Guide(144,63), Guide(185,48));
-            Trail(upper, Guide(165,224), Guide(181,190), Guide(155,169));
-        }
-        private Vector3 Unorient(Vector3 p)
-        {
-            switch (turn) { case 1: return new Vector3(p.z, 0, 400 - p.x); case 2: return new Vector3(400 - p.x, 0, 400 - p.z); case 3: return new Vector3(400 - p.z, 0, p.x); default: return p; }
-        }
+        // How much larger than drawn the burrows are built, and how wide that makes them.
+        internal const float HobbitScale = 1.95f, HobbitSpan = 8.4f * HobbitScale;
         private bool PlanHouses()
         {
             var r = houseStream; var labelRng = new LayoutRandom(Seed, 61); var yawRng = new LayoutRandom(Seed, 62);
@@ -280,14 +249,15 @@ namespace DeliveryGame.World
                 int slot = kinds[i] == HouseKind.Hobbit ? burrow++ % Settings.HobbitHousePrefabs.Length :
                     kinds[i] == HouseKind.Treehouse ? tree++ % Settings.TreehousePrefabs.Length :
                     Settings.Houses.Length == 0 ? -1 : mix.Range(0, Settings.Houses.Length);
-                // Rejection sample the entire interior. Reserve three distinct quadrants first.
-                for (int attempt = 0; attempt < Settings.AttemptLimit * 20; attempt++)
+                // Mostly at the end of a way that leads nowhere else. The first three go to different quarters of the map.
+                float size = kinds[i] == HouseKind.Hobbit ? HobbitSpan : kinds[i] == HouseKind.Treehouse ? (slot == 0 ? 8.6f : 8.9f) : Settings.HousePadSize;
+                for (int attempt = 0; attempt < Settings.AttemptLimit * 30; attempt++)
                 {
-                    var point = Orient(r.Range(55f, 345f), r.Range(55f, 345f));
-                    int quadrant = 1 << ((point.x >= 200 ? 1 : 0) + (point.z >= 200 ? 2 : 0));
+                    int node = r.Range(Crossings.Count * 2 + 1, Nodes.Count), ends = links[node].Count;
+                    if (ends == 0 || ends > 1 && attempt < Settings.AttemptLimit * 15) continue;
+                    var point = Nodes[node]; float half = Settings.MapSize.x / 2;
+                    int quadrant = 1 << ((point.x >= half ? 1 : 0) + (point.z >= half ? 2 : 0));
                     if (i < 3 && (quadrants & quadrant) != 0) continue;
-                    float size = kinds[i] == HouseKind.Hobbit ? 11.34f :
-                        kinds[i] == HouseKind.Treehouse ? (slot == 0 ? 8.6f : 8.9f) : Settings.HousePadSize;
                     var h = new HousePad(Ground(point), yaw, size, slot, labels[i]) { Kind = kinds[i] };
                     if (!ValidHouse(h)) continue;
                     Houses.Add(h);
@@ -327,7 +297,7 @@ namespace DeliveryGame.World
         {
             foreach (var c in Crossings)
             {
-                if (c.Type != CrossingType.Bridge) continue;
+                if (c.Type != CrossingType.Bridge || (p.x - c.Center.x) * (p.x - c.Center.x) + (p.z - c.Center.z) * (p.z - c.Center.z) > c.Length * c.Length) continue;
                 var q = Quaternion.Inverse(c.Rotation) * (p - c.Center);
                 if (Mathf.Abs(q.x) <= c.Width / 2 + .01f && Mathf.Abs(q.z) <= c.Length / 2 + .01f)
                     return c.Center.y - Mathf.Clamp01((Mathf.Abs(q.z) - (c.Length / 2 - 4)) / 4) * Settings.BridgeRampDrop;

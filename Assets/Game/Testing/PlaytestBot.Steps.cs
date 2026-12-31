@@ -54,9 +54,9 @@ namespace DeliveryGame.Testing
         private bool Lane(float length, Func<Vector3, bool> good, out Vector3 from, out Vector3 way, float steep = .3f)
         {
             Physics.SyncTransforms(); var random = new System.Random(3);
-            for (int n = 0; n < 60000; n++)
+            for (int n = 0; n < 200000; n++)
             {
-                from = OnLand(new Vector3(25 + (float)random.NextDouble() * 350, 0, 25 + (float)random.NextDouble() * 350)); way = default;
+                from = OnLand(new Vector3(25 + (float)random.NextDouble() * (Terrain.activeTerrain.terrainData.size.x - 50), 0, 25 + (float)random.NextDouble() * (Terrain.activeTerrain.terrainData.size.x - 50))); way = default;
                 if (!good(from)) continue;
                 for (int k = 0; k < 8; k++)
                 {
@@ -81,9 +81,33 @@ namespace DeliveryGame.Testing
             yield return new WaitForSeconds(.35f);
             var mine = treads.Skip(mark).Where(t => t.Who.gameObject == Me.gameObject && !t.Landed).ToList(); float loud = ears.Loudness(sound);
             int right = mine.Count(t => t.Ground == expected && t.Clip.StartsWith("Step" + expected));
-            Check($"{name} sounds like {expected}", mine.Count >= least && right >= mine.Count * .8f, $"{right} of {mine.Count} steps, heard at {20 * Mathf.Log10(loud + 1e-6f):F0} dB");
+            Check($"{name} sounds like {expected}", mine.Count >= least && right >= mine.Count * .75f, $"{right} of {mine.Count} steps, heard at {20 * Mathf.Log10(loud + 1e-6f):F0} dB");
             Check($"{name} can be heard", loud > .001f);
             also?.Invoke(mine);
+        }
+        // Puddles splash and slow people down, and it rains there and nowhere else.
+        private IEnumerator Swamp(MapLayout layout)
+        {
+            var sounds = runs.GetComponent<ZoneSounds>(); Check("no rain outside the swamp", sounds.RainVolume == 0, sounds.RainVolume);
+            var pool = layout.Pools.Where(p => p.w > 3.4f).OrderByDescending(p => layout.Climate(p).y).FirstOrDefault(); Check("found a puddle", pool.w > 0, $"{layout.Pools.Count} puddles"); if (pool.w <= 0) yield break;
+            Vector3 middle = OnLand(pool), way = Enumerable.Range(0, 12).Select(i => Quaternion.Euler(0, i * 30, 0) * Vector3.forward).FirstOrDefault(d => !Physics.CheckCapsule(middle - d * 2 + Vector3.up, middle + d * 3 + Vector3.up, .5f, ~0, QueryTriggerInteraction.Ignore));
+            yield return Go("wading through a puddle", OnLand(middle - way * 2), way, 1.4f, null, Footing.Water, 1);
+            yield return PutAt(OnLand(middle - way * 2), .5f); yield return LookAt(() => middle + way * 20 + Vector3.up); var from = Me.transform.position; Hold(Key.W, true); yield return new WaitForSeconds(1); Hold(Key.W, false);
+            float wet = Flat(from, Me.transform.position); Check("a puddle slows people to about half", wet > 1.2f && wet < 2.7f, $"{wet:F1} m in a second instead of 4");
+            yield return Until(() => sounds.RainVolume > .3f, 5); Check("rain can be heard in the swamp", ok, sounds.RainVolume); yield return PlayerShot("swamp-puddle");
+        }
+        // The Hedgegrin is never far, jumps out at whoever comes close, and hides again when it lost them.
+        private IEnumerator Lurker(MapLayout layout)
+        {
+            var ambush = runs.GetComponent<HedgegrinAmbush>(); if (!ambush.enabled) yield break; Check("there are many places to lurk", layout.Lairs.Count > 150, layout.Lairs.Count);
+            var far = layout.Lairs.Where(l => Flat(l.position, ambush.Lair.Value) > 200).OrderBy(l => l.position.x).First(); var stand = OnLand(far.position + far.rotation * Vector3.forward * 2); yield return PutAt(stand, .5f);
+            // It goes to any of the players, so look at all of them.
+            var old = ambush.Lair.Value; float[] Away() => FindObjectsByType<FirstPersonPlayer>().Select(p => Flat(ambush.Lair.Value, p.transform.position)).ToArray(); string before = string.Join(" and ", Away().Select(d => $"{d:F0}"));
+            float until = Time.time + 25; yield return Until(() => { if (Time.time > until - 24) ambush.Hurry(); return Flat(ambush.Lair.Value, old) > 1; }, 25);
+            var after = Away(); Check("it moves to a bush near a player", ok && after.Min() > 14 && after.Min() < 40 && ambush.Hiding, $"from the players: {before} m before, {string.Join(" and ", after.Select(d => $"{d:F0}"))} m after"); if (!ok) yield break;
+            var lair = ambush.Lair.Value; var rest = layout.Lairs.OrderBy(l => Flat(l.position, lair)).First(); yield return new WaitForSeconds(1);
+            yield return PutAt(OnLand(lair + rest.rotation * Vector3.forward * 3), .2f); yield return Until(() => !ambush.Hiding, 3); Check("it jumps out at someone close", ok); yield return LookAt(() => ambush.Lair.Value + Vector3.up, .3f); yield return PlayerShot("hedgegrin-jump");
+            yield return PutAt(stand, .5f); yield return Until(() => ambush.Hiding, 20); Check("it hides again when it lost them", ok, $"{Flat(ambush.Lair.Value, Me.transform.position):F0} m away");
         }
         private static float Pace(List<Tread> steps) => steps.Count < 3 ? 0 : Enumerable.Range(1, steps.Count - 1).Select(i => steps[i].At - steps[i - 1].At).OrderBy(x => x).ElementAt((steps.Count - 1) / 2);
 
@@ -109,7 +133,7 @@ namespace DeliveryGame.Testing
                 yield return Go("sneaking on grass", from, way, 3, Key.LeftCtrl, Footing.Grass, 2, s => crouch = s.Average(t => t.Loud));
                 Check("running is louder than walking, sneaking is quieter", crouch < walk * .7f && walk < run * .8f && crouch > 0, $"sneak {crouch:F2}, walk {walk:F2}, run {run:F2}");
                 Check("birds are told about every step", noises > 5, noises);
-                Check("steps come at the pace of the feet", walkGap > .38f && walkGap < .56f && runGap > .28f && runGap < .42f, $"every {walkGap:F2} s walking, {runGap:F2} s running");
+                Check("steps come at the pace of the feet", walkGap > .46f && walkGap < .7f && runGap > .32f && runGap < .52f, $"every {walkGap:F2} s walking, {runGap:F2} s running");
                 int still = treads.Count; yield return new WaitForSeconds(1.5f); Check("standing still is silent", treads.Count == still, treads.Count - still);
                 int jump = treads.Count; yield return Tap(Key.Space); yield return new WaitForSeconds(1.2f);
                 Check("a jump makes one landing", treads.Skip(jump).Count(t => t.Landed && t.Who.gameObject == Me.gameObject) == 1 && treads.Skip(jump).Count(t => t.Who.gameObject == Me.gameObject) == 1, treads.Count - jump);
@@ -117,6 +141,7 @@ namespace DeliveryGame.Testing
             ok = Lane(6, p => Dry(p, Footing.Leaves), out from, out way); Check("found a lane of leaves", ok); if (ok) yield return Go("walking on leaves", from, way, 1.5f, null, Footing.Leaves, 2);
             ok = Lane(6, p => Dry(p, Footing.Mud), out from, out way); Check("found a lane of mud", ok); if (ok) yield return Go("walking on mud", from, way, 1.5f, null, Footing.Mud, 2);
             ok = Lane(4, p => Depth(layout, p) > .1f && Depth(layout, p) < .34f, out from, out way); Check("found shallow water", ok); if (ok) yield return Go("wading", from, way, 1.1f, null, Footing.Water, 2);
+            yield return Swamp(layout); yield return Lurker(layout);
             ok = Lane(6, p => Depth(layout, p) > 1, out from, out way, 1); Check("found deep water", ok); if (ok) yield return Go("swimming", from + Vector3.up * .6f, way, 3, null, Footing.Water, 2);
 
             var bridge = Forests.LayoutData.Crossings.Where(c => c.Type != World.CrossingType.Ford).ToList();

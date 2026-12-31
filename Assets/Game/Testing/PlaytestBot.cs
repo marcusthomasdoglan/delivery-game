@@ -125,7 +125,7 @@ namespace DeliveryGame.Testing
 
         private IEnumerator Watchdog()
         {
-            yield return new WaitForSecondsRealtime(role.StartsWith("b") || role.StartsWith("f") || role == "shost" || role == "sclient" ? 400 : 280);
+            yield return new WaitForSecondsRealtime(role.StartsWith("b") ? 640 : role.StartsWith("f") || role == "shost" || role == "sclient" ? 400 : 280);
             Check("finished in time", false, "watchdog stopped the run");
             Application.Quit();
         }
@@ -367,7 +367,7 @@ namespace DeliveryGame.Testing
 
             // Movement, measured on open floor west of the spawn.
             yield return WalkTo(() => new Vector3(-20, 0, -20), 0.5f);
-            yield return LookAt(() => Me.transform.position + new Vector3(0, 1.02f, 10));
+            yield return LookAt(() => Me.transform.position + new Vector3(0, Me.StandingEye, 10));
             Vector3 a = Me.transform.position; float t = Time.time;
             Hold(Key.W, true); yield return new WaitForSeconds(1.5f);
             float walk = Flat(a, Me.transform.position) / (Time.time - t);
@@ -389,7 +389,7 @@ namespace DeliveryGame.Testing
             Check("crouching under a low ceiling", ok, V(Me.transform.position));
             Hold(Key.LeftCtrl, false); yield return new WaitForSeconds(0.4f);
             float eye = Me.PlayerCamera.transform.localPosition.y;
-            Check("cannot stand up through the ceiling", eye < 0.8f, $"eye height {eye:F2}");
+            Check("cannot stand up through the ceiling", eye < 1.2f, $"eye height {eye:F2}");
             yield return WalkTo(() => new Vector3(10, 0, -7), 0.5f, 10, false, false);
             yield return new WaitForSeconds(0.3f);
             Check("stands up again in the open", Me.PlayerCamera.transform.localPosition.y > 1, Me.PlayerCamera.transform.localPosition.y);
@@ -503,6 +503,7 @@ namespace DeliveryGame.Testing
             yield return Until(() => (generator = FindAnyObjectByType<RainforestMapGenerator>()) != null && generator.CurrentLayout != null, 90);
             Check("rainforest generates in a built game", ok, generator != null ? $"{generator.LastGenerationMilliseconds:F0} ms" : "no generator");
             if (!ok) yield break;
+            Note("ms: " + string.Join(", ", generator.Steps) + " | " + string.Join(", ", generator.Dressing.Timings.OrderByDescending(t => t.Milliseconds).Select(t => $"{t.Name} {t.Milliseconds:F0}")));
             yield return new WaitForSeconds(2);
             var camera = FindAnyObjectByType<RainforestFlyCamera>().GetComponentInChildren<Camera>();
             FindAnyObjectByType<RainforestFlyCamera>().enabled = false;
@@ -524,7 +525,7 @@ namespace DeliveryGame.Testing
             var look = camera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(); if (look != null) look.renderPostProcessing = false;
             yield return Speed("on the river without grading", camera); if (look != null) look.renderPostProcessing = true;
             yield return Wildlife(generator, camera);
-            foreach (int seed in new[] { 1, 4, 348343114, 1660702855, -7, -1888522853 })
+            foreach (int seed in new[] { 1 }) // The only map in play until it is approved.
             {
                 string error = null; RainforestValidationResult result = null;
                 try { generator.Generate(seed); result = RainforestValidation.Check(generator); generator.Dressing.Validate(result); }

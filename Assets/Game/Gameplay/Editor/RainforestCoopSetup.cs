@@ -75,6 +75,7 @@ namespace DeliveryGame.Gameplay.Editor
             if (director == null) director = runs.gameObject.AddComponent<MonsterDirector>();
             GameplayTestSetup.Assign(director, "stalkerPrefab", BambooStalkerSetup.Ensure());
             ForestAmbienceSetup.Apply(runs);
+            if (runs.GetComponent<ZoneSounds>() == null) runs.gameObject.AddComponent<ZoneSounds>();
             ConfigureMonsters(generator, runs);
             var session = new SerializedObject(runs);
             var pool = session.FindProperty("seedPool");
@@ -120,7 +121,7 @@ namespace DeliveryGame.Gameplay.Editor
             patrol.Walk = Load<AnimationClip>(monsters + "Bellringer/Lumber.anim");
 
             var ambush = runs.GetComponent<HedgegrinAmbush>();
-            if (ambush == null) ambush = runs.gameObject.AddComponent<HedgegrinAmbush>();
+            if (ambush == null) { ambush = runs.gameObject.AddComponent<HedgegrinAmbush>(); ambush.enabled = false; } // Out of the game until the map is approved.
             ambush.World = generator;
             ambush.Monster = Load<GameObject>(monsters + "Hedgegrin/PF_Hedgegrin.prefab");
             ambush.Bush = Load<GameObject>(plants + "PF_Env_Bush_A.prefab");

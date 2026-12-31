@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace DeliveryGame.World
@@ -121,15 +122,25 @@ namespace DeliveryGame.World
             var rng = new LayoutRandom(data.Seed,114);
             float spacing = Mathf.Max(.35f,s.CarpetSpacing/Mathf.Sqrt(Mathf.Max(1,s.Vegetation)));
             int columns = Mathf.CeilToInt(data.MapSize.x/spacing), rows = Mathf.CeilToInt(data.MapSize.y/spacing);
-            for (int z = 0; z < rows; z++) for (int x = 0; x < columns; x++)
+            // Each row has random numbers of its own, so that all processor cores can sow at once and the result is always the same.
+            const int Batch = 48; var sown = new List<Clump>[Batch]; for (int i = 0; i < Batch; i++) sown[i] = new List<Clump>(columns);
+            for (int from = 0; from < rows; from += Batch)
             {
-                float offset = (z&1) == 0 ? .25f : .75f;
-                // Little enough jitter that the closed mats of neighbors always meet.
-                float px = (x+offset+rng.Range(-.24f,.24f))*spacing, pz = (z+.5f+rng.Range(-.24f,.24f))*spacing;
-                Sow(rng,new Vector3(px,0,pz));
+                int count = Mathf.Min(Batch,rows-from), start = from;
+                Parallel.For(0,count,i =>
+                {
+                    int z = start+i; var own = new LayoutRandom(data.Seed,(uint)(100000+z)); float offset = (z&1) == 0 ? .25f : .75f; sown[i].Clear();
+                    for (int x = 0; x < columns; x++)
+                    {
+                        // Little enough jitter that the closed mats of neighbors always meet.
+                        float px = (x+offset+own.Range(-.24f,.24f))*spacing, pz = (z+.5f+own.Range(-.24f,.24f))*spacing;
+                        if (Sow(own,new Vector3(px,0,pz),out var clump)) sown[i].Add(clump);
+                    }
+                });
+                for (int i = 0; i < count; i++) foreach (var clump in sown[i]) Lay(clump);
             }
             // The random grid can miss the shore by half a step. Finish it with its own row.
-            AlongBanks(spacing*.8f,(lip,normal,yaw,sign,width) => Sow(rng,lip+normal*rng.Range(.2f,.42f)));
+            AlongBanks(spacing*.8f,(lip,normal,yaw,sign,width) => { if (Sow(rng,lip+normal*rng.Range(.2f,.42f),out var clump)) Lay(clump); });
             carpetColliders = Renderer.GetComponentsInChildren<Collider>(true).Length-colliders;
             carpetMilliseconds = timer.Elapsed.TotalMilliseconds;
         }
@@ -261,7 +272,7 @@ namespace DeliveryGame.World
             {
                 var h = data.HousePads[i];
                 float dx = p.x-h.Center.x, dz = p.z-h.Center.z;
-                if (dx*dx+dz*dz > 144) continue;
+                if (dx*dx+dz*dz > 200) continue;
                 var local = Quaternion.Euler(0,-h.Yaw,0)*new Vector3(dx,0,dz);
                 gap = Mathf.Min(gap,footprints[i].Distance(local));
                 float drop = Vector3.Dot(h.DropOff.position-h.Center,h.Forward);
@@ -272,18 +283,21 @@ namespace DeliveryGame.World
 
         private bool InClearing(Vector3 p) => LayoutGeometry.Distance(p,data.StartCenter) < s.ClearingRadius-.4f;
 
-        private void Sow(LayoutRandom rng, Vector3 p)
+        private struct Clump { public int Slot; public Matrix4x4 Matrix; public int Tall; }
+        // Safe on any thread.
+        private bool Sow(LayoutRandom rng, Vector3 p, out Clump clump)
         {
+            clump = default;
             // Draw every value first so one rejected clump never shifts the rest.
             float pick = rng.Unit(), tone = rng.Unit(), yaw = rng.Unit()*2*Mathf.PI, size = rng.Unit();
             float spread = rng.Range(.6f,.76f), leanX = rng.Range(-.09f,.09f), leanZ = rng.Range(-.09f,.09f);
-            if (p.x < 0 || p.z < 0 || p.x >= data.MapSize.x || p.z >= data.MapSize.y) return;
+            if (p.x < 0 || p.z < 0 || p.x >= data.MapSize.x || p.z >= data.MapSize.y) return false;
             float shore = Smoothed(water,p);
-            if (Buried(p) || shore < WaterEdge || OnDeck(p,DeckMargin)) return;
+            if (Buried(p) || shore < WaterEdge || OnDeck(p,DeckMargin) || owner.Plan.InPool(p,-.5f)) return false;
             // Leaves hide the muddy lip but do not reach far over the water.
             spread = Mathf.Min(spread,shore+.4f);
             float gap = HouseGap(p,out bool doorway);
-            if (gap < .14f) return;
+            if (gap < .14f) return false;
 
             // Broad drifts of one plant and tone read as growth rather than noise.
             float drift = .5f*(Mathf.Sin(p.x*.31f+p.z*.17f)+Mathf.Cos(p.z*.27f-p.x*.13f));
@@ -331,20 +345,25 @@ namespace DeliveryGame.World
             matrix.m03 = p.x; matrix.m13 = y; matrix.m23 = p.z;
 
             int tx = Mathf.Min(tilesX-1,(int)(p.x/Tile)), tz = Mathf.Min(tilesZ-1,(int)(p.z/Tile));
-            int slot = (tz*tilesX+tx)*carpetParts.Length+part;
+            clump = new Clump { Slot = (tz*tilesX+tx)*carpetParts.Length+part, Matrix = matrix, Tall = Mathf.RoundToInt(height*1000) };
+            return true;
+        }
+        private void Lay(in Clump clump)
+        {
+            int slot = clump.Slot, part = slot%carpetParts.Length, tile = slot/carpetParts.Length;
             var list = carpetTiles[slot];
             if (list == null)
             {
-                var center = new Vector3((tx+.5f)*Tile,0,(tz+.5f)*Tile);
+                var center = new Vector3((tile%tilesX+.5f)*Tile,0,(tile/tilesX+.5f)*Tile);
                 center.y = Floor(center.x,center.z,out _,out _);
                 list = carpetTiles[slot] = Renderer.Open(center,carpetParts[part]);
             }
-            list.Add(matrix);
+            list.Add(clump.Matrix);
             CarpetCount++;
             Mix(part);
-            Mix(Mathf.RoundToInt(p.x*1000));
-            Mix(Mathf.RoundToInt(p.z*1000));
-            Mix(Mathf.RoundToInt(height*1000));
+            Mix(Mathf.RoundToInt(clump.Matrix.m03*1000));
+            Mix(Mathf.RoundToInt(clump.Matrix.m23*1000));
+            Mix(clump.Tall);
         }
 
         // Reads back the submitted instances instead of trusting the scatter rules.
@@ -392,7 +411,7 @@ namespace DeliveryGame.World
             for (int z = 1; z < depth-1; z++) for (int x = 1; x < width-1; x++)
             {
                 var p = new Vector3(x+.5f,0,z+.5f);
-                if (Buried(p) || Smoothed(water,p) < .5f || OnDeck(p,1) || HouseGap(p,out _) < .4f) continue;
+                if (owner.Plan.InPool(p,.5f) || Buried(p) || Smoothed(water,p) < .5f || OnDeck(p,1) || HouseGap(p,out _) < .4f) continue;
                 land++;
                 if (!covered[z*width+x]) bare++;
             }

@@ -226,7 +226,7 @@ namespace DeliveryGame.Gameplay
         internal bool CanSee(FirstPersonPlayer player)
         {
             var feet = player.transform.position;
-            return Clear(player, feet + Vector3.up * 1.15f) || Clear(player, feet + Vector3.up * .55f);
+            return Clear(player, feet + Vector3.up * (player.Height * .85f)) || Clear(player, feet + Vector3.up * (player.Height * .41f));
         }
         private bool Clear(FirstPersonPlayer player, Vector3 point)
         {

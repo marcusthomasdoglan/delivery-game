@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DeliveryGame.Shared;
 using UnityEngine;
 
 namespace DeliveryGame.World
@@ -94,10 +95,10 @@ namespace DeliveryGame.World
                     sheets.Add(p,own,light,.12f,.12f,1.6f);
                 }
             }
-            for (int i = 0; i < 1500; i++)
+            for (int i = 0; i < 5000; i++)
             {
                 var p = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y); float shore = Sample(water,p); int count = rng.Range(5,13); float reach = rng.Range(2.5f,6);
-                bool here = shore > -2 && shore < 7 ? rng.Unit() < .75f : shore > 0 && Littered(p) && rng.Unit() < .3f;
+                bool here = Zone(p) > .5f || shore > -2 && shore < 7 ? rng.Unit() < .75f : shore > 0 && Littered(p) && rng.Unit() < .3f;
                 if (here) Swarm(p,count,reach);
             }
             Swarm(data.StartCenter,24,s.ClearingRadius+2);
@@ -109,11 +110,11 @@ namespace DeliveryGame.World
         private Sheets SunRays()
         {
             var sheets = new Sheets(); var rng = new LayoutRandom(data.Seed,125);
-            for (int i = 0; i < 1400 && sheets.Count < 620; i++)
+            for (int i = 0; i < 6000 && sheets.Count < 1700; i++)
             {
                 var p = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y); int count = rng.Range(2,5);
                 float room = 9; foreach (var trunk in axes) room = Mathf.Min(room,LayoutGeometry.Distance(p,trunk.Center)-trunk.Radius);
-                if (room < 2.6f || Sample(water,p) < -3) continue;
+                if (room < 2.6f || Sample(water,p) < -3 || Zone(p) > .1f || Weight(Biome.Swamp,p) > .1f) continue;
                 for (int k = 0; k < count; k++)
                 {
                     var q = p+Heading(rng.Unit()*360)*rng.Range(0,2.4f); float own = rng.Unit(), light = rng.Range(.45f,1), wide = rng.Range(.35f,1.25f), tall = rng.Range(15,24f);

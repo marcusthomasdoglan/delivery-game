@@ -68,8 +68,8 @@ namespace DeliveryGame.Gameplay.Editor
 
             // A seat is where the feet of a standing courier would be with the hips at the height of the bench.
             var seats = new[] {
-                RiverBoatSetup.Seat(root, "Seat_Rower", At(0, .69f, .77f)), RiverBoatSetup.Seat(root, "Seat_SternLeft", At(-.33f, .71f, -1.5f)),
-                RiverBoatSetup.Seat(root, "Seat_SternRight", At(.33f, .71f, -1.5f)), RiverBoatSetup.Seat(root, "Seat_Middle", At(0, .69f, -.35f)) };
+                RiverBoatSetup.Seat(root, "Seat_Rower", At(0, .57f, .77f)), RiverBoatSetup.Seat(root, "Seat_SternLeft", At(-.33f, .59f, -1.5f)),
+                RiverBoatSetup.Seat(root, "Seat_SternRight", At(.33f, .59f, -1.5f)), RiverBoatSetup.Seat(root, "Seat_Middle", At(0, .57f, -.35f)) };
             var lamp = RiverBoatSetup.Seat(root, "Lamp", At(0, 1.46f, 1.52f));
 
             var oars = root.AddComponent<RowingOars>(); var row = new SerializedObject(oars);

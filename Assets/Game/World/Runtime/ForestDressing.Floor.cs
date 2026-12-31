@@ -24,6 +24,7 @@ namespace DeliveryGame.World
         {
             if (p.x < 0 || p.z < 0 || p.x > data.MapSize.x || p.z > data.MapSize.y) return Footing.Grass;
             if (Smoothed(water,p) < 2.5f) return Footing.Mud;
+            if (Weight(Biome.Swamp,p) > .5f) return Footing.Mud;
             if (Littered(p)) return Footing.Leaves;
             var terrain = data.Terrain.terrainData; int size = terrain.alphamapResolution;
             var paint = terrain.GetAlphamaps(Mathf.Clamp((int)(p.x/data.MapSize.x*size),0,size-1),Mathf.Clamp((int)(p.z/data.MapSize.y*size),0,size-1),1,1);
@@ -52,14 +53,14 @@ namespace DeliveryGame.World
                     near[z*litterX+x] = Mathf.Max(near[z*litterX+x],1-d/reach);
                 }
             }
-            for (int z = 0; z < litterZ; z++) for (int x = 0; x < litterX; x++)
+            System.Threading.Tasks.Parallel.For(0,litterZ,z => { for (int x = 0; x < litterX; x++)
             {
                 var p = new Vector3((x+.5f)*LitterCell,0,(z+.5f)*LitterCell);
                 float patch = Mathf.PerlinNoise(p.x*.115f+ox,p.z*.115f+oz)+.3f*(Mathf.PerlinNoise(p.x*.6f+oz,p.z*.6f+ox)-.5f);
                 // Bank mud and the short grass at doors and in the clearing stay as they are.
                 if (Sample(water,p) < 2.5f || LayoutGeometry.Distance(p,data.StartCenter) < s.ClearingRadius) continue;
                 litter[z*litterX+x] = patch+.1f*Zone(p)+.5f*near[z*litterX+x] > 1-.4f*Mathf.Clamp(s.Litter,0,1.5f)-.02f;
-            }
+            } });
         }
 
         // Wind for what is soft, moss for what is old. Heights and distances come from the measured model.

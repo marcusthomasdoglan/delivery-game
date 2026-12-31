@@ -77,7 +77,7 @@ namespace DeliveryGame.World
                 if (walkway) { giant.Room = Mathf.Min(giant.Room,room); if (room < UnderRoom-.15f) return false; }
                 // The Bellringer is taller than any trunk could hang.
                 if (LayoutGeometry.Distance(p,data.Tracks[0],out _) < 9 || LayoutGeometry.Distance(p,data.StartCenter) < s.StartRadius+4) return false;
-                for (int k = 0; k < houses.Count; k++) if (LayoutGeometry.Distance(p,data.HousePads[k].Center) < 30 && WallDistance(k,p,out _) < 7) return false;
+                for (int k = 0; k < houses.Count; k++) if (LayoutGeometry.Distance(p,data.HousePads[k].Center) < 34 && WallDistance(k,p,out _) < 6) return false;
                 foreach (var c in data.Crossings) if (LayoutGeometry.Distance(p,c.Center) < c.Length*.5f+4) return false;
                 foreach (var spawn in data.MonsterSpawns) if (room < 3 && LayoutGeometry.Distance(p,spawn.position) < s.MonsterClearRadius+GiantRadius) return false;
                 foreach (var trunk in axes) if (LayoutGeometry.Distance(p,trunk.Center) < trunk.Radius+GiantRadius) return false;

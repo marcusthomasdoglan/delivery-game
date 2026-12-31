@@ -7,7 +7,7 @@ namespace DeliveryGame.World
 {
     public sealed class RainforestMapGenerator : MonoBehaviour, IMapGenerator, ISkyDisplay
     {
-        public const int GeneratorVersion = 8;
+        public const int GeneratorVersion = 9;
         public RainforestMapSettings Settings;
         [Tooltip("Test scene seed only. Gameplay must call Generate with the host's seed.")]
         public int TestSeed = 1;
@@ -19,6 +19,7 @@ namespace DeliveryGame.World
         public ForestDressing Dressing { get; private set; }
         public string LayoutHash { get; private set; }
         public double LastGenerationMilliseconds { get; private set; }
+        internal readonly List<string> Steps = new List<string>(); // How long each part took, for tuning.
         public event Action<MapLayout> MapReady;
         private GameObject generated;
         private readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
@@ -47,6 +48,7 @@ namespace DeliveryGame.World
             if (generating) throw new InvalidOperationException("Rainforest Generate is not reentrant.");
             if (Settings == null) throw new InvalidOperationException("Assign RainforestMapSettings (run RainforestSetup.Generate).");
             generating = true;
+            var step = System.Diagnostics.Stopwatch.StartNew(); void Step(string name) { Steps.Add($"{name} {step.ElapsedMilliseconds}"); step.Restart(); }
             // This timer is telemetry only: it never feeds random state, decisions, or the hash.
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             try
@@ -54,7 +56,7 @@ namespace DeliveryGame.World
                 Clear();
                 if (transform.position != Vector3.zero || transform.rotation != Quaternion.identity || transform.lossyScale != Vector3.one)
                     throw new InvalidOperationException("The rainforest generator requires an identity world transform.");
-                Plan = new LayoutPlan(seed, Settings); Plan.Build();
+                Steps.Clear(); Plan = new LayoutPlan(seed, Settings); Plan.Build(); Step("plan");
                 generated = new GameObject("Rainforest_Generated"); generated.transform.SetParent(transform, false);
                 generated.hideFlags = HideFlags.DontSave;
                 Material structure = Resolve(Settings.StructureMaterial, "Structure", new Color(.36f, .29f, .23f));
@@ -64,9 +66,10 @@ namespace DeliveryGame.World
                 BuildWalls(); BuildHouses(objects, structure, door); BuildCrossings(objects, structure); BuildDepot(objects);
                 foreach (var river in Plan.Rivers) BuildWater(river, water);
                 foreach (string warning in Plan.Warnings) Debug.LogWarning(warning, this);
+                Step("objects");
                 LayoutData = new RainforestLayoutData(Plan, terrain, objects, Plan.Masks, Settings.HeightmapResolution);
                 Dressing = new ForestDressing(this);
-                Dressing.Dress(LayoutData); ShowTime(phase, progress);
+                Dressing.Dress(LayoutData); ShowTime(phase, progress); Step("dressing");
                 if (Settings.DressingStage is IMapDressingStage assigned) assigned.Dress(LayoutData);
                 foreach (var component in GetComponents<MonoBehaviour>())
                     if (component != this && component is IMapDressingStage stage) stage.Dress(LayoutData);
@@ -74,10 +77,13 @@ namespace DeliveryGame.World
                 for (int i = 0; i < Plan.Houses.Count; i++)
                     output.DeliveryPoints.Add(new DeliveryPoint { Id = i, DropOff = Plan.Houses[i].DropOff, HouseLabel = Plan.Houses[i].Label });
                 output.MonsterSpawns.AddRange(Plan.Monsters);
+                output.Lairs.AddRange(Plan.Lairs());
                 output.AmbushSpots.AddRange(Dressing.Groves); output.LowCrowns.AddRange(Dressing.LowCrowns());
                 foreach (var river in Plan.Rivers) output.Rivers.Add(new Waterway(river.Centerline.Points, river.Centerline.Width, river.WaterLevel));
+                output.Pools.AddRange(Plan.Pools); var plan = Plan;
+                output.Climate = p => new Vector3(plan.Weight(Biome.Dark, p), plan.Weight(Biome.Swamp, p), plan.Weight(Biome.Mist, p));
                 output.ArrivesByRiver = true; output.BoatSpawn = Plan.Boat; output.GroundAt = Dressing.FootingAt; output.Disturb = Dressing.Disturb;
-                CurrentLayout = output; LayoutHash = RainforestHash.Compute(LayoutData, output);
+                CurrentLayout = output; LayoutHash = RainforestHash.Compute(LayoutData, output); Step("rest");
                 stopwatch.Stop(); LastGenerationMilliseconds = stopwatch.Elapsed.TotalMilliseconds;
                 MapReady?.Invoke(output); return output;
             }
