@@ -6,13 +6,15 @@ Use seed 1. Generator version 9 (800 m map, biomes, tighter paths, holes) change
 
 The map is 800 x 800 m. `LayoutPlan.Biomes.cs` scatters two zones of each biome (`ZonesPerBiome`, `ZoneRadius`), away from the river mouth and the bridge.
 
-- **Dark forest:** crowns close overhead, brush is dense and it stays dark at noon.
+- **Dark forest:** a closed roof of leaves (`ForestDressing.Canopy.cs`) hides the whole sky and shades the ground, so it stays dark at noon. Brush is dense.
 - **Swamp:** it always rains. Shallow pools (`MapLayout.Pools`) lie on the ground and slow whoever wades through them (`FirstPersonPlayer.IsWading`).
 - **Mist:** thick fog between the trees.
 
 `MapLayout.Climate(p)` gives how dark, rainy and misty a point is, from 0 to 1. Look and fog are in the settings; rain and pools are drawn by `ForestRenderer.Biomes.cs`.
 
 `LayoutPlan.Ways.cs` makes the forest feel like a labyrinth without being one. An invisible network of winding, forking paths decides where low hummocks rise and where tall brush grows (`ForestDressing.Biomes.cs`, Curtains). Plants above knee height stay off the paths. Tree spacing is as before, and brush can be pushed through. `MazeStep`, `WayHalfWidth` and `HummockHeight` control it. `MapLayout.Lairs` lists spots behind the brush where the Hedgegrin can wait.
+
+`HouseClearing` (24 m from the middle) keeps trees and bushes out of a circle around every house, so it can be seen. Only grass, flowers and low plants grow there.
 
 `Cracks` and `Pits` are the holes. Every one has a way out on foot; validation checks this.
 
@@ -36,7 +38,7 @@ LayoutRandom streams 101 through 111 drive canopy regions and scatter independen
 
 `ForestDressing.Air.cs` places low mist along the rivers, fireflies near water, fallen leaves and trunks, and sun rays where the trees leave a gap. They are flat sheets in one mesh per 48 m tile and kind; `Resources/ForestAir.shader` turns them to the camera and moves them. `ForestRenderer.Air.cs` draws them. How strong each one is belongs to the time of day: `Mist`, `Rays`, `Fireflies` and `Shine` in the sky settings (`Day`, `Golden`, `Dusk`, `Night`, `Dawn`). `Shine` is the glow of about a third of the mushroom groups.
 
-`ForestDressing.Giants.cs` lays a huge fallen trunk over the way to a house, low end on the ground, high end against a tree, with at least 2.1 m of head room. Its shelf mushrooms have the color of that house and glow faintly after dark. They stay 9 m away from the first trail, where the Bellringer walks. A map needs at least three of them to pass validation; where no spot fits, a house has none. `FallenGiants` in the settings turns them off.
+`ForestDressing.Giants.cs` lays a huge fallen trunk over the way to a house, low end on the ground, high end against a tree, with at least 2.1 m of head room. They stay 9 m away from the first trail, where the Bellringer walks. A map needs at least three of them to pass validation; where no spot fits, a house has none. `FallenGiants` in the settings turns them off.
 
 ## Ground carpet
 
@@ -53,6 +55,8 @@ KneePlants (6500 candidates, stream 115) adds art plants at 0.55 to 0.95 scale b
 `ForestDressing.Floor.cs` decides where fallen leaves lie: patches that follow the seed, thicker around the big trees, never on the river bank, at doors or in the clearing. There the carpet uses the `Litter` and `Sorrel` kinds of `GroundCoverKit` instead of knee-high green. Moss cushions and mushrooms (`FloorKit.cs`) stand in the same patches. None of it has a collider, and nothing changes the layout, the trees or the walking routes.
 
 `Resources/ForestWind.shader` is URP Lit with two additions from `ForestWind.hlsl`: the wind moves vertices, and moss colors wood and stone near the ground and on top. `ForestDressing.Enliven` sets both per model from its measured size: only the crown of a tree moves, plants bend from the foot, vines swing from the top. Bamboo and lianas stand still; moving bamboo would give the stalker away. `Resources/ForestWind.mat` keeps the instanced shader variants in player builds (menu `Delivery Game > World > Save ground cover and wind material`). When URP is upgraded, compare the passes in the shader with the new `Lit.shader`.
+
+**Painted surfaces.** The plant models only carry plain colors, which looked like clay. `ForestSurface` in `ForestWind.hlsl` paints over them in a clean, stylized way (big shapes, few tones, never a photo): long bark plates with dark cool cracks and warm edges, flat chiselled faces on rock, rings on cut logs, a light rib and two tones on every grass blade, and sun shining through leaves (`ForestGlow`). Bark is laid on in metres along the trunk, and along the roots where they lie. **Delivery Game > World > Set up plant surfaces** (`ForestSurfaceSetup.cs`) draws the three pictures in `World/Surfaces`; `ForestWind.Surface` sets the strength per model. Edges are smoothed with 4x MSAA.
 
 Settings: `Litter` (0 = green everywhere), `Wind` (0 = still), `Moss` (0 = none). All shapes and textures are generated in code; no outside assets.
 

@@ -16,7 +16,7 @@ namespace DeliveryGame.World
         {
             if ((data.MaskAt(p)&(LayoutMask.Water|LayoutMask.Boundary|LayoutMask.HousePad)) != 0 || Sample(trail,p) < room ||
                 owner.Plan.InPool(p,.3f) || owner.Plan.InHole(p,.3f) ||
-                Sample(water,p) < room || LayoutGeometry.Distance(p,data.StartCenter) < s.ClearingRadius+room) return false;
+                Sample(water,p) < room || LayoutGeometry.Distance(p,data.StartCenter) < s.ClearingRadius+room || Glade(p) < room) return false;
             for (int i = 0; i < houses.Count; i++)
                 if (LayoutGeometry.Distance(p,data.HousePads[i].Center) < 26 && WallDistance(i,p,out _) < WallMargin+room) return false;
             return true;
@@ -76,7 +76,7 @@ namespace DeliveryGame.World
             {
                 var p = new Vector3(x,0,z);
                 if ((data.MaskAt(p)&(LayoutMask.Water|LayoutMask.Boundary|LayoutMask.HousePad)) != 0) continue;
-                if (owner.Plan.InPool(p,1) || owner.Plan.InHole(p,1.5f)) continue;
+                if (owner.Plan.InPool(p,1) || owner.Plan.InHole(p,1.5f) || Glade(p) < 7) continue;
                 land++; float room = OpenAround(p); widest = Mathf.Max(widest,room);
                 if (room >= radius) open++;
             }

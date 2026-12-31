@@ -153,7 +153,7 @@ namespace DeliveryGame.World.EditorTools
                 return material;
             }
             settings.FloorMaterials = new[] { Keep(FloorKit.Moss(texture => Save(texture, ".asset"))), Keep(FloorKit.Caps(texture => Save(texture, ".asset"))),
-                Keep(FloorKit.GlowCaps(texture => Save(texture, ".asset"))), Keep(FloorKit.Shelves(texture => Save(texture, ".asset"))) };
+                Keep(FloorKit.GlowCaps(texture => Save(texture, ".asset"))) };
             settings.GroundCoverMeshes = meshes;
             settings.GroundCoverMaterials = materials;
         }

@@ -8,6 +8,10 @@ Shader "Delivery Game/Forest Wind"
         _Moss("Moss: strength, side height, top height", Vector) = (0, 1, 100, 0)
         _RootShape("Roots: height that follows the ground, lift, one over map size, samples", Vector) = (0, 0, 0, 0)
         [NoScaleOffset] _GroundHeights("Ground heights", 2D) = "black" {}
+        _Detail("Surface: bark strength, metres per tile, leaves (1 veins, 2 blades), grain (0 up, 1 along x, 2 along z)", Vector) = (0, 2, 0, 0)
+        [NoScaleOffset] _BarkMap("Bark: relief, tone, height", 2D) = "grey" {}
+        [NoScaleOffset] _RockMap("Rock: relief, tone, height", 2D) = "grey" {}
+        [NoScaleOffset] _LeafMap("Leaf: relief, tone, height", 2D) = "grey" {}
 
         // Specular vs Metallic workflow
         _WorkflowMode("WorkflowMode", Float) = 1.0
@@ -170,12 +174,15 @@ Shader "Delivery Game/Forest Wind"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "ForestWind.hlsl"
             // Moss changes the color just before the lighting.
-            URP_LIGHT_ACCUM4 ForestLighting(InputData data, SurfaceData surface, bool a, bool b, bool c, bool d, bool e, bool f, bool g)
+            URP_LIGHT_ACCUM4 ForestLighting(InputData data, SurfaceData surface, float2 uv, bool a, bool b, bool c, bool d, bool e, bool f, bool g)
             {
+                float leaf = ForestSurface(data, surface, uv);
                 surface.albedo = ForestMoss(surface.albedo, data.positionWS, data.normalWS);
-                return UniversalFragmentPBR(data, surface, a, b, c, d, e, f, g);
+                URP_LIGHT_ACCUM4 lit = UniversalFragmentPBR(data, surface, a, b, c, d, e, f, g);
+                lit.rgb += ForestGlow(data, surface.albedo, leaf);
+                return lit;
             }
-            #define UniversalFragmentPBR(data, surface, a, b, c, d, e, f, g) ForestLighting(data, surface, a, b, c, d, e, f, g)
+            #define UniversalFragmentPBR(data, surface, a, b, c, d, e, f, g) ForestLighting(data, surface, input.uv, a, b, c, d, e, f, g)
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
             Varyings WindLitPassVertex(Attributes input)
             {

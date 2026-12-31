@@ -359,6 +359,17 @@ namespace DeliveryGame.World
             return Mathf.Sqrt(houses[i].SqrDistance(local));
         }
 
+        // Metres to the open circle around the nearest house, below zero inside, with a soft, uneven rim.
+        private float Glade(Vector3 p)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i < data.HousePads.Count; i++) best = Mathf.Min(best,LayoutGeometry.Distance(p,data.HousePads[i].Center));
+            return best-s.HouseClearing-(best < s.HouseClearing+6 ? 5*(Mathf.PerlinNoise(p.x/6+41,p.z/6+23)-.5f) : 0);
+        }
+        private const float GladeHeight = .62f; // Lower than the knees.
+        private bool Hides(int id, float scale) => ForestKit.Kind(id) == ForestKind.Tree || ForestKit.Kind(id) == ForestKind.Root || ForestKit.Solid(id) || kit[id].Height*scale > GladeHeight;
+        private int[] inGlade = new int[2]; // Things that hide a house, and low plants.
+
         private bool HouseClear(Vector3 p, int id, float scale, float radius)
         {
             bool tree = ForestKit.Kind(id) == ForestKind.Tree, solid = tree || ForestKit.Solid(id);
@@ -654,8 +665,7 @@ namespace DeliveryGame.World
 
         public void Validate(RainforestValidationResult result)
         {
-            var trunks = new int[houses.Count];
-            var foliage = new int[houses.Count];
+            inGlade = new int[2];
             int dark = 0, samples = 0, plants = 0, rocks = 0, collisions = 0, incursions = 0, blocked = 0;
             int reeds=0, logs=0, wetLogs=0, vines=0, boulders=0, routeBlocks=0;
             var placed = new int[ForestKit.Slots.Length];
@@ -706,14 +716,7 @@ namespace DeliveryGame.World
                 else if (!tree && kind!=ForestKind.Deadwood) plants++;
                 if (ForestKit.Solid(id) && Sample(route,p) < foot) routeBlocks++;
                 if (!HouseClear(p,id,item.Scale,radius)) collisions++;
-                for (int i = 0; i < houses.Count; i++)
-                {
-                    if (LayoutGeometry.Distance(p,data.HousePads[i].Center) > 26) continue;
-                    float gap = WallDistance(i,p,out _);
-                    if (gap < WallMargin || gap > 8) continue;
-                    if (tree) trunks[i]++;
-                    else if (kind==ForestKind.Plant || kind==ForestKind.Cover) foliage[i]++;
-                }
+                if (!item.Hang && !item.Shore && Glade(p) < 0) inGlade[Hides(id,item.Scale) ? 0 : 1]++;
                 if ((!Aquatic(item) && (data.MaskAt(p)&LayoutMask.Water)!=0) ||
                     LayoutGeometry.Distance(p,data.StartCenter) < s.ClearingRadius+StartReach(id,radius)) incursions++;
                 int x = Mathf.RoundToInt(p.x/cell), z = Mathf.RoundToInt(p.z/cell);
@@ -762,9 +765,8 @@ namespace DeliveryGame.World
                     if (WallDistance(i,new Vector3(x*cell,0,z*cell),out _) < LayoutGeometry.WildMargin) cleared++;
                 }
                 result.Check($"house {i} / 25 m trail exclusion", cleared == 0, $"track mask or clearing field samples={cleared}");
-                result.Check($"house {i} / nearby vegetation", trunks[i] >= 1 && foliage[i] >= 30,
-                    $"within 1.65–8 m of walls: trunks={trunks[i]}, plants={foliage[i]}");
             }
+            result.Check("open circle around every house",inGlade[0] == 0 && inGlade[1] >= 6*houses.Count,$"trees and bushes={inGlade[0]}, low plants={inGlade[1]}, {s.HouseClearing:F0} m");
             result.Check("track clearance",blocked == 0 && minHead >= 2.5f,$"intrusions={blocked}, minimum crown height={minHead:F2} m");
             result.Check("water and start clearing",incursions == 0,$"intrusions={incursions}");
             result.Check("house walls and delivery pockets",collisions == 0,$"intersections={collisions}");

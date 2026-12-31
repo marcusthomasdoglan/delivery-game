@@ -499,7 +499,6 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 04a7cf9e93970414aaaadd678e40d148, type: 2}
   - {fileID: 2100000, guid: 0bf38105d3c65c346b5fd14166747bd8, type: 2}
   - {fileID: 2100000, guid: ce2eab5e71aed4047aa530ac1d71c53f, type: 2}
-  - {fileID: 2100000, guid: a729e7f8e4b7eaf4db2df1ebd4f0a085, type: 2}
   NightTint: {r: 0.86, g: 0.82, b: 1, a: 1}
   TL_RainforestLeafLitter: {fileID: 8574412962073106934, guid: 19213acc7d028cd4383ddd9bba1aecd8, type: 2}
   TL_RainforestDirtPath: {fileID: 8574412962073106934, guid: 824dd3598f18bcd43baf2303d2ae1af0, type: 2}
@@ -518,28 +517,6 @@ MonoBehaviour:
   Pits: 26
   ZonesPerBiome: 2
   ZoneRadius: {x: 78, y: 108}
-    Top: {r: 0.32941177, g: 0.3764706, b: 0.38431373, a: 1}
-    Horizon: {r: 0.36862746, g: 0.41568628, b: 0.4, a: 1}
-    Ambient: {r: 0.2901961, g: 0.32941177, b: 0.32156864, a: 1}
-    Sun: {r: 0.6666667, g: 0.72156864, b: 0.7137255, a: 1}
-    SunIntensity: 0.32
-    SunPitch: 57
-    MoonIntensity: 0
-    FogDensity: 0.027
-    Glow: 0.6
-    Reflections: 0.7
-    Moon: 0
-    Stars: 0
-    Mist: 1.1
-    Rays: 0
-    Fireflies: 0
-    Shine: 0.4
-    Life: 0
-    Exposure: 0
-    Contrast: 5
-    Saturation: -14
-    Bloom: 0.4
-    Split: 0
   Day:
     Top: {r: 0.4157, g: 0.6275, b: 0.7647, a: 1}
     Horizon: {r: 0.6196, g: 0.7216, b: 0.6745, a: 1}

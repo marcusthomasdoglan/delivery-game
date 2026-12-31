@@ -28,6 +28,14 @@ namespace DeliveryGame.World
         {
             if (Use(material)) material.SetVector(Moss,new Vector4(strength,side,top,0));
         }
+        // Painted bark or rock on wood and stone, painted leaves. Grain: 0 up, 1 along x, 2 along z.
+        internal static void Surface(Material material, float bark, float metres, float leaves, float grain = 0, bool rock = false)
+        {
+            if (!Use(material)) return;
+            var saved = Resources.Load<Material>("ForestWind");
+            material.SetTexture("_BarkMap",saved.GetTexture(rock ? "_RockMap" : "_BarkMap")); material.SetTexture("_LeafMap",saved.GetTexture("_LeafMap"));
+            material.SetVector("_Detail",new Vector4(bark,metres,leaves,grain));
+        }
         // Everything below "top" metres follows the ground, given as heights of a square map.
         internal static void Rooted(Material material, float top, float lift, Texture heights, float mapSize)
         {

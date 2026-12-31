@@ -42,7 +42,7 @@ namespace DeliveryGame.World
                     LayoutGeometry.Distance(p,data.StartCenter) < data.StartRadius+24 || !GroveLevel(p)) continue;
                 bool open = true;
                 for (int k = 0; k < houses.Count && open; k++)
-                    open = LayoutGeometry.Distance(p,data.HousePads[k].Center) > 60 || WallDistance(k,p,out _) > 14;
+                    open = LayoutGeometry.Distance(p,data.HousePads[k].Center) > 60 || WallDistance(k,p,out _) > 20;
                 if (!open) continue;
                 float room = float.MaxValue;
                 foreach (var tree in axes) { float x = tree.Center.x-p.x; if (x < 20 && x > -20) room = Mathf.Min(room,LayoutGeometry.Distance(p,tree.Center)-tree.Radius); }

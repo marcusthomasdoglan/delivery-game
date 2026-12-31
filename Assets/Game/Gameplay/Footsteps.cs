@@ -113,13 +113,6 @@ namespace DeliveryGame.Gameplay
             return true;
         }
 
-        // For sounds that nobody made.
-        internal AudioClip Recording(Footing ground)
-        {
-            foreach (var s in surfaces) if (s.Ground == ground && s.Clips.Length > 0) return s.Clips[UnityEngine.Random.Range(0, s.Clips.Length)];
-            return null;
-        }
-
         private void Play(Footing ground, float loud, float pitch, bool landed)
         {
             lastStep = Time.time;

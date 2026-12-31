@@ -46,11 +46,11 @@ namespace DeliveryGame.World
             private readonly float top;
             public Builder(float height) { top = height; }
 
-            private int Point(Vector3 p, Vector3 normal, float t, int hue)
+            private int Point(Vector3 p, Vector3 normal, float t, int hue, float across = .4f)
             {
                 vertices.Add(p);
                 normals.Add(normal.normalized);
-                uv.Add(new Vector2((hue%Hues+.5f)/Hues,Mathf.Clamp01(.55f*t+.45f*p.y/top)));
+                uv.Add(new Vector2((hue%Hues+.5f+.44f*across)/Hues,Mathf.Clamp01(.55f*t+.45f*p.y/top)));
                 return vertices.Count-1;
             }
 
@@ -66,8 +66,8 @@ namespace DeliveryGame.World
                     float t = stations[i], w = width*widths[i];
                     var p = root+dir*(reach*t)+Vector3.up*(rise*t-sag*t*t);
                     var normal = Vector3.up*.85f+dir*.4f;
-                    int a = Point(p-side*w,normal-side*.5f,t,hue);
-                    int b = w > 0 ? Point(p+side*w,normal+side*.5f,t,hue) : a;
+                    int a = Point(p-side*w,normal-side*.5f,t,hue,w > 0 ? -widths[i] : 0);
+                    int b = w > 0 ? Point(p+side*w,normal+side*.5f,t,hue,widths[i]) : a;
                     if (i > 0)
                     {
                         if (left != right) Triangle(left,b,right);
@@ -91,10 +91,10 @@ namespace DeliveryGame.World
                     for (int sign = -1; sign <= 1; sign += 2)
                     {
                         var outward = side*sign;
-                        int a = Point(Rib(t-.17f),up,t-.1f,hue);
-                        int b = Point(Rib(t+.16f),up,t+.1f,hue);
-                        int tip = Point(Rib(t)+(outward+dir*(.45f+.45f*j))*length-Vector3.up*.05f,up+outward*.6f,t+.18f,hue);
-                        int belly = Point(Rib(t)+outward*length*.62f-dir*.045f,up+outward*.4f,t,hue);
+                        int a = Point(Rib(t-.17f),up,t-.1f,hue,-.7f);
+                        int b = Point(Rib(t+.16f),up,t+.1f,hue,.7f);
+                        int tip = Point(Rib(t)+(outward+dir*(.45f+.45f*j))*length-Vector3.up*.05f,up+outward*.6f,t+.18f,hue,0);
+                        int belly = Point(Rib(t)+outward*length*.62f-dir*.045f,up+outward*.4f,t,hue,-1);
                         if (sign > 0) { Triangle(a,b,tip); Triangle(a,tip,belly); }
                         else { Triangle(a,tip,b); Triangle(a,belly,tip); }
                     }
@@ -114,8 +114,8 @@ namespace DeliveryGame.World
                 Vector3 At(float along, float across) => middle+dir*(along*length)+side*(across*wide)+
                     Vector3.up*(curl*(4*along*along)+Mathf.Abs(across)*curl*.8f+across*lean*wide);
                 Vector3 Facing(float across) => Vector3.up-side*(across*.7f+lean);
-                int a = Point(At(-.5f,0),Vector3.up-dir*.4f,light,hue), l = Point(At(-.08f,-1),Facing(-1),light,hue), r = Point(At(-.08f,1),Facing(1),light,hue);
-                int rib = Point(At(.05f,0),Facing(0),light*.6f,hue), tip = Point(At(.5f,0),Vector3.up+dir*.4f,light,hue);
+                int a = Point(At(-.5f,0),Vector3.up-dir*.4f,light,hue,0), l = Point(At(-.08f,-1),Facing(-1),light,hue,-1), r = Point(At(-.08f,1),Facing(1),light,hue,1);
+                int rib = Point(At(.05f,0),Facing(0),light*.6f,hue,0), tip = Point(At(.5f,0),Vector3.up+dir*.4f,light,hue,0);
                 Triangle(a,l,rib); Triangle(a,rib,r); Triangle(l,tip,rib); Triangle(rib,tip,r);
             }
             // A thin twig: two crossed slivers.
@@ -134,7 +134,7 @@ namespace DeliveryGame.World
                 {
                     var dir = Quaternion.Euler(0,turn+j*120,0)*Vector3.forward; var across = Vector3.Cross(Vector3.up,dir);
                     int Leaf(float along, float wide, float drop, float t) => Point(head+dir*(along*size)+across*(wide*size)-Vector3.up*(drop*size),
-                        Vector3.up+dir*.25f+across*(wide*.8f),t,hue+j);
+                        Vector3.up+dir*.25f+across*(wide*.8f),t,hue+j,wide*2);
                     int start = Leaf(0,0,0,.55f), l1 = Leaf(.42f,-.5f,.14f,.95f), l2 = Leaf(.88f,-.4f,.28f,1), notch = Leaf(.9f,0,.16f,.85f),
                         r2 = Leaf(.88f,.4f,.28f,1), r1 = Leaf(.42f,.5f,.14f,.95f);
                     Triangle(start,l1,l2); Triangle(start,l2,notch); Triangle(start,notch,r2); Triangle(start,r2,r1);

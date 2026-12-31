@@ -73,6 +73,7 @@ namespace DeliveryGame.World
         {
             var plan = owner.Plan; var names = new List<string>(); foreach (var zone in plan.Zones) names.Add($"{zone.Kind} at {zone.Center.x:F0},{zone.Center.z:F0} r{zone.Radius:F0}");
             result.Check("biomes",plan.Zones.Count >= s.ZonesPerBiome*3-1,string.Join("; ",names));
+            ValidateCanopy(result);
             result.Check("swamp pools",poolCount >= 20 && poolCount == plan.Pools.Count,poolCount.ToString());
             int stuck = 0, cracks = 0; foreach (var hole in plan.Holes) { if (!plan.LeadsOut(hole)) stuck++; if (hole.Line != null) cracks++; }
             result.Check("cracks and pits",stuck == 0 && cracks >= s.Cracks*.6f && plan.Holes.Count-cracks >= s.Pits*.6f,$"{cracks} cracks, {plan.Holes.Count-cracks} pits, without a way out={stuck}");

@@ -153,6 +153,7 @@ namespace DeliveryGame.World
             {
                 var saved = s.GroundCoverMaterials != null && i < s.GroundCoverMaterials.Length ? s.GroundCoverMaterials[i] : null;
                 surfaces[i] = owner.Own(saved ? new Material(saved) : GroundCoverKit.Surface(i,texture => owner.Own(texture)));
+                ForestWind.Surface(surfaces[i],0,1,2);
                 if (s.Wind > 0 && i/tones != GroundCoverKit.MaterialSet(GroundCoverKit.Litter)) ForestWind.Sway(surfaces[i],.08f,.5f,.07f*s.Wind,.018f*s.Wind);
             }
             carpetParts = new ForestRenderer.Part[kinds*tones];

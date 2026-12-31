@@ -68,6 +68,9 @@ namespace DeliveryGame.World
         {
             float wind = s.Wind;
             if (roots.TryGetValue(id,out var foot)) ForestWind.Rooted(material,FollowTop,foot.Lift,groundMap,data.MapSize.x);
+            var shape = ForestKit.Kind(id); bool rock = shape == ForestKind.Boulder || shape == ForestKind.Pebble, soft = shape == ForestKind.Plant || shape == ForestKind.Cover;
+            float grain = shape == ForestKind.Deadwood && id != Env.Stump ? model.LongX ? 1 : 2 : 0;
+            ForestWind.Surface(material,soft ? 0 : 1,rock ? 1.6f : shape == ForestKind.Tree ? 2.4f : 1.5f,rock ? 0 : 1,grain,rock);
             switch (ForestKit.Kind(id))
             {
                 case ForestKind.Tree:
@@ -100,13 +103,12 @@ namespace DeliveryGame.World
             {
                 var saved = s.FloorMaterials != null && i < s.FloorMaterials.Length ? s.FloorMaterials[i] : null;
                 return owner.Own(saved ? new Material(saved) : i == 0 ? FloorKit.Moss(texture => owner.Own(texture)) :
-                    i == 1 ? FloorKit.Caps(texture => owner.Own(texture)) : i == 2 ? FloorKit.GlowCaps(texture => owner.Own(texture)) : FloorKit.Shelves(texture => owner.Own(texture)));
+                    i == 1 ? FloorKit.Caps(texture => owner.Own(texture)) : FloorKit.GlowCaps(texture => owner.Own(texture)));
             }
             Material moss = Surface(0), cap = Surface(1);
-            Material bright = Surface(2), shelf = Surface(3);
-            floorSurfaces = new[] { moss, cap, bright, shelf };
+            Material bright = Surface(2);
+            floorSurfaces = new[] { moss, cap, bright };
             Renderer.ShineAtNight(bright,new Color(.2f,.95f,.72f));
-            Signposts(shelf);
             ForestWind.Mossy(moss,1,1,100);
             var domes = new ForestRenderer.Part[3]; var caps = new ForestRenderer.Part[6];
             for (int i = 0; i < 3; i++)

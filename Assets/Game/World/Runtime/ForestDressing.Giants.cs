@@ -3,8 +3,7 @@ using UnityEngine;
 
 namespace DeliveryGame.World
 {
-    // A huge fallen trunk leans over the way to each house, high enough to walk under. The shelf mushrooms on it have
-    // the color of that house, by day and faintly by night, so the trunks double as signposts.
+    // A huge fallen trunk leans over the way to each house, high enough to walk under.
     public sealed partial class ForestDressing
     {
         private const float GiantRadius = 1, GiantLength = 16.5f, UnderRoom = 2.35f, GiantSpacing = 20;
@@ -16,24 +15,6 @@ namespace DeliveryGame.World
             public Vector3 Way => (High-Low).normalized;
         }
         private readonly List<Giant> giants = new List<Giant>();
-        // Where the trunks cross the ways, and which house each way leads to.
-        public IEnumerable<(Vector3 Point, string House)> Landmarks { get { foreach (var g in giants) yield return (g.Middle,data.HousePads[g.House].Label); } }
-
-        private static Color HouseColor(string label)
-        {
-            switch (label.Split(' ')[0])
-            {
-                case "Red": return new Color(1,.12f,.08f);
-                case "Green": return new Color(.2f,1,.25f);
-                case "Blue": return new Color(.12f,.4f,1);
-                case "Yellow": return new Color(1,.8f,.1f);
-                case "Orange": return new Color(1,.42f,.05f);
-                case "Purple": return new Color(.62f,.15f,1);
-                case "Black": return new Color(.13f,.11f,.15f);
-                default: return new Color(.9f,.92f,.88f);
-            }
-        }
-
         private void Giants()
         {
             if (!s.FallenGiants) return;
@@ -77,7 +58,7 @@ namespace DeliveryGame.World
                 if (walkway) { giant.Room = Mathf.Min(giant.Room,room); if (room < UnderRoom-.15f) return false; }
                 // The Bellringer is taller than any trunk could hang.
                 if (LayoutGeometry.Distance(p,data.Tracks[0],out _) < 9 || LayoutGeometry.Distance(p,data.StartCenter) < s.StartRadius+4) return false;
-                for (int k = 0; k < houses.Count; k++) if (LayoutGeometry.Distance(p,data.HousePads[k].Center) < 34 && WallDistance(k,p,out _) < 6) return false;
+                if (Glade(p) < GiantRadius) return false;
                 foreach (var c in data.Crossings) if (LayoutGeometry.Distance(p,c.Center) < c.Length*.5f+4) return false;
                 foreach (var spawn in data.MonsterSpawns) if (room < 3 && LayoutGeometry.Distance(p,spawn.position) < s.MonsterClearRadius+GiantRadius) return false;
                 foreach (var trunk in axes) if (LayoutGeometry.Distance(p,trunk.Center) < trunk.Radius+GiantRadius) return false;
@@ -132,33 +113,6 @@ namespace DeliveryGame.World
         {
             foreach (var g in giants) if (LayoutGeometry.SegmentDistance(p,g.Low,g.High,out _) < GiantRadius+girth+.6f) return true;
             return false;
-        }
-
-        // Shelf mushrooms in the color of the house, on both sides of the trunk and mostly over the way.
-        private void Signposts(Material glow)
-        {
-            if (giants.Count == 0) return;
-            var rng = new LayoutRandom(data.Seed,127);
-            var shelves = new[] { owner.Own(FloorKit.Shelf(0)), owner.Own(FloorKit.Shelf(1)) };
-            foreach (var g in giants)
-            {
-                var color = HouseColor(data.HousePads[g.House].Label); var material = owner.Own(new Material(glow));
-                material.SetColor("_BaseColor",Color.Lerp(color,Color.white,.12f)); Renderer.ShineAtNight(material,color*.6f);
-                Vector3 way = g.Way, up = Vector3.ProjectOnPlane(Vector3.up,way).normalized, side = Vector3.Cross(way,up);
-                float center = Vector3.Dot(new Vector3(g.Middle.x-g.Low.x,0,g.Middle.z-g.Low.z),new Vector3(way.x,0,way.z).normalized)/Mathf.Max(.1f,new Vector2(way.x,way.z).magnitude);
-                for (int cluster = 0; cluster < 10; cluster++)
-                {
-                    float at = center+(cluster < 7 ? rng.Range(-2.8f,2.8f) : rng.Range(-5.5f,6)), tilt = rng.Range(-28f,30f); int face = cluster%2 == 0 ? 1 : -1, count = rng.Range(3,7);
-                    for (int i = 0; i < count; i++)
-                    {
-                        float angle = tilt+rng.Range(-17f,17f), wide = rng.Range(.16f,.4f), there = Mathf.Clamp(at+rng.Range(-.65f,.65f),.6f,GiantLength-.6f); int shape = rng.Range(0,2);
-                        var outward = Quaternion.AngleAxis(-angle*face,way)*(side*face);
-                        var p = g.Low+way*there+outward*(GiantRadius*.86f);
-                        var matrix = Matrix4x4.TRS(p,Quaternion.LookRotation(Vector3.ProjectOnPlane(outward,Vector3.up).normalized,Vector3.up)*Quaternion.Euler(rng.Range(-8f,8f),0,rng.Range(-9f,9f)),Vector3.one*wide);
-                        Renderer.Add(p,matrix,new ForestRenderer.Part { Local = Matrix4x4.identity, Mesh = shelves[shape], Material = material, Far = s.PlantDistance, Shadow = 30 });
-                    }
-                }
-            }
         }
 
         private void ValidateGiants(RainforestValidationResult result)
