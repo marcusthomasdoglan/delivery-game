@@ -226,7 +226,7 @@ namespace DeliveryGame.Gameplay
         internal bool CanSee(FirstPersonPlayer player)
         {
             var feet = player.transform.position;
-            return Clear(player, feet + Vector3.up * 1.15f) || Clear(player, feet + Vector3.up * .55f);
+            return Clear(player, feet + Vector3.up * (player.Height * .85f)) || Clear(player, feet + Vector3.up * (player.Height * .41f));
         }
         private bool Clear(FirstPersonPlayer player, Vector3 point)
         {
@@ -244,6 +244,9 @@ namespace DeliveryGame.Gameplay
         // Players, packages, the boat, bamboo canes and its own legs are no cover and no obstacle.
         private static bool Blocks(Collider collider) =>
             collider.name != "Bamboo" && collider.GetComponentInParent<NetworkObject>() == null;
+
+        // It strides over roots. They still hide people from it.
+        private static bool InTheWay(Collider collider) => !(collider is TerrainCollider) && collider.name != "Roots" && Blocks(collider);
 
         private void Track()
         {
@@ -298,7 +301,7 @@ namespace DeliveryGame.Gameplay
             int near = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up * 3.6f + velocity * dt, .95f, touching, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < near; i++)
             {
-                if (touching[i] is TerrainCollider || !Blocks(touching[i])) continue;
+                if (!InTheWay(touching[i])) continue;
                 var into = Towards(touching[i], transform.position + Vector3.up * 3.6f);
                 velocity -= into * Mathf.Max(0, Vector3.Dot(velocity, into));
             }
@@ -341,7 +344,7 @@ namespace DeliveryGame.Gameplay
             int count = Physics.SphereCastNonAlloc(from, 1.1f, way, hits, reach, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                if (hits[i].collider is TerrainCollider || !Blocks(hits[i].collider)) continue;
+                if (!InTheWay(hits[i].collider)) continue;
                 // Already touching it: any way that does not lead further in will do.
                 if (hits[i].distance > 0 || Vector3.Dot(Towards(hits[i].collider, from), way) > 0) return false;
             }

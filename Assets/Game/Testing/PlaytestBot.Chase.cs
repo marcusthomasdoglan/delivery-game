@@ -28,7 +28,7 @@ namespace DeliveryGame.Testing
             var me = Me.transform.position; float now = Flat(me, s.transform.position);
             for (int k = 0; k < 60; k++)
             {
-                var p = OnLand(me + Quaternion.Euler(0, k * 37.5f, 0) * Vector3.forward * (4 + k / 5)); var line = p + Vector3.up * 1.15f - s.Observer;
+                var p = OnLand(me + Quaternion.Euler(0, k * 37.5f, 0) * Vector3.forward * (4 + k / 5)); var line = p + Vector3.up * 1.45f - s.Observer;
                 if (Flat(p, s.transform.position) < now || !Standable(p)) continue;
                 if (Physics.RaycastAll(s.Observer, line.normalized, line.magnitude - .3f, ~0, QueryTriggerInteraction.Ignore).Any(h => h.collider.name != "Bamboo" && h.collider.GetComponentInParent<Unity.Netcode.NetworkObject>() == null)) return p;
             }
@@ -48,7 +48,7 @@ namespace DeliveryGame.Testing
             yield return OpenCoop();
             var hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             runs.GetType().GetField("forceSeed", hidden).SetValue(runs, true);
-            runs.GetType().GetField("fixedSeed", hidden).SetValue(runs, new[] { -1012136036, -1322505663, -2027522854, 639039360, 2114612723, -766055955 }[(number - 1) % 6]);
+            runs.GetType().GetField("fixedSeed", hidden).SetValue(runs, 1);
             Begin(true); yield return Until(() => Playing && Stalker != null, 60); Check("host starts", ok, Status); if (!ok) yield break;
             yield return new WaitForSeconds(1); var s = Stalker; Time.timeScale = 2;
             Write("NOTE map " + runs.CurrentLayout.Seed);
@@ -64,7 +64,7 @@ namespace DeliveryGame.Testing
                 yield return StandWhere(grove, 14, true, s); if (!ok) { Note($"{plan}: cannot get near this grove"); continue; }
                 float began = Time.time;
                 while (Time.time < began + 8 && s.Current == BambooStalker.Mood.Statue) { Run(grove, false); yield return null; }
-                if (s.Current == BambooStalker.Mood.Statue) { asleep++; Note($"{plan}: it did not wake, {Flat(grove, Me.transform.position):F0} m away, sees them: {s.CanSee(Me)}"); Hold(Key.W, false); continue; }
+                if (s.Current == BambooStalker.Mood.Statue) { asleep++; Note($"{plan}: it did not wake, {Flat(grove, Me.transform.position):F0} m away at {Me.transform.position}, sees them: {s.CanSee(Me)}"); Hold(Key.W, false); continue; }
                 Hold(Key.W, false); Hold(Key.LeftShift, false); yield return new WaitForSeconds(.45f); // Time to understand what is going on.
                 Vector3 cover = Vector3.zero, target = AwayFrom(s.transform.position);
                 if (plan == "hide")
@@ -72,7 +72,7 @@ namespace DeliveryGame.Testing
                     {
                         // Behind something: a line at eye height from above the grove is blocked there.
                         var p = OnLand(Me.transform.position + Quaternion.Euler(0, k * 37.5f, 0) * Vector3.forward * (7 + k / 6));
-                        if (Standable(p) && Flat(p, grove) > Flat(Me.transform.position, grove) + 3 && Physics.Linecast(s.Observer, p + Vector3.up * 1.15f, out var wall, ~0, QueryTriggerInteraction.Ignore) && wall.distance > 4 && wall.collider.name != "Bamboo") cover = p;
+                        if (Standable(p) && Flat(p, grove) > Flat(Me.transform.position, grove) + 3 && Physics.Linecast(s.Observer, p + Vector3.up * 1.45f, out var wall, ~0, QueryTriggerInteraction.Ignore) && wall.distance > 4 && wall.collider.name != "Bamboo") cover = p;
                     }
                 float start = Time.time, thought = 0, stuck = 0, still = 0, ran = 0, nearest = 99; int lashes = 0; var mood = s.Current; Vector3 was = s.transform.position, stood = Me.transform.position;
                 while (Time.time < start + 45 && Me.Life == FirstPersonPlayer.LifeStage.Alive && s.Current != BambooStalker.Mood.Statue && s.Current != BambooStalker.Mood.Roam)

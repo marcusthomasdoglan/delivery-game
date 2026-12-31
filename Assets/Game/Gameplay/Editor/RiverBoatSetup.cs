@@ -80,8 +80,8 @@ namespace DeliveryGame.Gameplay.Editor
 
             // Seat positions are where the feet of a seated player's body rest.
             var seats = new[] {
-                Seat(root, "Seat_Driver", new Vector3(0, .52f, -2.4f)), Seat(root, "Seat_Left", new Vector3(-.42f, .16f, -1.02f)),
-                Seat(root, "Seat_Right", new Vector3(.42f, .16f, -1.02f)), Seat(root, "Seat_Front", new Vector3(0, .16f, .18f)) };
+                Seat(root, "Seat_Driver", new Vector3(0, .4f, -2.4f)), Seat(root, "Seat_Left", new Vector3(-.42f, .04f, -1.02f)),
+                Seat(root, "Seat_Right", new Vector3(.42f, .04f, -1.02f)), Seat(root, "Seat_Front", new Vector3(0, .04f, .18f)) };
             var data = new SerializedObject(boat);
             var list = data.FindProperty("seats"); list.arraySize = seats.Length;
             for (int i = 0; i < seats.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = seats[i];

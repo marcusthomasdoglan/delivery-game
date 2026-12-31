@@ -7,7 +7,8 @@ namespace DeliveryGame.World
     internal enum ForestSkin { Plain, Tree, Plant, Carpet, Stone, Wood, Moss, Bamboo, Liana }
     internal static class ForestWind
     {
-        private static readonly int Shape = Shader.PropertyToID("_WindShape"), Move = Shader.PropertyToID("_WindMove"), Moss = Shader.PropertyToID("_Moss"), Skin = Shader.PropertyToID("_Skin");
+        private static readonly int Shape = Shader.PropertyToID("_WindShape"), Move = Shader.PropertyToID("_WindMove"), Moss = Shader.PropertyToID("_Moss"), Skin = Shader.PropertyToID("_Skin"),
+            Root = Shader.PropertyToID("_RootShape"), Heights = Shader.PropertyToID("_GroundHeights");
         private static Shader shader;
         private static bool Use(Material material)
         {
@@ -33,6 +34,12 @@ namespace DeliveryGame.World
         internal static void Mossy(Material material, float strength, float side, float top)
         {
             if (Use(material)) material.SetVector(Moss,new Vector4(strength,side,top,0));
+        }
+        // Everything below "top" metres follows the ground, given as heights of a square map.
+        internal static void Rooted(Material material, float top, float lift, Texture heights, float mapSize)
+        {
+            if (!Use(material)) return;
+            material.SetVector(Root,new Vector4(top,lift,1/mapSize,heights.width)); material.SetTexture(Heights,heights);
         }
     }
 }

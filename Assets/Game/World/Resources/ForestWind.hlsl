@@ -7,7 +7,26 @@ float4 _WindMove;  // Sway and flutter in metres.
 float4 _Moss;      // Strength, height up to which moss climbs the sides, height up to which it lies on top.
 float _Skin;       // 0 plain, 1 tree, 2 plant, 3 carpet, 4 stone, 5 dead wood, 6 moss, 7 bamboo, 8 liana.
 
-void ForestSway(inout float4 positionOS)
+// Height up to which the foot of a tree follows the ground, how far its middle is raised, one over the map size, samples per side.
+float4 _RootShape;
+TEXTURE2D(_GroundHeights); SAMPLER(sampler_GroundHeights);
+
+// Bends the roots to the bumps under each of them. ForestDressing.Roots.cs does the same for the colliders.
+void ForestRoots(inout float4 positionOS)
+{
+    if (_RootShape.x <= 0) return;
+    float3 p = TransformObjectToWorld(positionOS.xyz);
+    float height = positionOS.y + _RootShape.y;
+    float follow = 1 - smoothstep(0, 1, height / _RootShape.x);
+    height *= length(float3(UNITY_MATRIX_M._m01, UNITY_MATRIX_M._m11, UNITY_MATRIX_M._m21)); // Metres.
+    if (follow <= 0) return;
+    float2 uv = (saturate(p.xz * _RootShape.z) * (_RootShape.w - 1) + .5) / _RootShape.w;
+    float ground = SAMPLE_TEXTURE2D_LOD(_GroundHeights, sampler_GroundHeights, uv, 0).r;
+    p.y += (ground - (p.y - height)) * follow;
+    positionOS.xyz = TransformWorldToObject(p);
+}
+
+void ForestWave(inout float4 positionOS)
 {
     if (_WindMove.x + _WindMove.y <= 0) return;
     float3 p = TransformObjectToWorld(positionOS.xyz), root = TransformObjectToWorld(float3(0, 0, 0));
@@ -25,6 +44,7 @@ void ForestSway(inout float4 positionOS)
     move.y -= .25 * sway * _WindMove.x;
     positionOS.xyz = TransformWorldToObject(p + move * bend);
 }
+void ForestSway(inout float4 positionOS) { ForestRoots(positionOS); ForestWave(positionOS); }
 
 #ifdef FOREST_LOOK_INCLUDED
 half ForestMoss(float3 p, half up, float height, float broad, float fine)
@@ -72,7 +92,8 @@ ForestSurface ForestSkin(half3 a, half3 n, float3 p, float height, half own)
         a = ForestMute(a, .72) * half3(1.02, .92, .62) * lerp(.65, 1.35, own); a = lerp(a, a * half3(1.5, 1.12, .5), old * .35);
         a *= 1 + .9 * saturate(1 - dot(a, half3(.2126, .7152, .0722)) / .05); // Nothing is pitch black by itself.
         a *= .72 + .5 * Grain(p * float3(26, 9, 26)).x; a = lerp(a, half3(.10, .065, .028), smoothstep(.76, .9, Grain(p * 6).y) * .25);
-        n = normalize(n + (fine.xyz - .5) * .7); s.rough = .42; s.thin = 1; s.wet = skin == 3 ? .12 : 1; // The carpet has made-up normals that all point up.
+        if (skin == 3) a *= .68; // It lies in the full sun and would bleach.
+        n = normalize(n + (fine.xyz - .5) * .7); s.rough = skin == 3 ? .95 : .42; s.thin = 1; s.wet = skin == 3 ? .12 : 1; // The carpet has made-up normals that all point up.
     }
     s.color = a; s.normal = n; return s;
 }

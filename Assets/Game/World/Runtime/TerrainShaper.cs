@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
+using DeliveryGame.Shared;
 using UnityEngine;
 
 namespace DeliveryGame.World
@@ -11,42 +13,48 @@ namespace DeliveryGame.World
         private static void Stroke(LayoutPlan p, LayoutPolyline line, float radius, Action<int, int, float, float> visit)
         {
             int n = p.Settings.HeightmapResolution; float sx = p.Settings.MapSize.x / (n - 1), sz = p.Settings.MapSize.y / (n - 1);
-            var best = new Dictionary<int, Vector2>(); // Lookup only; iteration never determines generation order.
-            var indices = new List<int>();
+            // Nearest distance and height per sample. The mark tells which ones belong to this stroke.
+            if (marks == null || marks.Length != n * n) { marks = new int[n * n]; nearest = new float[n * n]; level = new float[n * n]; stroke = 0; }
+            stroke++; indices.Clear();
             for (int i = 1; i < line.Points.Count; i++)
             {
                 var a = line.Points[i - 1]; var b = line.Points[i];
                 int x0 = Mathf.Max(0, Mathf.FloorToInt((Mathf.Min(a.x, b.x) - radius) / sx)), x1 = Mathf.Min(n - 1, Mathf.CeilToInt((Mathf.Max(a.x, b.x) + radius) / sx));
                 int z0 = Mathf.Max(0, Mathf.FloorToInt((Mathf.Min(a.z, b.z) - radius) / sz)), z1 = Mathf.Min(n - 1, Mathf.CeilToInt((Mathf.Max(a.z, b.z) + radius) / sz));
+                float dx = b.x - a.x, dz = b.z - a.z, length = dx * dx + dz * dz, most = radius * radius;
                 for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
                 {
-                    float d = LayoutGeometry.SegmentDistance(new Vector3(x * sx, 0, z * sz), a, b, out float t);
-                    if (d > radius) continue;
+                    float px = x * sx - a.x, pz = z * sz - a.z, t = length < .000001f ? 0 : (px * dx + pz * dz) / length; if (t < 0) t = 0; else if (t > 1) t = 1;
+                    px -= dx * t; pz -= dz * t; float d = px * px + pz * pz; if (d > most) continue;
                     int key = z * n + x;
-                    if (!best.TryGetValue(key, out var old)) { indices.Add(key); best.Add(key, new Vector2(d, Mathf.Lerp(a.y, b.y, t))); }
-                    else if (d < old.x) best[key] = new Vector2(d, Mathf.Lerp(a.y, b.y, t));
+                    if (marks[key] != stroke) { marks[key] = stroke; indices.Add(key); } else if (d >= nearest[key]) continue;
+                    nearest[key] = d; level[key] = a.y + (b.y - a.y) * t;
                 }
             }
-            for (int i = 0; i < indices.Count; i++)
-            { int key = indices[i]; var hit = best[key]; visit(key % n, key / n, hit.x, hit.y); }
+            for (int i = 0; i < indices.Count; i++) { int key = indices[i]; visit(key % n, key / n, Mathf.Sqrt(nearest[key]), level[key]); }
         }
+        // Kept between strokes. Maps are never made at the same time.
+        private static int[] marks;
+        private static float[] nearest, level;
+        private static int stroke;
+        private static readonly List<int> indices = new List<int>();
         public static void Build(LayoutPlan p)
         {
             var s = p.Settings; int n = s.HeightmapResolution; p.Heights = new float[n, n];
             float cell = s.MapSize.x / (n - 1); var rng = new LayoutRandom(p.Seed, 3); float rise = rng.Range(s.BoundaryRise.x, s.BoundaryRise.y);
             // Same result as BaseHeight everywhere, without measuring the distance to the river for every sample.
             var land = new float[n, n];
-            for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) land[z, x] = p.Natural(new Vector3(x * cell, 0, z * cell));
+            Parallel.For(0, n, z => { for (int x = 0; x < n; x++) land[z, x] = p.Natural(new Vector3(x * cell, 0, z * cell)); });
             foreach (var r in p.Rivers)
                 Stroke(p, r.Centerline, r.Centerline.Width / 2 + LayoutPlan.ValleyReach, (x, z, d, y) =>
                     land[z, x] = p.Valley(land[z, x], d - r.Centerline.Width / 2, p.Edge(new Vector3(x * cell, 0, z * cell)), r.WaterLevel));
-            for (int z = 0; z < n; z++) for (int x = 0; x < n; x++)
+            Parallel.For(0, n, z => { for (int x = 0; x < n; x++)
             {
                 var point = new Vector3(x * cell, 0, z * cell);
                 // A narrow inner ridge face is deliberately steeper than 35 degrees.
                 float ridge = LayoutGeometry.Smooth((s.BoundaryBand - p.Edge(point)) / 9);
                 p.Heights[z, x] = land[z, x] + rise * ridge;
-            }
+            } });
             foreach (var r in p.Rivers)
                 Stroke(p, r.Centerline, r.Centerline.Width / 2 + s.BankWidth + 5, (x, z, d, y) =>
                 {
@@ -63,6 +71,15 @@ namespace DeliveryGame.World
                     if (!r.Main && LayoutGeometry.Distance(new Vector3(x * cell, 0, z * cell), p.Rivers[0].Centerline, out _) < p.Rivers[0].Centerline.Width / 2 + 1) bed = Mathf.Min(bed, p.Heights[z, x]);
                     p.Heights[z, x] = Mathf.Lerp(p.Heights[z, x], bed, close);
                 });
+            // Hummocks beside the ways.
+            Parallel.For(0, n, z =>
+            {
+                for (int x = 0; x < n; x++)
+                {
+                    float open = p.Open[z, x]; if (open <= 0) continue;
+                    p.Heights[z, x] += p.Rise(new Vector3(x * cell, 0, z * cell), open);
+                }
+            });
             Disc(p, p.Start, s.StartRadius, 5);
             foreach (var h in p.Houses)
             {
@@ -74,12 +91,12 @@ namespace DeliveryGame.World
                     var point = new Vector3(x * cell, 0, z * cell);
                     var local = Quaternion.Euler(0, -h.Yaw, 0) * (point - h.Center);
                     // Keep the landing level through the last interpolated height sample.
-                    float landing = Mathf.Max(Mathf.Abs(local.x) - 1.8f, Mathf.Abs(local.z - 5) - 2.3f);
+                    float landing = Mathf.Max(Mathf.Abs(local.x) - 2.4f, Mathf.Abs(local.z - LayoutPlan.HobbitScale * 3.6f) - 3);
                     float d = Mathf.Min(LayoutGeometry.PadDistance(point, h), Mathf.Max(0, landing));
                     float pad = h.Center.y;
                     if (h.Kind == HouseKind.Hobbit)
                     {
-                        const float scale = 1.35f;
+                        const float scale = LayoutPlan.HobbitScale;
                         float rim = LayoutGeometry.Distance(point, h.Center) / scale;
                         float back = LayoutGeometry.Smooth((1.35f - local.z / scale) / 4);
                         pad += 1.35f * scale * back * (1 - LayoutGeometry.Smooth((rim - 3.2f) / 4.6f));
@@ -106,22 +123,22 @@ namespace DeliveryGame.World
             int n = s.HeightmapResolution;
             float cell = s.MapSize.x / (n - 1);
             var relief = new float[n, n];
-            for (int z = 0; z < n; z++) for (int x = 0; x < n; x++)
+            Parallel.For(0, n, z => { for (int x = 0; x < n; x++)
             {
                 var q = new Vector3(x * cell, 0, z * cell);
                 float clear = Mathf.Min(p.Edge(q) - s.BoundaryBand, LayoutGeometry.Distance(q, p.Start) - s.StartRadius);
                 float houseBlend = 1;
                 foreach (var h in p.Houses)
                 {
-                    if ((q - h.Center).sqrMagnitude > 900) continue;
-                    float landing = LayoutGeometry.Distance(q, h.Center + h.Forward * 5) - 2.6f;
+                    if ((q - h.Center).sqrMagnitude > 1400) continue;
+                    float landing = LayoutGeometry.Distance(q, h.Center + h.Forward * (LayoutPlan.HobbitScale * 3.6f)) - 3.2f;
                     houseBlend = Mathf.Min(houseBlend, LayoutGeometry.Smooth(Mathf.Min(landing, LayoutGeometry.PadDistance(q,h)) / 7));
                 }
                 float knoll = LayoutPlan.Noise(q.x / 27, q.z / 27, (uint)p.Seed + 701);
                 float swell = LayoutPlan.Noise(q.x / 10, q.z / 10, (uint)p.Seed + 702);
                 float root = LayoutPlan.Noise(q.x / 4, q.z / 4, (uint)p.Seed + 703);
-                relief[z,x] = (2.25f * knoll + .55f * swell + .13f * root) * houseBlend * LayoutGeometry.Smooth(clear / 14);
-            }
+                relief[z,x] = (2.25f * knoll + .55f * swell + .13f * root) * houseBlend * LayoutGeometry.Smooth(clear / 14) * (1 - .8f * p.Weight(Biome.Swamp, q));
+            } });
             void Protect(LayoutPolyline line, float border)
             {
                 float radius = line.Width / 2 + border;
@@ -183,14 +200,14 @@ namespace DeliveryGame.World
         {
             var s = p.Settings; int n = s.HeightmapResolution; float cell = s.MapSize.x / (n - 1);
             p.Masks = new LayoutMask[n * n];
-            for (int z = 0; z < n; z++) for (int x = 0; x < n; x++)
+            Parallel.For(0, n, z => { for (int x = 0; x < n; x++)
             {
                 Vector3 q = new Vector3(x * cell, 0, z * cell); LayoutMask mask = LayoutMask.None;
                 if (p.Edge(q) <= s.BoundaryBand) mask |= LayoutMask.Boundary;
                 if (LayoutGeometry.Distance(q, p.Start) <= s.StartRadius) mask |= LayoutMask.Start;
-                foreach (var h in p.Houses) if (LayoutGeometry.PadDistance(q, h) <= .01f) mask |= LayoutMask.HousePad;
+                foreach (var h in p.Houses) if ((q - h.Center).sqrMagnitude < 700 && LayoutGeometry.PadDistance(q, h) <= .01f) mask |= LayoutMask.HousePad;
                 p.Masks[z * n + x] = mask;
-            }
+            } });
             foreach (var r in p.Rivers)
                 Stroke(p, r.Centerline, r.Centerline.Width / 2 + s.BankWidth + 2, (x, z, d, y) =>
                 {

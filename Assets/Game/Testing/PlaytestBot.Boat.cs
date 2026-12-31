@@ -144,7 +144,7 @@ namespace DeliveryGame.Testing
             Check("nobody can step out into deep water", Me.IsSeated || River.Level - Me.transform.position.y < .4f, $"{Flat(middle, Boat.transform.position):F1} m from the middle of the river, " + (Me.IsSeated ? "seated" : $"out at {Flat(middle, Me.transform.position):F1} m, {River.Level - Me.transform.position.y:F2} m deep"));
             if (!Me.IsSeated) { yield return Board(); if (!Me.IsSeated || Me.Seat.Index != 0) { Check("host gets back to the oars", false, Seats()); Net.Shutdown(); yield break; } }
             float started = Time.time;
-            yield return DriveTo(9999, 150);
+            yield return DriveTo(9999, 330);
             Check("boat drives the whole river", ok && longestStop < 2, $"{Time.time - started:F0} s, top speed {topSpeed:F1} m/s, longest stop {longestStop:F1} s");
             Check("everyone and everything is still aboard", Enumerable.Range(0, 4).All(i => Boat.Occupant(i) != null) && Boat.Cargo.AttachedPackages.Count == 3, Seats());
             // The river ends in a gorge with hardly any ground. Continue on an ordinary bank halfway up the river.

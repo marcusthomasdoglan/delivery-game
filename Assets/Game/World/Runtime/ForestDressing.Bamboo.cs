@@ -8,8 +8,8 @@ namespace DeliveryGame.World
     // no trunk is close enough to be in the way of its legs, and its body hangs above a gap in the leaves.
     public sealed partial class ForestDressing
     {
-        private const int MostGroves = 16, FewestGroves = 8;
-        private const float GroveRadius = 6.5f, GroveSpacing = 34, TrunkRoom = 5.6f;
+        private const int MostGroves = 46, FewestGroves = 24;
+        private const float GroveRadius = 6.5f, GroveSpacing = 55, TrunkRoom = 5.6f;
         private readonly List<Pose> groves = new List<Pose>();
         private readonly List<Vector4> canes = new List<Vector4>();
         public IReadOnlyList<Pose> Groves => groves;
@@ -34,19 +34,19 @@ namespace DeliveryGame.World
 
             // Look at many places and keep the ones with the most open space around them.
             var options = new List<(float Room, Vector3 Point)>();
-            for (int i = 0; i < 9000; i++)
+            for (int i = 0; i < 26000; i++)
             {
                 float edge = data.BoundaryBand+9;
                 var p = new Vector3(rng.Range(edge,data.MapSize.x-edge),0,rng.Range(edge,data.MapSize.y-edge));
                 float path = Mathf.Min(Sample(trail,p),Sample(route,p));
-                if (path < 2 || path > 8.5f || Sample(water,p) < 8 ||
+                if (path < 2 || OpenAt(p) > -1.5f || owner.Plan.InHole(p,4) || owner.Plan.InPool(p,2) || Sample(water,p) < 8 ||
                     LayoutGeometry.Distance(p,data.StartCenter) < data.StartRadius+24 || !GroveLevel(p)) continue;
                 bool open = true;
                 for (int k = 0; k < houses.Count && open; k++)
-                    open = LayoutGeometry.Distance(p,data.HousePads[k].Center) > 60 || WallDistance(k,p,out _) > 14;
+                    open = LayoutGeometry.Distance(p,data.HousePads[k].Center) > 60 || WallDistance(k,p,out _) > 20;
                 if (!open) continue;
                 float room = float.MaxValue;
-                foreach (var tree in axes) room = Mathf.Min(room,LayoutGeometry.Distance(p,tree.Center)-tree.Radius);
+                foreach (var tree in axes) { float x = tree.Center.x-p.x; if (x < 20 && x > -20) room = Mathf.Min(room,LayoutGeometry.Distance(p,tree.Center)-tree.Radius); }
                 if (room >= TrunkRoom-.8f) options.Add((room,p));
             }
             options.Sort((a,b) => b.Room.CompareTo(a.Room));
@@ -89,16 +89,16 @@ namespace DeliveryGame.World
             float low = Ground(p), high = low;
             for (int i = 0; i < 8; i++)
             {
-                float y = Ground(p+Heading(i*45)*5);
+                float y = Ground(p+Heading(i*45)*4.4f);
                 low = Mathf.Min(low,y); high = Mathf.Max(high,y);
             }
             return high-low < 3;
         }
         private bool CaneClear(Vector3 p, float gap)
         {
-            if (Sample(trail,p) < .7f || Sample(route,p) < .9f || Sample(water,p) < 1.5f || !HouseClear(p,Env.Fern,1,.5f)) return false;
-            foreach (var tree in axes) if (LayoutGeometry.Distance(p,tree.Center) < tree.Radius+.5f) return false;
-            foreach (var rock in solids) if (LayoutGeometry.Distance(p,rock.Center) < rock.Radius+.2f) return false;
+            if (owner.Plan.InHole(p,.4f) || Sample(trail,p) < .7f || Sample(route,p) < .9f || Sample(water,p) < 1.5f || !HouseClear(p,Env.Fern,1,.5f)) return false;
+            foreach (var tree in axes.Near(p,.5f)) if (LayoutGeometry.Distance(p,tree.Center) < tree.Radius+.5f) return false;
+            foreach (var rock in solids.Near(p,.2f)) if (LayoutGeometry.Distance(p,rock.Center) < rock.Radius+.2f) return false;
             foreach (var cane in canes) if (LayoutGeometry.Distance(p,cane) < gap) return false;
             return true;
         }

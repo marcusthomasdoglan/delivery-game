@@ -1,8 +1,26 @@
 # World 01d rainforest
 
-Use seed 1. Generator version 6 (walkable riverbanks, English house names) changes the layout hash. The 400 x 400 m terrain uses a 513 by 513 height grid, a 25 m boundary ridge, an 18 m start clearing, six houses and twelve monster candidates. The 480 to 720 m trail target includes two branches. Tracks are 2.5 m wide. Sites reserve at least 25 m between house footprints and trail influence and exclude the forward 15-degree cone of each dead end. There are no house approaches. Foot routes are calculated after relief from the clearing and never painted, cleared or smoothed into terrain. Crossing lanes retain their 6 m geometry and the previous 4 m bridge modules. The legacy VehicleSpawn and VanRoutes names remain for compatibility. Route checks now measure walking access.
+Use seed 1. Generator version 9 (800 m map, biomes, tighter paths, holes) changes the layout hash. The 800 x 800 m terrain uses a 1025 by 1025 height grid, a 25 m boundary ridge, an 18 m start clearing, six houses and twenty monster candidates. The 480 to 720 m trail target includes two branches. Tracks are 2.5 m wide. Sites reserve at least 25 m between house footprints and trail influence and exclude the forward 15-degree cone of each dead end. There are no house approaches. Foot routes are calculated after relief from the clearing and never painted, cleared or smoothed into terrain. Crossing lanes retain their 6 m geometry and the previous 4 m bridge modules. The legacy VehicleSpawn and VanRoutes names remain for compatibility. Route checks now measure walking access.
+
+## Biomes, tighter paths and holes
+
+The map is 800 x 800 m. `LayoutPlan.Biomes.cs` scatters two zones of each biome (`ZonesPerBiome`, `ZoneRadius`), away from the river mouth and the bridge.
+
+- **Dark forest:** a closed roof of leaves (`ForestDressing.Canopy.cs`) hides the whole sky and shades the ground, so it stays dark at noon. Brush is dense.
+- **Swamp:** it always rains. Shallow pools (`MapLayout.Pools`) lie on the ground and slow whoever wades through them (`FirstPersonPlayer.IsWading`).
+- **Mist:** thick fog between the trees.
+
+`MapLayout.Climate(p)` gives how dark, rainy and misty a point is, from 0 to 1. Look and fog are in the settings; rain and pools are drawn by `ForestRenderer.Biomes.cs`.
+
+`LayoutPlan.Ways.cs` makes the forest feel like a labyrinth without being one. An invisible network of winding, forking paths decides where low hummocks rise and where tall brush grows (`ForestDressing.Biomes.cs`, Curtains). Plants above knee height stay off the paths. Tree spacing is as before, and brush can be pushed through. `MazeStep`, `WayHalfWidth` and `HummockHeight` control it. `MapLayout.Lairs` lists spots behind the brush where the Hedgegrin can wait.
+
+`HouseClearing` (24 m from the middle) keeps trees and bushes out of a circle around every house, so it can be seen. Only grass, flowers and low plants grow there.
+
+`Cracks` and `Pits` are the holes. Every one has a way out on foot; validation checks this.
 
 ## House setup and terrain
+
+All six houses are burrows for now. The treehouses are no longer placed, but their prefabs and slots remain. Burrow figures below are from before the houses were enlarged.
 
 Run RainforestSetup.GenerateDressing before validation. It rebuilds PF_House_Hobbit_A, PF_House_Hobbit_B, PF_House_Treehouse_A and PF_House_Treehouse_B in Placeholders/Houses, assigns both arrays in A/B order and sets HouseCount to 6. The source FBXs stay in Tripo. The wrappers use embedded base color or extract the original JPEG beside the model. Each has a ground-level DeliveryPoint, HouseSign, solid boxes and a shadowless DoorGlow.
 
@@ -24,13 +42,15 @@ Everything in the forest shares one look, kept in `Resources/ForestLook.hlsl`: p
 
 `ForestLook.cs` hands the shaders their textures and sky colors and adds the pass of `ForestHaze.shader`: haze that turns golden toward the sun, low mist on the river, and sun shafts read from the shadow map (half size, up to 48 m away). `ForestRenderer.Picture.cs` grades the result (ACES, bloom, vignette, film grain). ACES swallows very dark tones, so judge the night in a build and not only in the editor; the daynight playtest fails when it gets much brighter than the chosen 12 of 255 on average. Light from lamps is evened out in `ForestLight`: less glare beside the lamp, more reach.
 
+Each biome has a look of its own in the settings (`Dark`, `Rain`, `Mist`). `ForestRenderer.Mood` blends it in by day; at night only the fog stays thicker. `melt` in `ForestLook.cs` is how light far trees are against the sky: dark shapes at night, almost gone in thick mist.
+
 None of this touches the layout. `DeliveryGame.World.ForestSkin` lists the kinds of surface.
 
 ## Mist, fireflies and fallen giants
 
 `ForestDressing.Air.cs` places low mist along the rivers and fireflies near water, fallen leaves and trunks. They are flat sheets in one mesh per 48 m tile and kind; `Resources/ForestAir.shader` turns them to the camera and moves them. `ForestRenderer.Air.cs` draws them. How strong each one is belongs to the time of day: `Mist`, `Rays`, `Fireflies` and `Shine` in the sky settings (`Day`, `Golden`, `Dusk`, `Night`, `Dawn`). `Shine` is the glow of about a third of the mushroom groups.
 
-`ForestDressing.Giants.cs` lays a huge fallen trunk over the way to a house, low end on the ground, high end against a tree, with at least 2.1 m of head room. Its shelf mushrooms have the color of that house and glow faintly after dark. They stay 9 m away from the first trail, where the Bellringer walks. A map needs at least three of them to pass validation; where no spot fits, a house has none. `FallenGiants` in the settings turns them off.
+`ForestDressing.Giants.cs` lays a huge fallen trunk over the way to a house, low end on the ground, high end against a tree, with at least 2.1 m of head room. They stay 9 m away from the first trail, where the Bellringer walks. A map needs at least three of them to pass validation; where no spot fits, a house has none. `FallenGiants` in the settings turns them off.
 
 ## Ground carpet
 
@@ -48,11 +68,19 @@ KneePlants (6500 candidates, stream 115) adds art plants at 0.55 to 0.95 scale b
 
 `Resources/ForestWind.shader` draws the forest models in the shared look; its shadow and depth passes are those of URP Lit. `ForestWind.hlsl` moves the vertices in the wind and grows moss on wood and stone near the ground and on top. `ForestDressing.Enliven` sets both per model from its measured size: only the crown of a tree moves, plants bend from the foot, vines swing from the top. Bamboo and lianas stand still; moving bamboo would give the stalker away. `Resources/ForestWind.mat` keeps the instanced shader variants in player builds (menu `Delivery Game > World > Save ground cover and wind material`). When URP is upgraded, compare the passes in the shader with the new `Lit.shader`.
 
+`ForestSkin` in `ForestWind.hlsl` decides what each model is made of and lays the photo surfaces of `ForestLook.hlsl` over its plain colors. `ForestRoots` and `ForestWave` in the same file bend the roots to the ground and move the leaves; the forward pass calls them one after the other, so that the surface stays put on a swaying plant.
+
 Settings: `Litter` (0 = green everywhere), `Wind` (0 = still), `Moss` (0 = none). All shapes and textures are generated in code; no outside assets.
 
-## Roots on slopes
+## Roots on bumpy ground
 
-ForestDressing.Roots.cs seats trees, stumps and root clusters. The trunk stays upright, but the model is slanted (a shear, so nothing moves sideways) until its foot follows the hill, then lowered until every root is in the ground. RootShapes in the settings holds where the roots of each model end, 24 directions, measured a hand above its foot. After changing one of these models run "Delivery Game > World > Measure tree roots" (the liana setup does it too). ValidateDressing fails when a root hangs anywhere inside the map. On the steep rim, where nobody can walk, a few on near-cliffs still may.
+No tree, stump or root cluster may show air under its roots, and roots are solid.
+
+- **Shape.** Delivery Game > World > Measure tree roots (RootSetup.cs) reads the art and writes Settings/TreeRoots.asset. Corners on the underside of a root are drawn down into the soil, so the root itself tapers into the ground. The foot is buried 0.6 m. PF_Env_CanopyTree_A is the open tree: its roots are stretched 0.9 m taller, so a player can walk under the trunk. Of two legs with less than `LegsApart` between them only the thicker one stays. Run the menu item again after changing a tree model, or the game keeps using the old one.
+- **Ground.** The trunk stays upright. The model is slanted (a shear, so nothing moves sideways) until its foot follows the hill. Then everything below about 3 m bends to the ground right under it: ForestRoots in ForestWind.hlsl does it for the picture, Bend in ForestDressing.Roots.cs for the collider. Keep the two the same.
+- **Collision.** Each foot has its own mesh collider named Roots, with the bent shape. Closed trees keep a capsule down to the ground as a solid core. In the open tree it starts above the players. All of them together take about 0.3 s to make.
+- **Placing.** A tree turns in steps of 45 degrees until no root lies on a trail, a van route, a doorstep or in open water. The roots of two trees keep `RootsApart` between them, so there is always a way through. Open trees are rare and stand at least `OpenApart` from each other. Rocks and logs keep clear of them.
+- **Check.** ScanRoots looks up from the ground every 20 cm under every tree, and tries to walk a player under every open one. The validation fails on a single gap. The cliff around the map, where nobody can go, is left out.
 
 ## Lianas
 
@@ -100,13 +128,13 @@ Run separate Unity sessions with the project closed elsewhere. Use the prefix De
 3. Validate runs seed 1 layout checks and writes Docs/Terrain/validation.txt, seed-1.png, seed-1-start.png and a versioned determinism-baseline-v6.txt after success. Rerun in a fresh process for a persisted comparison.
 4. ValidateDressing generates twice and writes Docs/Terrain/dressing-validation.txt with hashes, generation times, counts and clearance checks. Use a graphics device for the nine 1920 x 1080 renders. With -nographics the report records the skip. The editor menu is Delivery Game > World > Validate rainforest dressing.
 
-Images in Docs/Terrain use dressing-topdown-seed1.png, dressing-aerial-seed1.png and dressing-eye-{clearing,trail,darkzone,house,hobbit,treehouse,river}-seed1.png. Eye height is 1.02 m. Hobbit and treehouse cameras look from 14 and 12 m away. The trail view looks toward house 0 from 20 m in the forest. Each chooses a front angle within 30 degrees without changing vegetation. Only the top-down PNG gets a shadow lift.
+Images in Docs/Terrain use dressing-topdown-seed1.png, dressing-aerial-seed1.png and dressing-eye-{clearing,trail,darkzone,house,hobbit,treehouse,river}-seed1.png. Eye height is 1.45 m. Hobbit and treehouse cameras look from 14 and 12 m away. The trail view looks toward house 0 from 20 m in the forest. Each chooses a front angle within 30 degrees without changing vegetation. Only the top-down PNG gets a shadow lift.
 
 Validation checks tree presence in every 50 m square and all four boundary bands, plus mean horizontal nearest-neighbor spacing across the map and in dark zones. The collider audit scans the active ForestDressing subtree for trunk capsules and large stone and log boxes. Layout objects are siblings and inactive fallback templates are excluded.
 
 ## Bamboo
 
-`ForestDressing.Bamboo.cs` plants up to 16 groves (at least 8) near trails and routes, at least 34 m apart, from cane meshes made in `Shared/BambooKit.cs`. Their middles are kept free and are listed in `MapLayout.AmbushSpots`, where the bamboo stalker stands (see `Gameplay/GP-08-bamboo-stalker.md`). `MapLayout.LowCrowns` lists the palm and understory crowns that hide a player from it. Groves are not part of the layout hash.
+`ForestDressing.Bamboo.cs` plants about 46 groves on seed 1 near trails and routes, at least 34 m apart, from cane meshes made in `Shared/BambooKit.cs`. Their middles are kept free and are listed in `MapLayout.AmbushSpots`, where the bamboo stalker stands (see `Gameplay/GP-08-bamboo-stalker.md`). `MapLayout.LowCrowns` lists the palm and understory crowns that hide a player from it. Groves are not part of the layout hash.
 
 ## Limits
 

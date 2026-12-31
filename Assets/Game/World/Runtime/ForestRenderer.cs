@@ -111,7 +111,7 @@ namespace DeliveryGame.World
                         Mathf.Min(Group, batch.Instances.Count-i*Group), i*Group);
                 }
             }
-            if (!aerial) DrawAir(camera);
+            if (!aerial) { DrawLife(camera); DrawAir(camera); DrawRain(camera); }
         }
 
     }

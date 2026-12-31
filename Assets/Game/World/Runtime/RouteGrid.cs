@@ -17,7 +17,7 @@ namespace DeliveryGame.World
         {
             this.plan = plan; s = plan.Settings; cell = s.GridCellSize; n = Mathf.RoundToInt(s.MapSize.x / cell) + 1;
             passable = new bool[n * n]; height = new float[n * n];
-            for (int i = 0; i < passable.Length; i++) { Vector3 p = Point(i); passable[i] = Clear(p, -1, s.RouteWidth / 2); height[i] = plan.Surface(p); }
+            System.Threading.Tasks.Parallel.For(0, passable.Length, i => { Vector3 p = Point(i); passable[i] = Clear(p, -1, s.RouteWidth / 2); height[i] = plan.Surface(p); });
         }
         private Vector3 Point(int id) => new Vector3(id % n * cell, 0, id / n * cell);
         private int Index(Vector3 p) => Mathf.Clamp(Mathf.RoundToInt(p.z / cell), 0, n - 1) * n + Mathf.Clamp(Mathf.RoundToInt(p.x / cell), 0, n - 1);
@@ -26,17 +26,17 @@ namespace DeliveryGame.World
             if (plan.Edge(p) < s.BoundaryBand + s.BoundaryMargin + radius) return false;
             foreach (var h in plan.Houses)
             {
-                if (LayoutGeometry.PadDistance(p, h) < radius) return false;
+                if ((p.x - h.Center.x) * (p.x - h.Center.x) + (p.z - h.Center.z) * (p.z - h.Center.z) < 900 && LayoutGeometry.PadDistance(p, h) < radius) return false;
             }
             // Bridges have rails and a drop beside them, ramps included: walk on at the ends, never over the side.
             foreach (var c in plan.Crossings)
             {
-                if (c.Type != CrossingType.Bridge) continue;
+                if (c.Type != CrossingType.Bridge || (p.x - c.Center.x) * (p.x - c.Center.x) + (p.z - c.Center.z) * (p.z - c.Center.z) > c.Length * c.Length) continue;
                 var q = Quaternion.Inverse(c.Rotation) * (p - c.Center);
                 float side = Mathf.Abs(q.x);
                 if (Mathf.Abs(q.z) <= c.Length / 2 + .5f && side > c.Width / 2 - radius && side < c.Width / 2 + radius + .3f) return false;
             }
-            for (int i = 0; i < plan.Rivers.Count; i++)
+            if (plan.ShoreAt(p) < s.BankWidth + radius + 2.5f) for (int i = 0; i < plan.Rivers.Count; i++)
             {
                 var river = plan.Rivers[i]; float distance = LayoutGeometry.Distance(p, river.Centerline, out _);
                 if (distance > river.Centerline.Width / 2 + s.BankWidth + radius + 1) continue;
@@ -61,16 +61,17 @@ namespace DeliveryGame.World
         }
         private bool Segment(Vector3 a, Vector3 b, int house)
         {
-            float distance = LayoutGeometry.Distance(a, b); int count = Mathf.Max(1, Mathf.CeilToInt(distance / s.SampleSpacing));
+            // Twice as many samples as anyone else takes, and a little stricter, so that nothing steep hides in between.
+            float distance = LayoutGeometry.Distance(a, b); int count = Mathf.Max(1, Mathf.CeilToInt(distance / s.SampleSpacing * 2));
             float previous = plan.Surface(a);
             for (int i = 0; i <= count; i++)
             {
                 Vector3 p = Vector3.Lerp(a, b, i / (float)count);
-                if (!Clear(p, house, s.RouteWidth / 2)) return false;
+                if (!Clear(p, house, s.RouteWidth / 2 + .05f)) return false;
                 Vector3 sideways = Vector3.Cross(Vector3.up, (b - a).normalized) * (s.RouteWidth / 2);
-                if (sideways.sqrMagnitude > .01f && Mathf.Abs(plan.Surface(p + sideways) - plan.Surface(p - sideways)) / s.RouteWidth > Mathf.Tan(s.RouteCrossSlope * Mathf.Deg2Rad)) return false;
+                if (sideways.sqrMagnitude > .01f && Mathf.Abs(plan.Surface(p + sideways) - plan.Surface(p - sideways)) / s.RouteWidth > Mathf.Tan((s.RouteCrossSlope - 2.5f) * Mathf.Deg2Rad)) return false;
                 float y = plan.Surface(p);
-                if (i > 0 && Mathf.Abs(y - previous) > distance / count * Mathf.Tan(s.MaxGrade * Mathf.Deg2Rad)) return false;
+                if (i > 0 && Mathf.Abs(y - previous) > distance / count * Mathf.Tan((s.MaxGrade - 1.5f) * Mathf.Deg2Rad)) return false;
                 previous = y;
             }
             return true;
@@ -95,7 +96,8 @@ namespace DeliveryGame.World
                     if (d >= 4 && (!passable[z * n + xx] || !passable[zz * n + x])) continue;
                     float distance = d < 4 ? cell : cell * 1.41421356f;
                     if (Mathf.Abs(height[next] - height[id]) > distance * Mathf.Tan(s.MaxGrade * Mathf.Deg2Rad)) continue;
-                    float gradeCost = Mathf.Abs(height[next] - height[id]) * 3;
+                    // Along the ways if possible, over a hummock only where that saves a lot.
+                    float gradeCost = Mathf.Abs(height[next] - height[id]) * 3 + distance * 2.5f * Mathf.Clamp01(plan.OpenAt(Point(next)) + 1);
                     float g = cost[id] + distance + gradeCost;
                     if (g >= cost[next]) continue;
                     // Short edges are checked against the same analytic clearance rules as smoothing.

@@ -22,14 +22,17 @@ namespace DeliveryGame.Gameplay.Editor
         // About two in five random seeds fail one, mostly on a steep riverbank. Recheck with Run-Playtest.ps1 -Mode pool when
         // RainforestMapGenerator.GeneratorVersion changes.
         private static readonly int[] CheckedSeeds = {
-            -2140597857, -2051785784, -2027522854, -2014793139, -1993798178, -1974802113, -1948446009,
-            -1916689550, -1888522853, -1707984037, -1656906490, -1629260261, -1566121383, -1362890775,
-            -1322505663, -1299396619, -1116398129, -1012136036, -956385366, -876771548, -802404501,
-            -766055955, -682103688, -595741203, -530398600, -250021670, -247947435, -192304911, -177266724,
-            -134974263, -64810757, -7, 1, 2, 4, 63128410, 158909951, 324705695, 348343114, 398066425,
-            432766454, 471209683, 639039360, 748932516, 882796150, 903334243, 1021719828, 1101800178,
-            1287180266, 1404920645, 1499141987, 1569217627, 1598682846, 1660702855, 1668499651, 1754241826,
-            1806401511, 1961716607, 2007324078, 2012723816, 2114612723
+            -2051785784, -1993798178, -1948446009, -1916689550, -1888522853, -1846269701,
+            -1779252943, -1707984037, -1566121383, -1513181416, -1488152466, -1362890775,
+            -1333546996, -1320924777, -1299396619, -1261220363, -1116398129, -1012136036,
+            -959471276, -956385366, -843261643, -792637260, -766055955, -739550950, -651432248,
+            -530398600, -356358445, -247947435, -177266724, -107181771, -64810757, -7, 1, 4,
+            83615351, 219165206, 324705695, 335407853, 348343114, 359307030, 398066425,
+            471209683, 639039360, 695182077, 718365176, 748932516, 862734693, 869682295,
+            882796150, 900233827, 924036998, 1017962173, 1021719828, 1063171216, 1108432782,
+            1123670389, 1263580595, 1269035891, 1304406383, 1341854907, 1364425513, 1464829421,
+            1660702855, 1668499651, 1693302707, 1747912767, 1754241826, 1768163074, 1806401511,
+            1831321678, 1880018426, 2007324078, 2012723816, 2072036672, 2114404432, 2117712671
         };
 
         [MenuItem("Delivery Game/Set up rainforest co-op scene")]
@@ -72,6 +75,7 @@ namespace DeliveryGame.Gameplay.Editor
             if (director == null) director = runs.gameObject.AddComponent<MonsterDirector>();
             GameplayTestSetup.Assign(director, "stalkerPrefab", BambooStalkerSetup.Ensure());
             ForestAmbienceSetup.Apply(runs);
+            if (runs.GetComponent<ZoneSounds>() == null) runs.gameObject.AddComponent<ZoneSounds>();
             ConfigureMonsters(generator, runs);
             var session = new SerializedObject(runs);
             var pool = session.FindProperty("seedPool");
@@ -117,7 +121,7 @@ namespace DeliveryGame.Gameplay.Editor
             patrol.Walk = Load<AnimationClip>(monsters + "Bellringer/Lumber.anim");
 
             var ambush = runs.GetComponent<HedgegrinAmbush>();
-            if (ambush == null) ambush = runs.gameObject.AddComponent<HedgegrinAmbush>();
+            if (ambush == null) { ambush = runs.gameObject.AddComponent<HedgegrinAmbush>(); ambush.enabled = false; } // Out of the game until the map is approved.
             ambush.World = generator;
             ambush.Monster = Load<GameObject>(monsters + "Hedgegrin/PF_Hedgegrin.prefab");
             ambush.Bush = Load<GameObject>(plants + "PF_Env_Bush_A.prefab");

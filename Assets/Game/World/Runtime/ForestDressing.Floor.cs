@@ -24,6 +24,7 @@ namespace DeliveryGame.World
         {
             if (p.x < 0 || p.z < 0 || p.x > data.MapSize.x || p.z > data.MapSize.y) return Footing.Grass;
             if (Smoothed(water,p) < 2.5f) return Footing.Mud;
+            if (Weight(Biome.Swamp,p) > .5f) return Footing.Mud;
             if (Littered(p)) return Footing.Leaves;
             var terrain = data.Terrain.terrainData; int size = terrain.alphamapResolution;
             var paint = terrain.GetAlphamaps(Mathf.Clamp((int)(p.x/data.MapSize.x*size),0,size-1),Mathf.Clamp((int)(p.z/data.MapSize.y*size),0,size-1),1,1);
@@ -52,14 +53,14 @@ namespace DeliveryGame.World
                     near[z*litterX+x] = Mathf.Max(near[z*litterX+x],1-d/reach);
                 }
             }
-            for (int z = 0; z < litterZ; z++) for (int x = 0; x < litterX; x++)
+            System.Threading.Tasks.Parallel.For(0,litterZ,z => { for (int x = 0; x < litterX; x++)
             {
                 var p = new Vector3((x+.5f)*LitterCell,0,(z+.5f)*LitterCell);
                 float patch = Mathf.PerlinNoise(p.x*.115f+ox,p.z*.115f+oz)+.3f*(Mathf.PerlinNoise(p.x*.6f+oz,p.z*.6f+ox)-.5f);
                 // Bank mud and the short grass at doors and in the clearing stay as they are.
                 if (Sample(water,p) < 2.5f || LayoutGeometry.Distance(p,data.StartCenter) < s.ClearingRadius) continue;
                 litter[z*litterX+x] = patch+.1f*Zone(p)+.5f*near[z*litterX+x] > 1-.4f*Mathf.Clamp(s.Litter,0,1.5f)-.02f;
-            }
+            } });
         }
 
         private static ForestSkin Skin(int id) => ForestKit.Kind(id) switch
@@ -73,6 +74,7 @@ namespace DeliveryGame.World
         {
             ForestWind.Made(material,Skin(id));
             float wind = s.Wind;
+            if (roots.TryGetValue(id,out var foot)) ForestWind.Rooted(material,FollowTop,foot.Lift,groundMap,data.MapSize.x);
             switch (ForestKit.Kind(id))
             {
                 case ForestKind.Tree:
@@ -105,13 +107,12 @@ namespace DeliveryGame.World
             {
                 var saved = s.FloorMaterials != null && i < s.FloorMaterials.Length ? s.FloorMaterials[i] : null;
                 return owner.Own(saved ? new Material(saved) : i == 0 ? FloorKit.Moss(texture => owner.Own(texture)) :
-                    i == 1 ? FloorKit.Caps(texture => owner.Own(texture)) : i == 2 ? FloorKit.GlowCaps(texture => owner.Own(texture)) : FloorKit.Shelves(texture => owner.Own(texture)));
+                    i == 1 ? FloorKit.Caps(texture => owner.Own(texture)) : FloorKit.GlowCaps(texture => owner.Own(texture)));
             }
             Material moss = Surface(0), cap = Surface(1);
-            Material bright = Surface(2), shelf = Surface(3);
-            floorSurfaces = new[] { moss, cap, bright, shelf };
+            Material bright = Surface(2);
+            floorSurfaces = new[] { moss, cap, bright };
             Renderer.ShineAtNight(bright,new Color(.2f,.95f,.72f));
-            Signposts(shelf);
             ForestWind.Made(moss,ForestSkin.Moss);
             var domes = new ForestRenderer.Part[3]; var caps = new ForestRenderer.Part[6];
             for (int i = 0; i < 3; i++)

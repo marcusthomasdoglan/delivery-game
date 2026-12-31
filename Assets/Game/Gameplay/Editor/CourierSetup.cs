@@ -12,6 +12,7 @@ namespace DeliveryGame.Gameplay.Editor
     public static class CourierSetup
     {
         private const string Art = "Assets/Game/Art/Characters/Courier/", Model = Art + "SK_Char_Courier.fbx";
+        private const float Size = 1.26f; // The model is 1.35 m tall, a player 1.7 m.
         private static readonly string[] Bones =
         {
             "Hips", "Spine", "Chest", "Neck", "Head",
@@ -127,7 +128,7 @@ namespace DeliveryGame.Gameplay.Editor
                     if (visual.Find(old) is Transform t) UnityEngine.Object.DestroyImmediate(t.gameObject);
                 var courier = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Model), visual);
                 courier.name = "Courier";
-                courier.transform.localPosition = Vector3.zero; courier.transform.localRotation = Quaternion.identity;
+                courier.transform.localPosition = Vector3.zero; courier.transform.localScale = Vector3.one * Size; courier.transform.localRotation = Quaternion.identity;
                 var body = courier.GetComponentInChildren<SkinnedMeshRenderer>();
                 body.sharedMaterial = material;
                 var animator = courier.GetComponent<Animator>();

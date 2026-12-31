@@ -17,7 +17,7 @@ namespace DeliveryGame.Gameplay
         [Tooltip("When filled, New Run picks from these checked maps instead of any random seed.")]
         [SerializeField] private int[] seedPool = new int[0];
         [SerializeField] private bool logLayouts = true;
-        [SerializeField, Min(0)] private float readyTimeout = 20;
+        [SerializeField, Min(0)] private float readyTimeout = 60;
         [SerializeField, Range(1, 2.8f)] private float spawnSpacing = 2;
 
         // One server-written snapshot so the number and seed always arrive together.

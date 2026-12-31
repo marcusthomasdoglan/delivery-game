@@ -31,27 +31,27 @@ namespace DeliveryGame.Gameplay.Editor
         internal static void ConfigurePlayer(GameObject root)
         {
             var controller = root.GetComponent<CharacterController>();
-            controller.height = 1.35f;
-            controller.radius = 0.39f;
-            controller.center = Vector3.up * 0.675f;
+            controller.height = 1.7f;
+            controller.radius = 0.42f;
+            controller.center = Vector3.up * 0.85f;
             controller.stepOffset = 0.3f;
             var body = root.transform.Find("Visual/PlaceholderBody");
             // The courier model replaces the capsule and already stands at the right size.
             if (body != null)
             {
                 body.localPosition = controller.center;
-                body.localScale = new Vector3(0.78f, 0.675f, 0.78f);
+                body.localScale = new Vector3(0.84f, 0.85f, 0.84f);
             }
             var camera = root.transform.Find("PlayerCamera");
-            camera.localPosition = Vector3.up * 1.02f;
+            camera.localPosition = Vector3.up * 1.45f;
             var socket = root.transform.Find("CarrySocket") ?? camera.Find("CarrySocket");
             socket.SetParent(root.transform, false);
-            socket.localPosition = new Vector3(0, 0.5f, 0.45f);
+            socket.localPosition = new Vector3(0, 0.64f, 0.56f);
             var player = new SerializedObject(root.GetComponent<FirstPersonPlayer>());
             player.FindProperty("standingHeight").floatValue = controller.height;
-            player.FindProperty("crouchingHeight").floatValue = 1;
+            player.FindProperty("crouchingHeight").floatValue = 1.2f;
             player.FindProperty("standingEye").floatValue = camera.localPosition.y;
-            player.FindProperty("crouchingEye").floatValue = 0.75f;
+            player.FindProperty("crouchingEye").floatValue = 0.98f;
             player.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -63,7 +63,7 @@ namespace DeliveryGame.Gameplay.Editor
             var manager = session.GetComponent<NetworkManager>();
             manager.NetworkConfig.EnableSceneManagement = true;
             EditorUtility.SetDirty(manager);
-            GameObject.Find("CrouchCeiling").transform.position = new Vector3(10, 1.25f, -2);
+            GameObject.Find("CrouchCeiling").transform.position = new Vector3(10, 1.48f, -2);
             var root = GameObject.Find("RunSession") ?? new GameObject("RunSession");
             var obj = root.GetComponent<NetworkObject>() ?? root.AddComponent<NetworkObject>();
             var runs = root.GetComponent<RunSession>() ?? root.AddComponent<RunSession>();

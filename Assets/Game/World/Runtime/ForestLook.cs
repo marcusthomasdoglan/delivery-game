@@ -37,9 +37,12 @@ namespace DeliveryGame.World
         }
         internal void Show(SkyLook look, Vector3 sun, Vector3 moon)
         {
-            Shader.SetGlobalColor("_ForestShine",look.Sun * Mathf.Clamp01(look.SunIntensity)); Shader.SetGlobalVector("_ForestMoon",new Vector4(moon.x,moon.y,moon.z,look.Moon));
-            Shader.SetGlobalColor(Top,Color.Lerp(look.Top,look.Haze,.65f*look.Clouds)); Shader.SetGlobalColor(Low,look.Horizon); Shader.SetGlobalColor(Glow,look.Haze);
-            Shader.SetGlobalVector(Sun,new Vector4(sun.x,sun.y,sun.z,look.Reflections)); Shader.SetGlobalVector(Shafts,new Vector4(look.Rays,ShaftReach,look.Mist,0));
+            Shader.SetGlobalVector("_ForestShine",look.Sun * Mathf.Clamp01(look.SunIntensity)); Shader.SetGlobalVector("_ForestMoon",new Vector4(moon.x,moon.y,moon.z,look.Moon));
+            // Low and Glow are light as it is, not colors to be converted: the sky shows these very numbers. Only Top is a color.
+            Shader.SetGlobalVector(Top,Color.Lerp(look.Top.linear,look.Haze,.65f*look.Clouds)); Shader.SetGlobalVector(Low,look.Horizon); Shader.SetGlobalVector(Glow,look.Haze);
+            // Far trees are dark shapes against the night sky, and nearly as light as the sky by day or in thick mist.
+            float melt = Mathf.Lerp(.42f,.8f,Mathf.Max(look.Ambient.grayscale,(look.FogDensity-.04f)/.04f));
+            Shader.SetGlobalVector(Sun,new Vector4(sun.x,sun.y,sun.z,look.Reflections)); Shader.SetGlobalVector(Shafts,new Vector4(look.Rays,ShaftReach,look.Mist,melt));
         }
         private void Begin(ScriptableRenderContext context, Camera camera)
         {

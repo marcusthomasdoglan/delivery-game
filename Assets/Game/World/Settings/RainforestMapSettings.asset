@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b421738f4ad759642ba516cd5bc19392, type: 3}
   m_Name: RainforestMapSettings
   m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.World.RainforestMapSettings
-  MapSize: {x: 400, y: 400}
+  MapSize: {x: 800, y: 800}
   TerrainHeight: 60
-  HeightmapResolution: 513
+  HeightmapResolution: 1025
   LowlandHeight: 12
   HillAmplitude: 7
   HillWavelength: 110
@@ -38,12 +38,12 @@ MonoBehaviour:
   HouseHeight: 4
   HousePadSize: 14
   PadBlend: 4
-  HouseStartDistance: 70
-  HouseSpacing: 60
+  HouseStartDistance: 160
+  HouseSpacing: 130
   HouseBoundaryMargin: 20
   HouseWaterClearance: 12
   HouseMaxOriginalSlope: 10
-  MonsterCount: 12
+  MonsterCount: 20
   MonsterStartDistance: 60
   MonsterSpacing: 15
   MonsterClearRadius: 1.5
@@ -66,7 +66,7 @@ MonoBehaviour:
   TrackTargetGrade: 8
   TrackCrossSlope: 20
   RouteCrossSlope: 25
-  TrackLengthRange: {x: 480, y: 720}
+  TrackLengthRange: {x: 480, y: 1100}
   TrackNearPadDistance: 30
   TrackEndPadDistance: 20
   DeadEndHouseDistance: 40
@@ -79,7 +79,7 @@ MonoBehaviour:
   FordOverallWidth: 10
   FordDepth: 0.25
   MaxFordDepth: 0.3
-  CameraHeight: 1.02
+  CameraHeight: 1.45
   GridCellSize: 4
   SampleSpacing: 2
   AttemptLimit: 50
@@ -95,9 +95,7 @@ MonoBehaviour:
   HobbitHousePrefabs:
   - {fileID: 9125052161243939942, guid: d2ec53927a99a4f438d24c497091cc77, type: 3}
   - {fileID: 8136130094586692786, guid: 52fcd03ba1e1ed74a875f9f9076aad96, type: 3}
-  TreehousePrefabs:
-  - {fileID: 4117130974842833932, guid: 64ad5fd0ed96f7042a9f20d8e34c12b4, type: 3}
-  - {fileID: 3452200518898763483, guid: f402c4368bc340b479e4a7af685eb3ec, type: 3}
+  TreehousePrefabs: []
   Houses: []
   BridgeDeck: {fileID: 0}
   BridgeRamp: {fileID: 0}
@@ -287,14 +285,18 @@ MonoBehaviour:
   RootShapes:
   - Slot: 0
     Tips:
-    - {x: 3.036282, y: 0.099999994, z: 1.8105596}
-    - {x: -2.5374436, y: 0.099999994, z: 3.5619235}
-    - {x: -2.55603, y: 0.1, z: 3.5372715}
-    - {x: -2.6888626, y: 0.1, z: 2.4561307}
-    - {x: -2.7326126, y: 0.1, z: 2.3310497}
-    - {x: -2.5047548, y: 0.1, z: 2.0291543}
-    - {x: -3.6014009, y: 0.1, z: -0.17356244}
-    - {x: -3.466576, y: 0.09999999, z: -0.41545254}
+    - {x: -2.5093231, y: 0.1038208, z: 2.2637901}
+    - {x: 1.3149433, y: 0.24256897, z: 2.8921623}
+    - {x: 2.4327393, y: 0.1400299, z: -2.324192}
+    - {x: -2.9274902, y: 0.18617249, z: -2.0932388}
+    - {x: -3.3809052, y: 0.044540405, z: -0.18285799}
+    - {x: 2.82407, y: 0.09933472, z: 2.0067215}
+    - {x: 3.2907028, y: 0.15060425, z: 0.14666641}
+    - {x: 0.055119753, y: 0.24385071, z: -3.453003}
+    Model: {fileID: 4300000, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
+    Body: {fileID: 7655583276342067678, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
+    Open: 1
+    Lift: 0.9
   - Slot: 1
     Tips:
     - {x: 3.6935358, y: 0.1, z: 2.5969663}
@@ -311,6 +313,10 @@ MonoBehaviour:
     - {x: 3.5614405, y: 0.1, z: -2.585805}
     - {x: 3.4004335, y: 0.099999994, z: 0.019533778}
     - {x: 4.3654604, y: 0.1, z: 0.34795445}
+    Model: {fileID: -422099469450629449, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
+    Body: {fileID: -4699116320272479368, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
+    Open: 0
+    Lift: -0.2
   - Slot: 2
     Tips:
     - {x: 1.0308734, y: 0.1, z: 0.010049073}
@@ -337,6 +343,10 @@ MonoBehaviour:
     - {x: 0.817901, y: 0.1, z: -0.5799732}
     - {x: 0.9664467, y: 0.1, z: -0.33709908}
     - {x: 1.0194656, y: 0.09999999, z: -0.13222033}
+    Model: {fileID: -9182653187692679824, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
+    Body: {fileID: 2961769430958033124, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
+    Open: 0
+    Lift: 0
   - Slot: 13
     Tips:
     - {x: 3.642288, y: 0.1, z: 2.4100966}
@@ -361,6 +371,10 @@ MonoBehaviour:
     - {x: 2.019906, y: 0.1, z: -0.3705876}
     - {x: 3.3832965, y: 0.1, z: 0.19664226}
     - {x: 2.4959412, y: 0.1, z: 1.1170199}
+    Model: {fileID: -8044577551199957468, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
+    Body: {fileID: -823460557159987191, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
+    Open: 0
+    Lift: 0
   - Slot: 14
     Tips:
     - {x: 1.1951678, y: 0.1, z: -0.03450775}
@@ -387,6 +401,10 @@ MonoBehaviour:
     - {x: 0.4055886, y: 0.1, z: -0.22707184}
     - {x: 0.74270815, y: 0.1, z: -0.24271624}
     - {x: 1.2204024, y: 0.1, z: -0.1428621}
+    Model: {fileID: -6466445863226621978, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
+    Body: {fileID: -2597040967831661469, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
+    Open: 0
+    Lift: 0
   - Slot: 22
     Tips:
     - {x: 1.0338452, y: 0.1, z: 0.28668755}
@@ -413,6 +431,10 @@ MonoBehaviour:
     - {x: 0.90734345, y: 0.1, z: -0.6290889}
     - {x: 0.8330449, y: 0.1, z: -0.47456914}
     - {x: 0.42773595, y: 0.1, z: 0.008590325}
+    Model: {fileID: 8022956613631641668, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
+    Body: {fileID: -6074672014439704016, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
+    Open: 0
+    Lift: 0
   - Slot: 23
     Tips:
     - {x: 0.7821734, y: 0.1, z: -0.06605566}
@@ -439,18 +461,23 @@ MonoBehaviour:
     - {x: 0.6311309, y: 0.1, z: -0.62059826}
     - {x: 0.7360332, y: 0.1, z: -0.29152223}
     - {x: 0.74176836, y: 0.1, z: -0.267657}
-  Vegetation: 1.2
+    Model: {fileID: -8786983069355589968, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
+    Body: {fileID: -2770830277716717720, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
+    Open: 0
+    Lift: 0
+  Vegetation: 1
   OpenGround: 3
   ClearingRadius: 5
+  HouseClearing: 24
   Litter: 1
   Wind: 1
   Moss: 0.9
   FallenGiants: 1
   BankPlantSpacing: 1.6
-  ForestLogAttempts: 210
-  ThicketPlants: 8600
-  KneePlants: 6500
-  CarpetSpacing: 0.48
+  ForestLogAttempts: 520
+  ThicketPlants: 9000
+  KneePlants: 13000
+  CarpetSpacing: 0.58
   CarpetDistance: 68
   GroundCoverMeshes:
   - {fileID: 4300000, guid: 99d8690b07b2e3249879f651e197a228, type: 2}
@@ -473,7 +500,6 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 04a7cf9e93970414aaaadd678e40d148, type: 2}
   - {fileID: 2100000, guid: 0bf38105d3c65c346b5fd14166747bd8, type: 2}
   - {fileID: 2100000, guid: ce2eab5e71aed4047aa530ac1d71c53f, type: 2}
-  - {fileID: 2100000, guid: a729e7f8e4b7eaf4db2df1ebd4f0a085, type: 2}
   NightTint: {r: 0.86, g: 0.82, b: 1, a: 1}
   TL_RainforestLeafLitter: {fileID: 8574412962073106934, guid: 19213acc7d028cd4383ddd9bba1aecd8, type: 2}
   TL_RainforestDirtPath: {fileID: 8574412962073106934, guid: 824dd3598f18bcd43baf2303d2ae1af0, type: 2}
@@ -486,6 +512,93 @@ MonoBehaviour:
   FogBlendSeconds: 1
   LivingRiver: 1
   Grading: 1
+  Flowers: 1
+  Wildlife: 1
+  MazeStep: 33
+  WayHalfWidth: {x: 2.7, y: 5.2}
+  HummockHeight: 4
+  OpenedDeadEnds: 0.75
+  ExtraWays: 0.3
+  WaysToWater: 0.45
+  Cracks: 20
+  Pits: 26
+  ZonesPerBiome: 2
+  ZoneRadius: {x: 78, y: 108}
+  Dark:
+    Top: {r: 0.11207492, g: 0.14282566, b: 0.12835401, a: 1}
+    Horizon: {r: 0.11494102, g: 0.14509702, b: 0.12315818, a: 1}
+    Ambient: {r: 0.50638634, g: 0.5563933, b: 0.516881, a: 1}
+    Sun: {r: 1, g: 0.9452768, b: 0.8322835, a: 1}
+    Haze: {r: 0.18974826, g: 0.20598412, b: 0.14733285, a: 1}
+    SunIntensity: 1.2
+    SunPitch: 34
+    MoonIntensity: 0
+    FogDensity: 0.034
+    Glow: 0.1
+    Reflections: 0.3
+    Moon: 0
+    Stars: 0
+    Mist: 0.6
+    Rays: 0.4
+    Fireflies: 0.7
+    Shine: 1
+    Life: 0
+    Exposure: 0.55
+    Contrast: 4
+    Saturation: -6
+    Bloom: 0.4
+    Split: 1
+    Clouds: 0
+  Rain:
+    Top: {r: 0.50638634, g: 0.5370987, b: 0.5370987, a: 1}
+    Horizon: {r: 0.5271128, g: 0.5468542, b: 0.5220286, a: 1}
+    Ambient: {r: 0.6799757, g: 0.71524084, b: 0.7083696, a: 1}
+    Sun: {r: 0.93092453, g: 0.95468706, b: 0.9639762, a: 1}
+    Haze: {r: 0.5838314, g: 0.5882464, b: 0.5468542, a: 1}
+    SunIntensity: 0.9
+    SunPitch: 34
+    MoonIntensity: 0
+    FogDensity: 0.027
+    Glow: 0.12
+    Reflections: 0.8
+    Moon: 0
+    Stars: 0
+    Mist: 1
+    Rays: 0
+    Fireflies: 0
+    Shine: 0.4
+    Life: 0
+    Exposure: 0.3
+    Contrast: 5
+    Saturation: -14
+    Bloom: 0.3
+    Split: 0.9
+    Clouds: 1
+  Mist:
+    Top: {r: 0.6342527, g: 0.6499564, b: 0.6342527, a: 1}
+    Horizon: {r: 0.6342527, g: 0.6499564, b: 0.6262096, a: 1}
+    Ambient: {r: 0.7353569, g: 0.76111215, b: 0.748379, a: 1}
+    Sun: {r: 1, g: 0.9639762, b: 0.8962438, a: 1}
+    Haze: {r: 0.7353569, g: 0.71524084, b: 0.6499564, a: 1}
+    SunIntensity: 1.8
+    SunPitch: 34
+    MoonIntensity: 0
+    FogDensity: 0.08
+    Glow: 0.15
+    Reflections: 0.6
+    Moon: 0
+    Stars: 0
+    Mist: 1.2
+    Rays: 0.4
+    Fireflies: 0
+    Shine: 0.3
+    Life: 0.2
+    Exposure: 0.22
+    Contrast: 3
+    Saturation: -12
+    Bloom: 0.35
+    Split: 0.9
+    Clouds: 1
   Day:
     Top: {r: 0.8322835, g: 0.85430574, b: 0.85430574, a: 1}
     Horizon: {r: 0.84338915, g: 0.83786047, b: 0.76111215, a: 1}
@@ -504,6 +617,7 @@ MonoBehaviour:
     Rays: 0.75
     Fireflies: 0
     Shine: 0.1
+    Life: 1
     Exposure: 0.32
     Contrast: 9
     Saturation: -4
@@ -528,6 +642,7 @@ MonoBehaviour:
     Rays: 1
     Fireflies: 0.15
     Shine: 0.2
+    Life: 0.9
     Exposure: 0.2
     Contrast: 8
     Saturation: 0
@@ -552,6 +667,7 @@ MonoBehaviour:
     Rays: 0.5
     Fireflies: 1
     Shine: 0.6
+    Life: 0.1
     Exposure: 0.55
     Contrast: 0
     Saturation: 0
@@ -559,11 +675,11 @@ MonoBehaviour:
     Split: 0.6
     Clouds: 0.3
   Night:
-    Top: {r: 0.017442001, g: 0.0263568, b: 0.049263418, a: 1}
-    Horizon: {r: 0.0125324, g: 0.017442001, b: 0.031266402, a: 1}
+    Top: {r: 0.009322, g: 0.014169, b: 0.026649, a: 1}
+    Horizon: {r: 0.006712, g: 0.009397, b: 0.016779, a: 1}
     Ambient: {r: 0.06570822, g: 0.08004368, b: 0.11207492, a: 1}
     Sun: {r: 0.65882355, g: 0.5411765, b: 0.45490196, a: 1}
-    Haze: {r: 0.0263568, g: 0.03876, b: 0.064046204, a: 1}
+    Haze: {r: 0.014169, g: 0.020881, b: 0.034935, a: 1}
     SunIntensity: 0
     SunPitch: 4
     MoonIntensity: 0.16
@@ -576,6 +692,7 @@ MonoBehaviour:
     Rays: 0
     Fireflies: 0.3
     Shine: 1
+    Life: 0
     Exposure: 1.6
     Contrast: 0
     Saturation: 0
@@ -600,12 +717,13 @@ MonoBehaviour:
     Rays: 0.9
     Fireflies: 0
     Shine: 0.4
+    Life: 0.5
     Exposure: 0.3
     Contrast: 5
     Saturation: -2
     Bloom: 0.35
     Split: 0.8
     Clouds: 0.5
-  TreeDistance: 150
+  TreeDistance: 125
   PlantDistance: 70
   CoverDistance: 50

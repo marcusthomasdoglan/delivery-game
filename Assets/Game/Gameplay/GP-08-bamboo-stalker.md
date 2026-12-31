@@ -15,7 +15,7 @@ The first monster: a spider as tall as the canopy whose legs pass for bamboo. It
 
 - **Getting away:** it has one observer under its body. Without a clear line to the player's head or chest for **3.2 s** it gives up and becomes a statue again. It also gives up after a hunt of 40 s. Trunks, rocks, houses, hills and low palm crowns hide you; bamboo and the boat do not.
 - People **sitting in the boat** are left alone.
-- One stalker by day, a second one at night. They start at least 60 m from the players.
+- Three stalkers by day, five at night. They start at least 60 m from the players.
 - **Dead players** watch their teammates (Space changes who) until the next run. When everyone is dead a new run starts after 10 s; money is kept. A carried package stays where they were taken.
 
 ## Where things are
@@ -26,9 +26,9 @@ The first monster: a spider as tall as the canopy whose legs pass for bamboo. It
 - `StalkerLimbs.cs`: the leg parts (furry root, thigh, knee, shin, ankle, foot, claws), made in code in the colours of the groves (`Shared/BambooKit.cs`).
 - `MonsterDirector.cs` on the `RunSession` object: how many, where, and the restart when everyone is dead.
 - `FirstPersonPlayer.Taken.cs`: being held, dying and watching teammates.
-- Groves: `World/Runtime/ForestDressing.Bamboo.cs`, up to 16 per map, listed in `MapLayout.AmbushSpots`. These are the places it walks between.
+- Groves: `World/Runtime/ForestDressing.Bamboo.cs`, about 46 on seed 1, listed in `MapLayout.AmbushSpots`. These are the places it walks between.
 - Body: two halves, as in a real spider. The front one has the jaws, the eyes and eight stumps, and one leg grows out of each; the abdomen hangs on the waist and sways behind it. Both are Tripo HD v3.1, cleaned up by `process_stalker_body.py` and `process_stalker_abdomen.py` in `ArtSource/Monsters/BambooStalker/blender` (task ids are listed there). After changing it: `Delivery Game > Rebuild bamboo stalker prefab`, which keeps the Inspector numbers.
 - The sounds (creak, knock, whoosh) are made in code and are placeholders.
-- Tests: `Tools/Run-Playtest.ps1 -Mode chase` plays 54 hunts on six maps with players who freeze, walk, sprint, hide or run from tree to tree, plus six patrols. Run it after changing any number of the hunt. On 2026-12-29 standing still or walking never saved anyone (0 of 12), sprinting straight on did 3 times in 12, hiding 6 in 12, running from tree to tree 13 in 18 (16 in 18 the run before).
+- Tests: `Tools/Run-Playtest.ps1 -Mode chase` plays hunts on map 1 (six maps until 2026-12-31) with players who freeze, walk, sprint, hide or run from tree to tree, plus six patrols. Run it after changing any number of the hunt. On 2026-12-29 standing still or walking never saved anyone (0 of 12), sprinting straight on did 3 times in 12, hiding 6 in 12, running from tree to tree 13 in 18 (16 in 18 the run before).
 - `Tools/Run-Playtest.ps1 -Mode film` films it walking, hunting and as the caught player sees it (30 pictures a second in the result folders `walk`, `hunt` and `eyes`) and reports how far the worst foot lags behind and how much a shin is stretched.
 - `Tools/Run-Playtest.ps1 -Mode stalker` checks the rest with two players. The `portrait-*.png` pictures in its result folder show the monster on a plain background.

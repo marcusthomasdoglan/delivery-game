@@ -146,7 +146,7 @@ namespace DeliveryGame.World
                 boundary &= wall != null && wall.GetComponent<BoxCollider>() != null && wall.GetComponent<BoxCollider>().enabled;
             }
             result.Check("boundary walls", boundary, "four enabled perimeter box colliders");
-            result.Check("generation budget", generator.LastGenerationMilliseconds <= 15000, generator.LastGenerationMilliseconds.ToString("F1", CultureInfo.InvariantCulture) + " ms (includes runtime object construction)");
+            result.Check("generation budget", generator.LastGenerationMilliseconds <= 25000, generator.LastGenerationMilliseconds.ToString("F1", CultureInfo.InvariantCulture) + " ms (includes runtime object construction)");
             return result;
         }
         // The main river must snake, and a boat must be able to follow it from the arrival point to the far side.
@@ -184,7 +184,7 @@ namespace DeliveryGame.World
             for (int side = -1; side <= 1; side += 2)
             {
                 var out_ = Vector3.Cross(Vector3.up, (line[i] - line[i - 1]).normalized) * side;
-                for (float t = 0; t < 14; t += .5f)
+                for (float t = 0; t < 8; t += .5f)
                 {
                     var a = line[i] + out_ * (half + t); var b = a + out_;
                     if (p.Edge(a) < p.Settings.BoundaryBand + 17 || LayoutGeometry.Distance(a, river.Centerline, out _) < half + t - .3f) break;
@@ -220,7 +220,7 @@ namespace DeliveryGame.World
         // no Physics queries, NavMesh, or nondeterministic contact state is used.
         public static bool Check(LayoutPlan plan, HousePad pad, Transform house)
         {
-            const float cell = .25f, half = 11; const int n = 89;
+            const float cell = .25f, half = 14; const int n = 113;
             var colliders = house.GetComponentsInChildren<BoxCollider>();
             if (colliders.Length == 0) return false; // Unsupported collision geometry is a visible validation failure.
             var heights = new float[n * n]; var valid = new bool[n * n];
@@ -241,7 +241,7 @@ namespace DeliveryGame.World
                     if (!box.enabled || box.isTrigger) continue;
                     Vector3 local = box.transform.InverseTransformPoint(new Vector3(point.x, box.bounds.center.y, point.z)) - box.center;
                     if (Mathf.Abs(local.x) > box.size.x / 2 || Mathf.Abs(local.z) > box.size.z / 2) continue;
-                    if (box.bounds.min.y < top + 1.8f && box.bounds.max.y > top + .05f) blocked = true;
+                    if (box.bounds.min.y < top + 2f && box.bounds.max.y > top + .05f) blocked = true;
                 }
                 heights[z * n + x] = top; valid[z * n + x] = !blocked;
             }

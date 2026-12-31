@@ -170,7 +170,7 @@ namespace DeliveryGame.Gameplay
             // The smoothed transform can trail the player by a second after a map load. Use the newest received position.
             var boat = Player.Boat;
             Vector3 feet = boat != null ? boat.SeatPose(Player.Seat.Index).position : GetComponent<OwnerNetworkTransform>().GetSpaceRelativePosition(true);
-            Vector3 eye = feet + Vector3.up * 1.02f;
+            Vector3 eye = feet + Vector3.up * Player.StandingEye;
             return Reaches(target, eye, interactionRange + hostDistanceTolerance);
         }
         private static bool Reaches(Component target, Vector3 eye, float limit)

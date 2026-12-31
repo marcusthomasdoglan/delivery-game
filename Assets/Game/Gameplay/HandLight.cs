@@ -24,8 +24,8 @@ namespace DeliveryGame.Gameplay
         [Tooltip("Added while carrying a package, so that it does not block the beam.")]
         [SerializeField] private Vector3 whileCarrying = new Vector3(.08f, .16f, .16f);
         [Tooltip("As others see it, from the player's feet.")]
-        [SerializeField] private Vector3 otherFlashlight = new Vector3(.36f, .74f, .34f);
-        [SerializeField] private Vector3 otherLantern = new Vector3(-.5f, .76f, .42f);
+        [SerializeField] private Vector3 otherFlashlight = new Vector3(.45f, .93f, .43f);
+        [SerializeField] private Vector3 otherLantern = new Vector3(-.63f, .96f, .53f);
 
         private readonly NetworkVariable<bool> lit = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
@@ -155,7 +155,7 @@ namespace DeliveryGame.Gameplay
             foreach (var other in FirstPersonPlayer.Active)
             {
                 if (other == player || other == null || other.NetworkManager != NetworkManager) continue;
-                var to = other.transform.position + Vector3.up * .7f - from.position;
+                var to = other.transform.position + Vector3.up * other.Chest - from.position;
                 float along = Vector3.Dot(to, from.forward);
                 if (along > 0 && (to - from.forward * along).magnitude < .5f + along * .2f) distance = Mathf.Min(distance, Mathf.Max(0, along - .4f));
             }

@@ -8,6 +8,8 @@ Shader "Delivery Game/Forest Wind"
         _WindMove("Wind: sway and flutter in metres", Vector) = (0, 0, 0, 0)
         _Moss("Moss: strength, side height, top height", Vector) = (0, 1, 100, 0)
         _Skin("What it is made of", Float) = 0
+        _RootShape("Roots: height that follows the ground, lift, one over map size, samples", Vector) = (0, 0, 0, 0)
+        [NoScaleOffset] _GroundHeights("Ground heights", 2D) = "black" {}
 
         // Specular vs Metallic workflow
         _WorkflowMode("WorkflowMode", Float) = 1.0
@@ -163,9 +165,9 @@ Shader "Delivery Game/Forest Wind"
             };
             Varyings WindLitPassVertex(Attributes i)
             {
-                Varyings o; UNITY_SETUP_INSTANCE_ID(i);
+                Varyings o; UNITY_SETUP_INSTANCE_ID(i); ForestRoots(i.position);
                 float3 root = TransformObjectToWorld(float3(0, 0, 0)), still = TransformObjectToWorld(i.position.xyz);
-                ForestSway(i.position);
+                ForestWave(i.position);
                 o.world = float4(TransformObjectToWorld(i.position.xyz), frac(sin(dot(root.xz, float2(12.9898, 78.233))) * 43758.5453));
                 o.still = float4(still, still.y - root.y); o.position = TransformWorldToHClip(o.world.xyz);
                 o.normal = TransformObjectToWorldNormal(i.normal); o.uv = TRANSFORM_TEX(i.uv, _BaseMap); return o;

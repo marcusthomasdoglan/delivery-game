@@ -9,7 +9,7 @@ Shader "Delivery Game/Forest Haze"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
     #include "ForestLook.hlsl"
     float4 _ShaftSize; // Size of the half size picture and of one of its dots.
-    float4 _ForestShafts; // Strength, how far they reach, mist on the water.
+    float4 _ForestShafts; // Strength, how far they reach, mist on the water, how light far trees are against the sky.
     struct Varyings { float4 position : SV_POSITION; float2 uv : TEXCOORD0; float3 way : TEXCOORD1; };
     Varyings Vert(uint id : SV_VertexID)
     {
@@ -74,7 +74,7 @@ Shader "Delivery Game/Forest Haze"
                 half s = saturate(dot(way, _ForestSun.xyz)); s *= s;
                 float f = far * unity_FogParams.x; half haze = sky ? 0 : 1 - saturate(exp2(-f * f));
                 // The fog in the shaders has one color. This turns it into that of the sky behind, a little darker for whatever stands up against it.
-                half3 c = (ForestAir(way) * lerp(1, .8, smoothstep(0, .12, way.y)) - _ForestLow.rgb) * haze;
+                half3 c = (ForestAir(way) * lerp(1, _ForestShafts.w, smoothstep(-.02, .12, way.y)) - unity_FogColor.rgb) * haze;
                 float up = GetCameraPositionWS().y + way.y * far - _ForestWater, g = far * .02; half low = sky ? 0 : exp(-max(0, up) * .55) * (1 - exp(-g * g)) * .75 * _ForestShafts.z;
                 c = c * (1 - low) + ForestHaze(way) * low;
                 half3 beam = max(0, _ForestGlow.rgb - _ForestLow.rgb * .25); // The color of sunlit dust.

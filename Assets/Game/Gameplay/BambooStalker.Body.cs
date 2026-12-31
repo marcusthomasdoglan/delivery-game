@@ -150,7 +150,7 @@ namespace DeliveryGame.Gameplay
             shown = now; shownFor = 0; tipFrom = tip;
             if (now == Mood.Wake) voice.PlayOneShot(creak, loudness);
             else if (now == Mood.Lash) voice.PlayOneShot(whoosh, loudness);
-            else if (now == Mood.Lift) { var prey = Find(act.Value.Prey); tipFrom = prey != null ? prey.transform.position + Vector3.up * .75f : act.Value.At; }
+            else if (now == Mood.Lift) { var prey = Find(act.Value.Prey); tipFrom = prey != null ? prey.transform.position + Vector3.up * prey.Chest : act.Value.At; }
             else if (now == Mood.Statue && before != Mood.Statue) voice.PlayOneShot(creak, loudness * .4f);
         }
 

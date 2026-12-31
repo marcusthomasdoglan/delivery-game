@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DeliveryGame.Shared;
 using UnityEngine;
 
 namespace DeliveryGame.World
@@ -93,10 +94,10 @@ namespace DeliveryGame.World
                     sheets.Add(p,own,light,.12f,.12f,1.6f);
                 }
             }
-            for (int i = 0; i < 1500; i++)
+            for (int i = 0; i < 5000; i++)
             {
                 var p = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y); float shore = Sample(water,p); int count = rng.Range(5,13); float reach = rng.Range(2.5f,6);
-                bool here = shore > -2 && shore < 7 ? rng.Unit() < .75f : shore > 0 && Littered(p) && rng.Unit() < .3f;
+                bool here = Zone(p) > .5f || shore > -2 && shore < 7 ? rng.Unit() < .75f : shore > 0 && Littered(p) && rng.Unit() < .3f;
                 if (here) Swarm(p,count,reach);
             }
             Swarm(data.StartCenter,24,s.ClearingRadius+2);

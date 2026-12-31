@@ -97,7 +97,7 @@ namespace DeliveryGame.Gameplay.Editor
             Box("Ramp_55_SlopeLimit", new Vector3(15, 3.5f, 10), new Vector3(5, 0.5f, 9), Quaternion.Euler(-55, 0, 0), material);
             Box("Step", new Vector3(-4, 0.125f, 0), new Vector3(3, 0.25f, 3), Quaternion.identity, material);
             Box("JumpBlock", new Vector3(3, 0.5f, 0), new Vector3(3, 1, 3), Quaternion.identity, material);
-            Box("CrouchCeiling", new Vector3(10, 1.25f, -2), new Vector3(5, 0.3f, 5), Quaternion.identity, material);
+            Box("CrouchCeiling", new Vector3(10, 1.48f, -2), new Vector3(5, 0.3f, 5), Quaternion.identity, material);
             var light = new GameObject("Sun").AddComponent<Light>();
             light.type = LightType.Directional;
             light.intensity = 1.5f;

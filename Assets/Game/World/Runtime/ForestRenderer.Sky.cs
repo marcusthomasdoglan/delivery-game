@@ -81,7 +81,8 @@ namespace DeliveryGame.World
         public void ShowTime(DayPhase phase, float progress)
         {
             if (!settings) return;
-            look = Look(settings, phase, progress);
+            Feel();
+            look = Mood(Look(settings, phase, progress));
             // It stays ahead of the arriving players all day, so they row into the light, and sinks where the river leads.
             float yaw = arrival + (phase == DayPhase.Day ? Mathf.Lerp(62, 15, progress) : phase == DayPhase.Dawn ? 62 : 15);
             var sunDirection = Quaternion.Euler(-look.SunPitch, yaw, 0) * Vector3.forward;
@@ -166,7 +167,7 @@ namespace DeliveryGame.World
                 sun.shadows = oldShadows;
                 sun.transform.rotation = oldRotation;
             }
-            ClosePicture();
+            ClosePicture(); StopRain();
             surfaces?.Close(); surfaces = null;
             if (sky) { if (Application.isPlaying) Destroy(sky); else DestroyImmediate(sky); }
             settings = null; look = null;
