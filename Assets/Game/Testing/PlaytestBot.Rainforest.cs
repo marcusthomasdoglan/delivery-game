@@ -166,7 +166,8 @@ namespace DeliveryGame.Testing
                 for (int i = 4; path != null && i < path.Count && Time.time < limit && stuck < 8; i += 2)
                 {
                     var point = path[i];
-                    yield return WalkTo(() => point, 1, 4, true, false);
+                    yield return WalkTo(() => point, 1, 2.5f, true, false);
+                    if (!ok) yield return WalkTo(() => point, 1, 5); // Leaning on a root: step round it.
                     if (!ok) stuck++;
                     metres += Flat(last, Me.transform.position); last = Me.transform.position;
                 }
@@ -221,12 +222,16 @@ namespace DeliveryGame.Testing
                     var n = c + new Vector2Int(dx, dz);
                     if (n == c || done.Contains(n)) continue;
                     float step = Mathf.Sqrt(dx * dx + dz * dz);
-                    if (!Physics.Raycast(new Vector3(n.x, height[c] + 1.2f, n.y), Vector3.down, out var hit, 3, ~0, QueryTriggerInteraction.Ignore) || hit.collider.GetComponentInParent<RiverBoat>() != null) continue;
+                    if (!Physics.Raycast(new Vector3(n.x, height[c] + 1.2f, n.y), Vector3.down, out var hit, 3, ~0, QueryTriggerInteraction.Ignore) || hit.collider.GetComponentInParent<RiverBoat>() != null || hit.collider.name == "Roots") continue; // Round the roots, not over them.
                     if (Mathf.Abs(hit.point.y - height[c]) > 0.65f * step || hit.normal.y < 0.75f) continue;
-                    int count = Physics.OverlapCapsuleNonAlloc(hit.point + Vector3.up * 0.75f, hit.point + Vector3.up * 0.95f, 0.5f, touching, ~0, QueryTriggerInteraction.Ignore);
+                    int count = Physics.OverlapCapsuleNonAlloc(hit.point + Vector3.up * 0.8f, hit.point + Vector3.up * 0.95f, 0.5f, touching, ~0, QueryTriggerInteraction.Ignore);
                     bool blocked = false;
                     for (int i = 0; i < count; i++)
                         if (!(touching[i] is TerrainCollider) && touching[i] != hit.collider && (touching[i].GetComponentInParent<NetworkObject>() == null || touching[i].GetComponentInParent<RiverBoat>() != null)) blocked = true;
+                    // Low roots, and thin ones between two places.
+                    var half = (hit.point + new Vector3(c.x, height[c], c.y)) / 2;
+                    foreach (var at in new[] { hit.point, half })
+                        blocked |= Physics.OverlapCapsule(at + Vector3.up * .85f, at + Vector3.up * .95f, .55f, ~0, QueryTriggerInteraction.Ignore).Any(t => t.name == "Roots");
                     if (blocked) continue;
                     float total = cost[c] + step * ((data.MaskAt(hit.point) & LayoutMask.Water) != 0 && hit.point.y < data.Rivers[0].WaterLevel ? 6 : 1);
                     if (cost.TryGetValue(n, out float known) && known <= total) continue;

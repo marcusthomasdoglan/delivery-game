@@ -78,7 +78,7 @@ namespace DeliveryGame.World
         {
             float layer = rng.Unit(), pick = rng.Unit();
             if (layer < (wet ? .3f : Mathf.Lerp(.52f,.74f,shade)))
-                return pick < .4f ? Env.CanopyA : pick < .78f ? Env.CanopyB : Env.Fig;
+                return pick < .12f ? Env.CanopyA : pick < .64f ? Env.CanopyB : Env.Fig;
             return pick < (wet ? .72f : .36f) ? Env.Palm : Env.Understory;
         }
 
@@ -108,9 +108,13 @@ namespace DeliveryGame.World
                 {
                     var p = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y);
                     if (!Plantable(p,2.5f)) continue;
-                    float near = float.MaxValue;
-                    foreach (var other in axes) near = Mathf.Min(near,LayoutGeometry.Distance(p,other.Root));
-                    if (near > room) { room = near; best = p; }
+                    float near = float.MaxValue, beat = room*room;
+                    foreach (var other in axes)
+                    {
+                        float x = other.Root.x-p.x, z = other.Root.z-p.z; near = Mathf.Min(near,x*x+z*z);
+                        if (near <= beat) break; // A wider gap is known already.
+                    }
+                    if (near > beat) { room = Mathf.Sqrt(near); best = p; }
                 }
                 float shade = Zone(best); int id = TreeSpecies(rng,shade,Sample(water,best) < 9);
                 float scale = TreeSize(rng,id,shade), yaw = rng.Unit()*360;
@@ -475,8 +479,17 @@ namespace DeliveryGame.World
 
         private bool Open(int id) => roots.TryGetValue(id,out var shape) && shape.Open;
 
+        // Trees to walk under stand alone: other trees and their roots leave the ways in free.
+        private const float OpenRoom = 9, OpenApart = 30;
+        private bool Alone(Vector3 p)
+        {
+            foreach (var other in axes) if (LayoutGeometry.Distance(p,other.Root) < (other.Clear > 0 ? OpenApart : OpenRoom)) return false;
+            return true;
+        }
+
         private bool TryPlace(Placement item, float spacing)
         {
+            if (Open(item.Id) && !Alone(item.Point)) { item.Id = Env.CanopyB; item.Scale /= WalkUnder; }
             int id = item.Id;
             var model = kit[id];
             var kind = ForestKit.Kind(id);
@@ -515,7 +528,8 @@ namespace DeliveryGame.World
                 foreach (var other in axes)
                 {
                     float dx = other.Root.x-p.x, dz = other.Root.z-p.z;
-                    if (dx*dx+dz*dz < spacing*spacing) return false;
+                    float apart = other.Clear > 0 ? Mathf.Max(spacing,OpenRoom) : spacing;
+                    if (dx*dx+dz*dz < apart*apart) return false;
                 }
                 if (trail[z,x] < radius+cell && model.CrownBase*item.Scale < 2.5f+radius*.45f) return false;
             }
@@ -534,6 +548,7 @@ namespace DeliveryGame.World
             Vector2 slant = Vector2.zero;
             if (rooty)
             {
+                if (!FindNeighbours(id,p,item.Scale)) return false;
                 // Turn the tree until none of its roots lies on a path.
                 int turn = 0; while (turn < 8 && !RootsFit(id,p,rotation,item.Scale)) { turn++; item.Yaw += 45; rotation = Quaternion.Euler(item.Pitch,item.Yaw,item.Roll); }
                 if (turn == 8) return false;
@@ -566,7 +581,8 @@ namespace DeliveryGame.World
             if (tree)
             {
                 trees.Add(item);
-                axes.Add(new Disc { Root = p, Center = item.Axis, Radius = item.Girth, Clear = Open(id) ? 3.4f*item.Scale : 0 });
+                feet.Add((p,World(id,p,rotation,item.Scale),Reach(id,item.Scale)));
+                axes.Add(new Disc { Root = p, Center = item.Axis, Radius = item.Girth, Clear = Open(id) ? 4.4f*item.Scale : 0 });
                 var trunk = Renderer.gameObject.AddComponent<CapsuleCollider>();
                 trunk.center = matrix.MultiplyPoint3x4(model.Trunk.center);
                 trunk.radius = item.Girth;

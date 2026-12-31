@@ -44,10 +44,10 @@ Settings: `Litter` (0 = green everywhere), `Wind` (0 = still), `Moss` (0 = none)
 
 No tree, stump or root cluster may show air under its roots, and roots are solid.
 
-- **Shape.** Delivery Game > World > Measure tree roots (RootSetup.cs) reads the art and writes Settings/TreeRoots.asset. Corners on the underside of a root are drawn down into the soil, so the root itself tapers into the ground. The foot is buried 0.6 m. PF_Env_CanopyTree_A is the open tree: its roots are stretched 0.9 m taller, so a player can walk under the trunk. Run the menu item again after changing a tree model, or the game keeps using the old one.
+- **Shape.** Delivery Game > World > Measure tree roots (RootSetup.cs) reads the art and writes Settings/TreeRoots.asset. Corners on the underside of a root are drawn down into the soil, so the root itself tapers into the ground. The foot is buried 0.6 m. PF_Env_CanopyTree_A is the open tree: its roots are stretched 0.9 m taller, so a player can walk under the trunk. Of two legs with less than `LegsApart` between them only the thicker one stays. Run the menu item again after changing a tree model, or the game keeps using the old one.
 - **Ground.** The trunk stays upright. The model is slanted (a shear, so nothing moves sideways) until its foot follows the hill. Then everything below about 3 m bends to the ground right under it: ForestRoots in ForestWind.hlsl does it for the picture, Bend in ForestDressing.Roots.cs for the collider. Keep the two the same.
-- **Collision.** Each foot has its own mesh collider named Roots, with the bent shape. Large trees keep a capsule for the trunk above it. All of them together take about 0.3 s to make.
-- **Placing.** A tree turns in steps of 45 degrees until no root lies on a trail, a van route, a doorstep or in open water. Rocks and logs keep clear of open trees.
+- **Collision.** Each foot has its own mesh collider named Roots, with the bent shape. Closed trees keep a capsule down to the ground as a solid core. In the open tree it starts above the players. All of them together take about 0.3 s to make.
+- **Placing.** A tree turns in steps of 45 degrees until no root lies on a trail, a van route, a doorstep or in open water. The roots of two trees keep `RootsApart` between them, so there is always a way through. Open trees are rare and stand at least `OpenApart` from each other. Rocks and logs keep clear of them.
 - **Check.** ScanRoots looks up from the ground every 20 cm under every tree, and tries to walk a player under every open one. The validation fails on a single gap. The cliff around the map, where nobody can go, is left out.
 
 ## Lianas

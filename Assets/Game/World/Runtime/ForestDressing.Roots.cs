@@ -40,9 +40,61 @@ namespace DeliveryGame.World
             return Mathf.Lerp(Mathf.Lerp(groundHeights[j,i],groundHeights[j,i+1],u),Mathf.Lerp(groundHeights[j+1,i],groundHeights[j+1,i+1],u),v);
         }
 
-        // Roots stay off paths, doorsteps, open water and spawn points.
+        // The ends of the roots of every tree.
+        private readonly List<(Vector3 Middle, Vector3[] Tips, float Reach)> feet = new List<(Vector3, Vector3[], float)>();
+        // A player always fits between the roots of two trees.
+        private const float RootsApart = 1.5f;
+        private Vector3[] World(int id, Vector3 p, Quaternion rotation, float scale) =>
+            roots.TryGetValue(id,out var shape) ? Array.ConvertAll(shape.Tips,tip => p+rotation*tip*scale) : Array.Empty<Vector3>();
+        private float Reach(int id, float scale)
+        {
+            float far = 0; if (roots.TryGetValue(id,out var shape)) foreach (var tip in shape.Tips) far = Mathf.Max(far,tip.x*tip.x+tip.z*tip.z);
+            return Mathf.Sqrt(far)*scale;
+        }
+        // The trees whose roots could come close. False if one is too close however this one is turned.
+        private readonly List<(Vector3 Middle, Vector3[] Tips, float Reach)> near = new List<(Vector3, Vector3[], float)>();
+        private bool FindNeighbours(int id, Vector3 p, float scale)
+        {
+            near.Clear();
+            // Nobody walks on the cliff around the map.
+            if ((data.MaskAt(p)&LayoutMask.Boundary) != 0) return true;
+            // Root clusters lean on a tree of their own.
+            float own = ForestKit.Kind(id) == ForestKind.Tree ? 0 : 3.4f; float reach = Reach(id,scale);
+            foreach (var (middle,tips,far) in feet)
+            {
+                float x = middle.x-p.x, z = middle.z-p.z, away = x*x+z*z, touch = reach+far+RootsApart; if (away > touch*touch || away < own*own) continue;
+                foreach (var tip in tips) { x = tip.x-p.x; z = tip.z-p.z; if (x*x+z*z < RootsApart*RootsApart) return false; }
+                near.Add((middle,tips,far));
+            }
+            return true;
+        }
+        private bool ClearOfOthers(int id, Vector3 p, Quaternion rotation, float scale)
+        {
+            if (near.Count == 0) return true;
+            float reach = Reach(id,scale); var mine = World(id,p,rotation,scale);
+            foreach (var (middle,tips,far) in near)
+            {
+                foreach (var a in mine) if (Off(a,middle,tips,far)) return false;
+                foreach (var b in tips) if (Off(b,p,mine,reach)) return false;
+            }
+            return true;
+            // Whether a point is too close to a root, taken as a line from the trunk to its end.
+            static bool Off(Vector3 q, Vector3 from, Vector3[] ends, float reach)
+            {
+                float u0 = q.x-from.x, v0 = q.z-from.z; reach += RootsApart; if (u0*u0+v0*v0 > reach*reach) return false;
+                foreach (var end in ends)
+                {
+                    float x = end.x-from.x, z = end.z-from.z, u = u0, v = v0, t = Mathf.Clamp01((u*x+v*z)/Mathf.Max(.0001f,x*x+z*z));
+                    u -= x*t; v -= z*t; if (u*u+v*v < RootsApart*RootsApart) return true;
+                }
+                return false;
+            }
+        }
+
+        // Roots stay off paths, doorsteps, open water, spawn points and the roots of other trees.
         private bool RootsFit(int id, Vector3 p, Quaternion rotation, float scale)
         {
+            if (!ClearOfOthers(id,p,rotation,scale)) return false;
             foreach (var tip in roots[id].Tips)
             {
                 var q = p+rotation*tip*scale;

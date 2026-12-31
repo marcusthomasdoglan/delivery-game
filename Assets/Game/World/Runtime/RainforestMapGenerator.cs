@@ -7,7 +7,7 @@ namespace DeliveryGame.World
 {
     public sealed class RainforestMapGenerator : MonoBehaviour, IMapGenerator, ISkyDisplay
     {
-        public const int GeneratorVersion = 7;
+        public const int GeneratorVersion = 8;
         public RainforestMapSettings Settings;
         [Tooltip("Test scene seed only. Gameplay must call Generate with the host's seed.")]
         public int TestSeed = 1;

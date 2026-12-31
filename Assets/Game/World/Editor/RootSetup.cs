@@ -47,7 +47,7 @@ namespace DeliveryGame.World.EditorTools
         internal static RootShape Shape(int slot, GameObject prefab)
         {
             Read(prefab,out var points,out var normals,out var uv,out var triangles);
-            var shape = new RootShape { Slot = slot, Tips = Tips(points,triangles), Open = prefab.name == "PF_Env_CanopyTree_A" };
+            var shape = new RootShape { Slot = slot, Open = prefab.name == "PF_Env_CanopyTree_A" };
             // The widest solid foot stands a little deeper, for hollows between two roots.
             shape.Lift = shape.Open ? OpenLift : prefab.name == "PF_Env_CanopyTree_B" ? -.2f : 0;
             // Corners are split where the texture has a seam. Corners at the same place must move together.
@@ -57,6 +57,8 @@ namespace DeliveryGame.World.EditorTools
                 var key = Vector3Int.RoundToInt(points[i]*2000);
                 if (!place.TryGetValue(key,out weld[i])) place[key] = weld[i] = i;
             }
+            var cut = new HashSet<int>();
+            if (shape.Open) cut = Thin(points,triangles,weld,out shape.Tips); else shape.Tips = Tips(points,triangles);
             var wood = Wood(points,triangles,weld);
             // Corners on the underside of a root.
             var under = new HashSet<int>(); var around = new Dictionary<int,Vector3>();
@@ -81,7 +83,7 @@ namespace DeliveryGame.World.EditorTools
                 }
                 else if (p.y < .7f) p.y -= Buried*(1-Mathf.SmoothStep(0,1,p.y/.7f));
                 if (shape.Open && before[i].y < StretchTop) p.y -= OpenLift*(1-Mathf.Max(0,before[i].y)/StretchTop);
-                moved[i] = p != before[i]; points[i] = p;
+                moved[i] = p != before[i] || cut.Contains(w); points[i] = p;
             }
             // New light for the parts that changed.
             var faces = new Vector3[points.Count];
@@ -95,6 +97,87 @@ namespace DeliveryGame.World.EditorTools
             shape.Body = Body(prefab.name,points,wood);
             Debug.Log($"ROOTS {prefab.name}: {shape.Tips.Length} tips, {under.Count} corners drawn down, wood {wood.Count/3} of {triangles.Count/3} triangles, body {shape.Body.triangles.Length/3}");
             return shape;
+        }
+
+        // Between some of the many legs in the art a player gets stuck. Of two legs closer than LegsApart, up to the height of
+        // a head, the thinner one goes: it is pulled up to where it leaves the trunk or a leg that stays, and ends in a short stump.
+        private const float LegsApart = .9f, HeadHeight = .9f, FootCut = .28f, HighestCut = 1.5f;
+        private static HashSet<int> Thin(List<Vector3> points, List<int> triangles, int[] weld, out Vector3[] tips)
+        {
+            var links = new HashSet<(int,int)>();
+            for (int k = 0; k < triangles.Count; k++) { int a = weld[triangles[k]], b = weld[triangles[Next(k)]]; if (a != b) links.Add(a < b ? (a,b) : (b,a)); }
+            // The pieces of the tree below a height.
+            int[] Pieces(float height)
+            {
+                var parent = Enumerable.Range(0,points.Count).ToArray();
+                int Top(int i) { while (parent[i] != i) i = parent[i] = parent[parent[i]]; return i; }
+                foreach (var (a,b) in links) if (points[a].y < height && points[b].y < height) parent[Top(a)] = Top(b);
+                return Enumerable.Range(0,points.Count).Select(i => points[weld[i]].y < height ? Top(weld[i]) : -1).ToArray();
+            }
+            var levels = new List<int[]>(); var heights = new List<float>();
+            for (float h = HighestCut; h >= FootCut; h -= .06f) { heights.Add(h); levels.Add(Pieces(h)); }
+            // Everything that hangs down: from low to high, each piece without an end that is known already. Many do not reach the ground.
+            var feet = new List<(int Id, Bounds Box)>();
+            for (int l = levels.Count-1; l >= 0; l--)
+            {
+                var piece = levels[l]; var known = new HashSet<int>(feet.Select(f => piece[f.Id]));
+                foreach (var g in Enumerable.Range(0,points.Count).Where(i => weld[i] == i && piece[i] >= 0 && !known.Contains(piece[i])).GroupBy(i => piece[i]).ToList())
+                {
+                    var box = new Bounds(points[g.First()],Vector3.zero); foreach (int i in g) box.Encapsulate(points[i]);
+                    feet.Add((g.OrderBy(i => points[i].y).First(),box));
+                }
+            }
+            // The outline of each leg at several heights, and which piece it is part of there.
+            var slices = new List<(int[] Piece, Dictionary<int,List<Vector2>> Outline)>();
+            for (float h = .06f; h <= HeadHeight; h += .07f)
+            {
+                var piece = Pieces(h); var outline = new Dictionary<int,List<Vector2>>();
+                foreach (var link in links)
+                {
+                    var (a,b) = points[link.Item1].y < points[link.Item2].y ? link : (link.Item2,link.Item1);
+                    if (points[a].y >= h || points[b].y < h) continue;
+                    var p = Vector3.Lerp(points[a],points[b],(h-points[a].y)/(points[b].y-points[a].y));
+                    if (!outline.TryGetValue(piece[a],out var list)) outline[piece[a]] = list = new List<Vector2>();
+                    list.Add(new Vector2(p.x,p.z));
+                }
+                slices.Add((piece,outline));
+            }
+            List<Vector2> Leg(int id) => slices.Where(s => s.Piece[id] >= 0 && s.Outline.ContainsKey(s.Piece[id])).SelectMany(s => s.Outline[s.Piece[id]]).ToList();
+            var stay = new List<(int Id, Bounds Box, List<Vector2> Leg)>();
+            foreach (var foot in feet.Where(f => f.Box.min.y < .3f).OrderByDescending(f => Mathf.Min(f.Box.size.x,.6f)*Mathf.Min(f.Box.size.z,.6f)*(1+Flat(f.Box.center))))
+            {
+                var leg = Leg(foot.Id);
+                if (leg.Count > 0 && stay.All(o => !slices.Any(s => s.Piece[o.Id] >= 0 && s.Piece[o.Id] == s.Piece[foot.Id]) &&
+                    leg.All(p => o.Leg.All(q => (p-q).sqrMagnitude > LegsApart*LegsApart)))) stay.Add((foot.Id,foot.Box,leg));
+            }
+            var cut = new HashSet<int>(); var target = new Dictionary<int,Vector3>();
+            foreach (var foot in feet)
+            {
+                if (stay.Any(o => o.Id == foot.Id)) continue;
+                for (int l = 0; l < levels.Count; l++)
+                {
+                    var piece = levels[l]; int mine = piece[foot.Id]; if (stay.Any(o => piece[o.Id] == mine)) continue;
+                    var all = Enumerable.Range(0,points.Count).Where(i => weld[i] == i && piece[i] == mine).ToList();
+                    var inside = new HashSet<int>(all); var rim = new HashSet<int>();
+                    foreach (var (a,b) in links) { if (inside.Contains(a) && !inside.Contains(b)) rim.Add(b); if (inside.Contains(b) && !inside.Contains(a)) rim.Add(a); }
+                    var end = Vector3.zero;
+                    if (rim.Count > 0) { foreach (int i in rim) end += points[i]/rim.Count; end.y = Mathf.Max(end.y-.25f,Mathf.Min(end.y,1.25f)); }
+                    else end = points[all.OrderByDescending(i => points[i].y).First()];
+                    foreach (int i in all) { target[i] = end; cut.Add(i); } cut.UnionWith(rim);
+                    break;
+                }
+            }
+            tips = stay.Select(f => f.Box.center).ToArray();
+            for (int i = 0; i < points.Count; i++) if (target.TryGetValue(weld[i],out var p)) points[i] = p;
+            Debug.Log($"ROOTS legs: {feet.Count} feet, {stay.Count} stay: "+string.Join("; ",stay.Select(f => $"{f.Box.center} {f.Box.size}")));
+            // Nothing is left of the triangles in between.
+            var kept = new List<int>();
+            for (int t = 0; t < triangles.Count; t += 3)
+            {
+                Vector3 a = points[triangles[t]], b = points[triangles[t+1]], c = points[triangles[t+2]];
+                if (a != b && b != c && c != a) { kept.Add(triangles[t]); kept.Add(triangles[t+1]); kept.Add(triangles[t+2]); }
+            }
+            triangles.Clear(); triangles.AddRange(kept); return cut;
         }
 
         // How high above the ground the underside of a root may be and still be drawn down.
