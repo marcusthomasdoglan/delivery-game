@@ -423,6 +423,18 @@ namespace DeliveryGame.World.EditorTools
                 }
                 Front("eye-trail",nearby,20,0);
                 View("eye-darkzone",forest.DarkView,forest.DarkDirection);
+                // Look into a bend at courier height, before the far end comes into view.
+                foreach (var way in generator.Plan.Ways)
+                {
+                    var points = way.Points;
+                    if (points.Length < 6) continue;
+                    var eye = points[1];
+                    var middle = points[points.Length/2];
+                    if (LayoutGeometry.SegmentDistance(middle,points[0],points[points.Length-1],out _) < way.Half+1 ||
+                        forest.Overgrown(eye,1.2f) || generator.Plan.ShoreAt(eye) < 25) continue;
+                    View("eye-bend",eye,middle-eye);
+                    break;
+                }
                 var h = d.HousePads[0];
                 Front("eye-house",h,10,.13f);
                 HousePad burrow = null, tree = null;

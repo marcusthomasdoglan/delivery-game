@@ -48,6 +48,16 @@ void ForestSway(inout float4 positionOS)
     // Slow gusts roll over the map from one side. Each plant answers a little differently.
     const float2 wind = float2(.83, .56);
     float t = _Time.y, own = dot(root.xz, float2(1.31, 2.17));
+    // Each clump bends about its root. Keep the tips level and break up travelling waves.
+    if (_WindMove.z > .5)
+    {
+        float phase = frac(sin(own) * 4375.13) * 6.283;
+        float lean = sin(t * (1.3 + .11 * phase) + phase);
+        p.xz += bend * (wind * (_WindMove.x * (.35 + .65 * lean))
+            + float2(-.56,.83) * (_WindMove.y * sin(t * 3.1 + phase)));
+        positionOS.xyz = TransformWorldToObject(p);
+        return;
+    }
     float gust = .5 + .5 * sin(dot(p.xz, wind) * .11 - t * .6 + 1.7 * sin(dot(p.xz, float2(-.56, .83)) * .05 + t * .13));
     float sway = (.3 + .7 * gust) * (.55 + .45 * sin(t * 1.45 + own));
     float3 flutter = float3(sin(t * 2.9 + p.x * 1.9 + p.y * 2.3), .6 * sin(t * 3.4 + p.z * 2.1 + p.x), sin(t * 2.6 + p.z * 1.7 - p.y * 1.9));

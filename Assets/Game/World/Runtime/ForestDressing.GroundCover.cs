@@ -153,8 +153,13 @@ namespace DeliveryGame.World
             {
                 var saved = s.GroundCoverMaterials != null && i < s.GroundCoverMaterials.Length ? s.GroundCoverMaterials[i] : null;
                 surfaces[i] = owner.Own(saved ? new Material(saved) : GroundCoverKit.Surface(i,texture => owner.Own(texture)));
+                if (i/tones == GroundCoverKit.MaterialSet(GroundCoverKit.Grass))
+                {
+                    surfaces[i].SetColor("_BaseColor",new Color(.69f,.60f,.71f));
+                    surfaces[i].SetColor("_EmissionColor",new Color(.20f,.15f,.22f));
+                }
                 ForestWind.Surface(surfaces[i],0,1,2);
-                if (s.Wind > 0 && i/tones != GroundCoverKit.MaterialSet(GroundCoverKit.Litter)) ForestWind.Sway(surfaces[i],.08f,.5f,.07f*s.Wind,.018f*s.Wind);
+                if (s.Wind > 0 && i/tones != GroundCoverKit.MaterialSet(GroundCoverKit.Litter)) ForestWind.Sway(surfaces[i],.11f,.58f,.021f*s.Wind,.004f*s.Wind, grass:true);
             }
             carpetParts = new ForestRenderer.Part[kinds*tones];
             carpetHeight = new float[kinds];

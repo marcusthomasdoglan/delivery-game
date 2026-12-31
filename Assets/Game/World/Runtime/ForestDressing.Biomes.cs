@@ -20,14 +20,56 @@ namespace DeliveryGame.World
             return high-low < most;
         }
 
+        // Put an occasional trunk on the inside of a bend, where a straight look
+        // would otherwise reveal both legs. Keep the outside open for running.
+        private readonly List<(Vector3 Center, Vector3 Along)> bends = new List<(Vector3, Vector3)>();
+        private void BendTrees()
+        {
+            bends.Clear();
+            var rng = new LayoutRandom(data.Seed,136);
+            foreach (var way in owner.Plan.Ways)
+            {
+                var points = way.Points;
+                if (points.Length < 4) continue;
+                var a = points[0]; var b = points[points.Length-1];
+                var along = (b-a).normalized;
+                var middle = points[points.Length/2];
+                var inside = Vector3.ProjectOnPlane(a-middle,along);
+                if (inside.magnitude < 2.5f) continue;
+                var p = middle+inside.normalized*(way.Half+.35f);
+                if (OpenAt(p) < -.65f || !Plantable(p,2)) continue;
+                bends.Add((p,along));
+                int id = rng.Unit() < .6f ? Env.Fig : Env.CanopyB;
+                TryPlace(new Placement { Id=id, Point=p, Scale=TreeSize(rng,id,Zone(p)), Yaw=rng.Unit()*360 },OpenSpacing);
+            }
+        }
+
+        private void BendBrush()
+        {
+            var rng = new LayoutRandom(data.Seed,137);
+            foreach (var (center,along) in bends)
+            {
+                var across = Vector3.Cross(Vector3.up,along);
+                for (int i = -3; i <= 3; i++)
+                {
+                    var p = center+along*(i*1.2f+rng.Range(-.35f,.35f))+across*rng.Range(-.85f,.85f);
+                    if (OpenAt(p) < -.65f) continue;
+                    int id = rng.Unit() < .55f ? Bush(rng) : Env.Broadleaf;
+                    float height = rng.Range(2.3f,3.5f)-.22f*Mathf.Abs(i);
+                    TryPlace(new Placement { Id=id, Point=p, Scale=Mathf.Min(2.5f,height/kit[id].Height), Yaw=rng.Unit()*360 },0);
+                }
+            }
+        }
+
         // Tall brush along the ways. One can push through it anywhere, but not see what stands on the other side.
         private void Curtains()
         {
+            BendBrush();
             var rng = new LayoutRandom(data.Seed,130); const float step = 1.6f;
             for (float z = 1; z < data.MapSize.y; z += step) for (float x = 1; x < data.MapSize.x; x += step)
             {
-                var p = new Vector3(x+rng.Range(-.7f,.7f),0,z+rng.Range(-.7f,.7f)); float pick = rng.Unit(), luck = rng.Unit(), tall = rng.Range(Overhead,3.1f), yaw = rng.Unit()*360, open = OpenAt(p);
-                if (open < .25f || open > 3.8f || luck > .95f*owner.Plan.Brush(p) || (data.MaskAt(p)&LayoutMask.Boundary) != 0 || Sample(trail,p) < 3) continue;
+                var p = new Vector3(x+rng.Range(-.7f,.7f),0,z+rng.Range(-.7f,.7f)); float pick = rng.Unit(), luck = rng.Unit(), tall = rng.Range(Overhead,3.6f), yaw = rng.Unit()*360, open = OpenAt(p);
+                if (open < -.6f || open > 2.9f || luck > .95f*owner.Plan.Brush(p) || (data.MaskAt(p)&LayoutMask.Boundary) != 0 || Sample(trail,p) < 3) continue;
                 int id = pick < .62f ? Bush(rng) : pick < .84f ? Env.Heliconia : Env.Broadleaf;
                 TryPlace(new Placement { Id = id, Point = p, Scale = Mathf.Min(2.5f,tall/kit[id].Height), Yaw = yaw },0);
             }

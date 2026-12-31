@@ -113,7 +113,11 @@ namespace DeliveryGame.World
             for (int i = 0; i < 6000 && sheets.Count < 1700; i++)
             {
                 var p = new Vector3(rng.Unit()*data.MapSize.x,0,rng.Unit()*data.MapSize.y); int count = rng.Range(2,5);
-                float room = 9; foreach (var trunk in axes) room = Mathf.Min(room,LayoutGeometry.Distance(p,trunk.Center)-trunk.Radius);
+                float room = 9; foreach (var neighbour in treeNeighbours.Near(p,9))
+                {
+                    var trunk = axes[neighbour.Index];
+                    room = Mathf.Min(room,LayoutGeometry.Distance(p,trunk.Center)-trunk.Radius);
+                }
                 if (room < 2.6f || Sample(water,p) < -3 || Zone(p) > .1f || Weight(Biome.Swamp,p) > .1f) continue;
                 for (int k = 0; k < count; k++)
                 {

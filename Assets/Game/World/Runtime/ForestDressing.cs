@@ -32,17 +32,21 @@ namespace DeliveryGame.World
             public Vector3 Root, Center;
             // Clear: rocks and logs keep this far away, to leave the way under the tree open.
             public float Radius, Clear;
+            public int Index;
         }
         // Every disc also stands in the list of each square it comes near, so that a plant only looks at its neighbours.
         private sealed class Discs : List<Disc>
         {
-            public const float Reach = 4;
+            private readonly float Reach;
+            public Discs(float reach = 4) { Reach = reach; }
             private const float Side = 8;
             private static readonly List<Disc> none = new List<Disc>();
             private readonly Dictionary<Vector2Int,List<Disc>> squares = new Dictionary<Vector2Int,List<Disc>>();
             public new void Add(Disc disc)
             {
-                base.Add(disc); float far = Mathf.Max(disc.Radius,disc.Clear)+Reach;
+                disc.Index = Count;
+                base.Add(disc);
+                float far = Mathf.Max(disc.Radius,disc.Clear)+Reach;
                 int x1 = Mathf.FloorToInt((disc.Center.x+far)/Side), z1 = Mathf.FloorToInt((disc.Center.z+far)/Side);
                 for (int z = Mathf.FloorToInt((disc.Center.z-far)/Side); z <= z1; z++) for (int x = Mathf.FloorToInt((disc.Center.x-far)/Side); x <= x1; x++)
                 {
@@ -53,6 +57,9 @@ namespace DeliveryGame.World
             public List<Disc> Near(Vector3 p, float reach) => reach > Reach ? this : squares.TryGetValue(new Vector2Int(Mathf.FloorToInt(p.x/Side),Mathf.FloorToInt(p.z/Side)),out var list) ? list : none;
         }
         private readonly Discs axes = new Discs();
+        // Wider queries use a separate grid so the millions of small plant checks stay cheap.
+        // Both grids retain insertion order, including when choosing random vine endpoints.
+        private readonly Discs treeNeighbours = new Discs(16);
         private readonly Discs solids = new Discs();
         private readonly List<Placement> placements = new List<Placement>();
         private readonly List<Placement> trees = new List<Placement>();
@@ -740,6 +747,17 @@ namespace DeliveryGame.World
                 bestView = score;
                 DarkView = p;
                 DarkDirection = line.Points[i+4]-p;
+            }
+            // A main track can miss the dark biome. Frame the roof from inside the forest.
+            foreach (var way in owner.Plan.Ways)
+            {
+                if (way.Points.Length < 2) continue;
+                var p = way.Points[way.Points.Length/2];
+                float score = Zone(p);
+                if (score < .8f || score <= bestView*.5f) continue;
+                bestView = 2*score;
+                DarkView = p;
+                DarkDirection = (way.Points[0]-p).normalized+Vector3.up*.48f;
             }
             float fraction = (float)dark/samples;
             dense /= Mathf.Max(1,dark);

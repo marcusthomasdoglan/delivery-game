@@ -86,7 +86,7 @@ namespace DeliveryGame.World
         public Mesh LianaPiece;
         public Material LianaMaterial;
         [Min(.1f)] public float LianaPieceLength = 2.1f;
-        [Range(0,1)] public float LianaChance = .97f;
+        [Range(0,1)] public float LianaChance = .64f;
         [Min(4)] public float RiverLianaSpacing = 7;
         public float LianaDistance = 80;
         [Tooltip("Measured from the tree models by Set up liana model. Run it again after changing a tree.")]
@@ -100,7 +100,7 @@ namespace DeliveryGame.World
         [Tooltip("Plants keep this far from the old start point. The level ground around it is StartRadius.")]
         [Min(3)] public float ClearingRadius = 5;
         [Tooltip("The open circle around every house, measured from its middle. No trees and no bushes, so one can see it.")]
-        [Range(0, 40)] public float HouseClearing = 24;
+        [Range(0, 40)] public float HouseClearing = 17;
         [Tooltip("Patches of fallen leaves with wood sorrel, moss cushions and mushrooms. 0 leaves the floor green everywhere.")]
         [Range(0,1.5f)] public float Litter = 1;
         [Tooltip("How far leaves and plants move in the wind. 0 is a still forest. Bamboo never moves.")]

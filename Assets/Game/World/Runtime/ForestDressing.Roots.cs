@@ -62,8 +62,9 @@ namespace DeliveryGame.World
             if ((data.MaskAt(p)&LayoutMask.Boundary) != 0) return true;
             // Root clusters lean on a tree of their own.
             float own = ForestKit.Kind(id) == ForestKind.Tree ? 0 : 3.4f; float reach = Reach(id,scale);
-            foreach (var (middle,tips,far) in feet)
+            foreach (var neighbour in treeNeighbours.Near(p,reach+RootsApart))
             {
+                var (middle,tips,far) = feet[neighbour.Index];
                 float x = middle.x-p.x, z = middle.z-p.z, away = x*x+z*z, touch = reach+far+RootsApart; if (away > touch*touch || away < own*own) continue;
                 foreach (var tip in tips) { x = tip.x-p.x; z = tip.z-p.z; if (x*x+z*z < RootsApart*RootsApart) return false; }
                 near.Add((middle,tips,far));

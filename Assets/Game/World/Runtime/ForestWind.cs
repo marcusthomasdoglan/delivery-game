@@ -18,10 +18,10 @@ namespace DeliveryGame.World
             return true;
         }
         // Still below "from" metres and moving fully at "full". A second pair does the same for the distance from the middle.
-        internal static void Sway(Material material, float from, float full, float metres, float flutter, float near = 0, float far = 0)
+        internal static void Sway(Material material, float from, float full, float metres, float flutter, float near = 0, float far = 0, bool grass = false)
         {
             if (!Use(material)) return;
-            material.SetVector(Shape,new Vector4(from,full,near,far)); material.SetVector(Move,new Vector4(metres,flutter,0,0));
+            material.SetVector(Shape,new Vector4(from,full,near,far)); material.SetVector(Move,new Vector4(metres,flutter,grass ? 1 : 0,0));
         }
         // Moss climbs the sides up to "side" metres and lies on top up to "top" metres.
         internal static void Mossy(Material material, float strength, float side, float top)

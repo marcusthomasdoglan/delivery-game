@@ -63,7 +63,7 @@ namespace DeliveryGame.World
         public static readonly string[] Layers = {
             "TL_RainforestLeafLitter", "TL_RainforestDirtPath", "TL_RainforestMud", "TL_RiverbankMud", "TL_Riverbed"
         };
-        private static readonly string[] Colors = { "2E4C2A", "394C2D", "2A4A2D", "2E432A", "4A463C" };
+        private static readonly string[] Colors = { "2B422A", "394C2D", "393C28", "2E432A", "4A463C" };
         public static Color Tint(string hex)
         {
             ColorUtility.TryParseHtmlString("#" + hex, out Color color);
@@ -72,11 +72,28 @@ namespace DeliveryGame.World
         public static TerrainLayer Layer(int index)
         {
             string name = Layers[index] + "Placeholder";
-            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = name };
+            // Seamless soil grain at three scales. Mipmaps keep the fine grit stable at a distance.
+            const int size = 256;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = name, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            var pixels = new Color32[size*size];
+            var rng = new LayoutRandom(1,(uint)(820+index));
             Color c = Tint(Colors[index]);
-            texture.SetPixels(new[] { c, c, c, c });
+            for (int y = 0; y < size; y++) for (int x = 0; x < size; x++)
+            {
+                float u = x/(float)size, v = y/(float)size;
+                float Grain(float scale)
+                {
+                    float a = 60+index+u*scale, b = 65+v*scale;
+                    return Mathf.Lerp(Mathf.Lerp(Mathf.PerlinNoise(a,b),Mathf.PerlinNoise(a-scale,b),u),
+                        Mathf.Lerp(Mathf.PerlinNoise(a,b-scale),Mathf.PerlinNoise(a-scale,b-scale),u),v)-.5f;
+                }
+                Color soil = c*(1+.42f*Grain(6)+.38f*Grain(31)+rng.Range(-.09f,.09f));
+                soil.a = 1;
+                pixels[y*size+x] = soil;
+            }
+            texture.SetPixels32(pixels);
             texture.Apply();
-            return new TerrainLayer { name = name, diffuseTexture = texture, smoothness = .05f,
+            return new TerrainLayer { name = name, diffuseTexture = texture, tileSize = Vector2.one*(5.3f+index*.7f), smoothness = .05f,
                 smoothnessSource = TerrainLayerSmoothnessSource.ConstantOnly };
         }
 

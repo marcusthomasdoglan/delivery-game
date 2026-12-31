@@ -9,9 +9,9 @@ namespace DeliveryGame.World
     public sealed partial class ForestDressing
     {
         private static readonly int[] Bushes = { Env.BushA, Env.BushB, Env.BushC, Env.BushD };
-        private const float OpenSpacing = 9f, DarkSpacing = 6.3f, EdgeSpacing = 9f;
+        private const float OpenSpacing = 7.6f, DarkSpacing = 5.8f, EdgeSpacing = 8.3f;
         // On the ways there is room to walk and to run.
-        private const float WaySpacing = 15f, DarkWaySpacing = 8.5f;
+        private const float WaySpacing = 10.8f, DarkWaySpacing = 7.6f;
 
         // How long each part took, for tuning. Never read by the map itself.
         internal readonly List<(string Name, double Milliseconds)> Timings = new List<(string, double)>();
@@ -26,7 +26,8 @@ namespace DeliveryGame.World
         }
         private void Trees()
         {
-            ScatterTrees(new LayoutRandom(data.Seed,102),24000);
+            BendTrees();
+            ScatterTrees(new LayoutRandom(data.Seed,102),34000);
             BankPalms();
             ScreenHouses(true);
             MoreTrees();
@@ -68,7 +69,7 @@ namespace DeliveryGame.World
         private static int TreeSpecies(LayoutRandom rng, float shade, bool wet)
         {
             float layer = rng.Unit(), pick = rng.Unit();
-            if (layer < (wet ? .3f : Mathf.Lerp(.52f,.74f,shade)))
+            if (layer < (wet ? .4f : Mathf.Lerp(.65f,.79f,shade)))
                 return pick < .12f ? Env.CanopyA : pick < .64f ? Env.CanopyB : Env.Fig;
             return pick < (wet ? .72f : .36f) ? Env.Palm : Env.Understory;
         }
@@ -79,7 +80,7 @@ namespace DeliveryGame.World
             float size = rng.Range(.8f,1.25f);
             if (id == Env.Understory) return size;
             if (id == Env.Palm) return Mathf.Clamp(size,.85f,1.15f);
-            size = Mathf.Clamp(Mathf.Lerp(size,1.25f,shade*.73f),.91f,1.13f);
+            size = Mathf.Clamp(Mathf.Lerp(size,1.25f,.18f+shade*.55f),.97f,1.16f);
             // Players walk under the first kind. Smaller ones have entrances that are too tight.
             return id == Env.CanopyA ? Mathf.Max(size,1)*WalkUnder : id == Env.Fig ? size*1.09f : size;
         }
@@ -125,7 +126,9 @@ namespace DeliveryGame.World
                 bool edge = (data.MaskAt(p)&LayoutMask.Boundary) != 0;
                 bool wet = Sample(water,p) < 9;
                 if (rng.Unit() > .66f+.34f*shade && !edge && !wet) continue;
-                float open = OpenAt(p); bool way = open < 0;
+                float open = OpenAt(p);
+                // Leave the narrow middle runnable. Pack trunks closer on the shoulders.
+                bool way = open < -1.3f;
                 int id = TreeSpecies(rng,shade,wet);
                 float scale = TreeSize(rng,id,shade);
                 TryPlace(new Placement { Id=id, Point=p, Scale=scale, Yaw=rng.Unit()*360 },
@@ -453,7 +456,7 @@ namespace DeliveryGame.World
         private const float OpenRoom = 11, OpenApart = 34;
         private bool Alone(Vector3 p)
         {
-            foreach (var other in axes) if (LayoutGeometry.Distance(p,other.Root) < (other.Clear > 0 ? OpenApart : OpenRoom)) return false;
+            foreach (var other in treeNeighbours.Near(p,OpenRoom)) if (LayoutGeometry.Distance(p,other.Root) < (other.Clear > 0 ? OpenApart : OpenRoom)) return false;
             return true;
         }
 
@@ -503,7 +506,7 @@ namespace DeliveryGame.World
             if (tree)
             {
                 if (UnderGiant(p,Mathf.Max(model.Trunk.extents.x,model.Trunk.extents.z)*item.Scale)) return false;
-                foreach (var other in axes)
+                foreach (var other in treeNeighbours.Near(p,Mathf.Max(spacing,OpenRoom)))
                 {
                     float dx = other.Root.x-p.x, dz = other.Root.z-p.z;
                     float apart = other.Clear > 0 ? Mathf.Max(spacing,OpenRoom) : spacing;
@@ -560,7 +563,11 @@ namespace DeliveryGame.World
             if (tree)
             {
                 trees.Add(item);
-                feet.Add((p,World(id,p,rotation,item.Scale),Reach(id,item.Scale)));
+                float rootReach = Reach(id,item.Scale);
+                feet.Add((p,World(id,p,rotation,item.Scale),rootReach));
+                // Include the offset between the root and trunk, and the extra room around walk-through trees.
+                float padding = Mathf.Max(rootReach,LayoutGeometry.Distance(p,item.Axis)+item.Girth);
+                treeNeighbours.Add(new Disc { Root=p, Center=p, Radius=padding, Clear=Open(id) ? OpenApart : 0 });
                 axes.Add(new Disc { Root = p, Center = item.Axis, Radius = item.Girth, Clear = Open(id) ? 4.4f*item.Scale : 0 });
                 var trunk = Renderer.gameObject.AddComponent<CapsuleCollider>();
                 trunk.center = matrix.MultiplyPoint3x4(model.Trunk.center);

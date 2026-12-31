@@ -25,11 +25,15 @@ namespace DeliveryGame.World
             var leaves = new Material[3];
             for (int i = 0; i < leaves.Length; i++)
             {
-                // The green of the undergrowth, so the build has every shader variant it needs.
-                leaves[i] = owner.Own(GroundCoverKit.Surface(GroundCoverKit.MaterialSet(GroundCoverKit.Leafy)*GroundCoverKit.Tones+i%2,texture => owner.Own(texture)));
-                leaves[i].SetColor("_BaseColor",leaves[i].GetColor("_BaseColor")*(i == 2 ? .3f : i == 0 ? 1.9f : 2.7f));
-                // Some light comes through the leaves from above.
-                leaves[i].SetColor("_EmissionColor",leaves[i].GetColor("_EmissionColor")*(i == 2 ? .1f : i == 0 ? 1.6f : 2.6f));
+                // Mean greens sampled from canopy trees A and B, with the same night grade.
+                var tint = ForestKit.Tint(i == 0 ? "2F4E1B" : "2C4229") * s.NightTint;
+                leaves[i] = owner.Own(new Material(Shader.Find("Universal Render Pipeline/Lit"))
+                    { name = "Canopy foliage", enableInstancing = true, doubleSidedGI = true });
+                leaves[i].SetFloat("_Cull",0);
+                leaves[i].SetFloat("_Smoothness",.04f);
+                leaves[i].SetTexture("_BaseMap",Texture2D.whiteTexture);
+                leaves[i].SetColor("_BaseColor",i == 2 ? tint*.48f : tint);
+                leaves[i].SetColor("_EmissionColor",Color.black);
                 ForestWind.Surface(leaves[i],0,1,i == 2 ? 0 : 2);
                 if (s.Wind > 0) ForestWind.Sway(leaves[i],-3,1,.05f*s.Wind,.02f*s.Wind);
             }

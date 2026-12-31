@@ -108,7 +108,7 @@ namespace DeliveryGame.World
         private Terrain BuildTerrain()
         {
             int n = Settings.HeightmapResolution;
-            var data = Own(new TerrainData { name = "RainforestTerrain", heightmapResolution = n, size = new Vector3(Settings.MapSize.x, Settings.TerrainHeight, Settings.MapSize.y), alphamapResolution = n - 1, baseMapResolution = 512 });
+            var data = Own(new TerrainData { name = "RainforestTerrain", heightmapResolution = n, size = new Vector3(Settings.MapSize.x, Settings.TerrainHeight, Settings.MapSize.y), alphamapResolution = n - 1, baseMapResolution = n - 1 });
             var normalized = new float[n, n];
             for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) normalized[z, x] = Plan.Heights[z, x] / Settings.TerrainHeight;
             data.SetHeights(0, 0, normalized);
@@ -116,7 +116,7 @@ namespace DeliveryGame.World
             var terrain = go.GetComponent<Terrain>(); var shader = Shader.Find("Universal Render Pipeline/Terrain/Lit");
             if (Settings.TerrainMaterial != null) terrain.materialTemplate = Own(new Material(Settings.TerrainMaterial));
             else if (shader != null) terrain.materialTemplate = Own(new Material(shader));
-            terrain.heightmapPixelError = 1; terrain.drawInstanced = true; return terrain;
+            terrain.heightmapPixelError = .5f; terrain.drawInstanced = true; return terrain;
         }
         private void BuildWalls()
         {

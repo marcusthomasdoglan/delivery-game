@@ -82,8 +82,9 @@ namespace DeliveryGame.World
             void Around(int i, float from, float to)
             {
                 near.Clear(); var at = trees[i].Axis;
-                for (int j = 0; j < trees.Count; j++)
+                foreach (var neighbour in treeNeighbours.Near(at,to))
                 {
+                    int j = neighbour.Index;
                     float dx = trees[j].Axis.x-at.x; if (dx > to || dx < -to) continue;
                     float d = LayoutGeometry.Distance(trees[i].Axis,trees[j].Axis);
                     if (j != i && d >= from && d <= to) near.Add(j);
@@ -232,8 +233,10 @@ namespace DeliveryGame.World
         {
             // The trunks first: that is quicker.
             float left = Mathf.Min(a.x,b.x)-6, right = Mathf.Max(a.x,b.x)+6, front = Mathf.Min(a.z,b.z)-6, back = Mathf.Max(a.z,b.z)+6;
-            for (int k = 0; k < trees.Count; k++)
+            float halfSpan = Mathf.Max(right-left,back-front)*.5f;
+            foreach (var neighbour in treeNeighbours.Near((a+b)*.5f,halfSpan))
             {
+                int k = neighbour.Index;
                 var at = axes[k].Center; if (at.x < left || at.x > right || at.z < front || at.z > back || k == i || k == j) continue;
                 float gap = LayoutGeometry.SegmentDistance(trees[k].Axis,a,b,out _);
                 if (gap < trees[k].Girth+.35f) return false;
