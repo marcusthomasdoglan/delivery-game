@@ -42,7 +42,8 @@ namespace DeliveryGame.World
             p = SeatRoots(id,p,rotation,scale,out var slant); p.y = Mathf.Max(p.y,level-TrunkSunk+roots[id].Lift*scale);
             var matrix = Matrix4x4.Translate(p)*Slanted(slant)*Matrix4x4.Translate(-p)*Matrix4x4.TRS(p,rotation,Vector3.one*scale);
             var axis = matrix.MultiplyPoint3x4(model.Trunk.center); var middle = axis; axis.y = level;
-            if (!TrunkFits(axis,girth,level)) return;
+            // On the steepest parts of the bed roots cannot lie down all the way.
+            if (slant.magnitude > MaxSlant*.99f || !TrunkFits(axis,girth,level)) return;
             rooted.Add((id,matrix,scale)); foreach (var part in model.Parts) Renderer.Add(p,matrix,part); riverTrunks.Add(axis);
             var body = new GameObject(RiverTrunk).AddComponent<CapsuleCollider>(); body.transform.SetParent(Renderer.transform,false); body.transform.position = middle;
             body.radius = girth; body.height = model.Trunk.size.y*scale;

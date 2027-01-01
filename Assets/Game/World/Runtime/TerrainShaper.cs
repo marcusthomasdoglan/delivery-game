@@ -92,7 +92,7 @@ namespace DeliveryGame.World
                     var point = new Vector3(x * cell, 0, z * cell);
                     var local = Quaternion.Euler(0, -h.Yaw, 0) * (point - h.Center);
                     // Keep the landing level through the last interpolated height sample.
-                    float landing = Mathf.Max(Mathf.Abs(local.x) - 2.4f, Mathf.Abs(local.z - LayoutPlan.HobbitScale * 3.6f) - 3);
+                    float landing = Mathf.Max(Mathf.Abs(local.x - h.Door.x) - 2.4f, Mathf.Abs(local.z - h.Door.y - 2.46f) - 3);
                     float d = Mathf.Min(LayoutGeometry.PadDistance(point, h), Mathf.Max(0, landing));
                     float pad = h.Center.y;
                     if (h.Kind == HouseKind.Hobbit)
@@ -132,7 +132,7 @@ namespace DeliveryGame.World
                 foreach (var h in p.Houses)
                 {
                     if ((q - h.Center).sqrMagnitude > 1400) continue;
-                    float landing = LayoutGeometry.Distance(q, h.Center + h.Forward * (LayoutPlan.HobbitScale * 3.6f)) - 3.2f;
+                    float landing = LayoutGeometry.Distance(q, h.Landing) - 3.2f;
                     houseBlend = Mathf.Min(houseBlend, LayoutGeometry.Smooth(Mathf.Min(landing, LayoutGeometry.PadDistance(q,h)) / 7));
                 }
                 float knoll = LayoutPlan.Noise(q.x / 27, q.z / 27, (uint)p.Seed + 701);

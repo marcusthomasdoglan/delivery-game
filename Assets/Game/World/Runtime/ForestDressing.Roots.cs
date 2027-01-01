@@ -106,7 +106,7 @@ namespace DeliveryGame.World
                 {
                     var h = data.HousePads[i]; if (LayoutGeometry.Distance(q,h.Center) > 20) continue;
                     if (WallDistance(i,q,out var local) < .5f) return false;
-                    if (Mathf.Abs(local.x) < 1.6f && Mathf.Abs(local.z-Vector3.Dot(h.DropOff.position-h.Center,h.Forward)) < 1.8f) return false;
+                    if (Mathf.Abs(local.x-h.Door.x) < 1.6f && Mathf.Abs(local.z-Vector3.Dot(h.DropOff.position-h.Center,h.Forward)) < 1.8f) return false;
                 }
             }
             return true;
@@ -129,6 +129,7 @@ namespace DeliveryGame.World
             p.y = mean-slant.x*mx-slant.y*mz+roots[id].Lift*scale;
             return p;
         }
+        private float evenness = 1; // Lower for a tree that has to stand on even ground.
         // Whether the ground under a foot bulges or drops more than its roots can follow.
         private bool Uneven(int id, Vector3 p, float scale, Vector2 slant)
         {
@@ -136,7 +137,7 @@ namespace DeliveryGame.World
             for (int i = 0; i < 24; i++)
             {
                 var q = Heading(i*45)*(reach*(1+i/8)/3);
-                if (Mathf.Abs(GroundAt(p.x+q.x,p.z+q.z)-foot-slant.x*q.x-slant.y*q.z) > .32f*scale+.45f) return true;
+                if (Mathf.Abs(GroundAt(p.x+q.x,p.z+q.z)-foot-slant.x*q.x-slant.y*q.z) > (.32f*scale+.45f)*evenness) return true;
             }
             return false;
         }
@@ -251,7 +252,7 @@ namespace DeliveryGame.World
                     if (under && hit.distance > .06f && body.Raycast(up,out var first,2) && first.distance > hit.distance-.002f && !Ledge(matrix,scale,from) && Seen(body,from+Vector3.up*(hit.distance/2),reach)) { air++; high = Mathf.Max(high,hit.distance); }
                 }
                 if (air < 2) continue;
-                hanging++; worst = Mathf.Max(worst,high); found?.Add(middle); names.TryGetValue(ForestKit.Slots[id],out int count); names[ForestKit.Slots[id]] = count+1;
+                hanging++; worst = Mathf.Max(worst,high); found?.Add(middle); if (hanging < 6) tight += FormattableString.Invariant($" [air under {ForestKit.Slots[id]} at {middle.x:F1},{middle.z:F1}, {scale:F2}x, slope {new Vector2(matrix.m10,matrix.m12).magnitude/scale:F2}]"); names.TryGetValue(ForestKit.Slots[id],out int count); names[ForestKit.Slots[id]] = count+1;
             }
             foreach (var mesh in level.Values) UnityEngine.Object.DestroyImmediate(mesh.gameObject);
             Physics.queriesHitBackfaces = backs; UnityEngine.Object.DestroyImmediate(probe.gameObject);

@@ -50,34 +50,44 @@ namespace DeliveryGame.World
         // One crossing for every stretch of river, at the place that is easiest to reach.
         private void BankStands()
         {
-            var river = data.Rivers[0]; var line = river.Centerline; var points = line.Points; float along = 0, last = -1000; int window = 0;
-            Crossing best = null; float score = float.MaxValue, at = 0;
-            void Keep()
+            var river = data.Rivers[0]; var line = river.Centerline; var points = line.Points; var along = new float[points.Count];
+            for (int i = 1; i < points.Count; i++) along[i] = along[i-1]+LayoutGeometry.Distance(points[i-1],points[i]);
+            var found = new List<float>();
+            void Seek(float from, float to, float every, bool hard)
             {
-                if (best == null) return;
-                crossings.Add(best); vineStands.Add(best.A); vineStands.Add(best.B); last = at; best = null; score = float.MaxValue;
-            }
-            for (int i = 3; i < points.Count-3; i++)
-            {
-                along += LayoutGeometry.Distance(points[i-1],points[i]);
-                int now = Mathf.FloorToInt(along/s.VineCrossingSpacing); if (now != window) { Keep(); window = now; }
-                // A little wider where nothing better is near.
-                float wide = Mathf.Max(0,line.HalfAt(i)*2-s.VineReach); if (along-last < s.VineCrossingSpacing*.55f || wide > 9) continue;
-                var way = points[i+2]-points[i-2]; way.y = 0; way.Normalize();
-                foreach (float turn in new[] { 90f,78f,102f })
+                Crossing best = null; float score = float.MaxValue, at = 0, last = -1000; int window = 0; onRoute = hard;
+                void Keep()
                 {
-                    var over = Quaternion.Euler(0,turn,0)*way;
-                    var a = FindStand(points[i],-over,line.HalfAt(i),river.WaterLevel); if (a == null) continue;
-                    var b = FindStand(points[i],over,line.HalfAt(i),river.WaterLevel); if (b == null) continue;
-                    // Both decks at the same height, high enough for the vine to clear the boats.
-                    float span = LayoutGeometry.Distance(a.Edge,b.Edge)+8, deck = Mathf.Max(Mathf.Max(a.Deck,b.Deck),VineRoom+VineSag*span-KnotHeight);
-                    if (deck > s.VineDeckHeight+1.4f) continue;
-                    a.Deck = b.Deck = deck; if (!FindRamp(a) || !FindRamp(b)) continue;
-                    float cost = Reached(a)+Reached(b)+span*.12f+wide*2+(a.Length+b.Length)*.15f+Mathf.Abs(turn-90)*.05f;
-                    if (cost < score) { score = cost; best = new Crossing { A = a, B = b }; at = along; }
+                    if (best == null) return;
+                    crossings.Add(best); vineStands.Add(best.A); vineStands.Add(best.B); found.Add(at); last = at; best = null; score = float.MaxValue;
                 }
+                for (int i = 3; i < points.Count-3; i++)
+                {
+                    if (along[i] < from || along[i] > to) continue;
+                    int now = Mathf.FloorToInt((along[i]-from)/every); if (now != window) { Keep(); window = now; }
+                    // A little wider where nothing better is near.
+                    float wide = Mathf.Max(0,line.HalfAt(i)*2-s.VineReach); if (along[i]-last < every*.55f || wide > (hard ? 12 : 9)) continue;
+                    var way = points[i+2]-points[i-2]; way.y = 0; way.Normalize();
+                    foreach (float turn in hard ? new[] { 90f,78f,102f,66f,114f,54f,126f } : new[] { 90f,78f,102f })
+                    {
+                        var over = Quaternion.Euler(0,turn,0)*way;
+                        var a = FindStand(points[i],-over,line.HalfAt(i),river.WaterLevel); if (a == null) continue;
+                        var b = FindStand(points[i],over,line.HalfAt(i),river.WaterLevel); if (b == null) continue;
+                        // Both decks at the same height, high enough for the vine to clear the boats.
+                        float span = LayoutGeometry.Distance(a.Edge,b.Edge)+8, deck = Mathf.Max(Mathf.Max(a.Deck,b.Deck),VineRoom+VineSag*span-KnotHeight);
+                        if (deck > s.VineDeckHeight+(hard ? 2.8f : 1.4f)) continue;
+                        a.Deck = b.Deck = deck; if (!FindRamp(a) || !FindRamp(b)) continue;
+                        float cost = Reached(a)+Reached(b)+span*.12f+wide*2+(a.Length+b.Length)*.15f+Mathf.Abs(turn-90)*.05f;
+                        if (cost < score) { score = cost; best = new Crossing { A = a, B = b }; at = along[i]; }
+                    }
+                }
+                Keep(); onRoute = false;
             }
-            Keep();
+            Seek(0,float.MaxValue,s.VineCrossingSpacing,false);
+            // Where that leaves a long stretch without a way across, a harder place is better than none.
+            foreach (var c in data.Crossings) if (owner.BridgeGap(c) > 0) { int near = 0; for (int i = 1; i < points.Count; i++) if (LayoutGeometry.Distance(points[i],c.Center) < LayoutGeometry.Distance(points[near],c.Center)) near = i; found.Add(along[near]); }
+            found.Sort(); var all = found.ToArray();
+            for (int i = 1; i < all.Length; i++) if (all[i]-all[i-1] > s.VineCrossingSpacing*2.4f) Seek(all[i-1]+s.VineCrossingSpacing*.6f,all[i]-s.VineCrossingSpacing*.6f,all[i]-all[i-1],true);
         }
         // Little for a ramp that starts on one of the easy ways through the forest, more the further off it is.
         private float Reached(VineStand stand) => Mathf.Clamp(owner.Plan.OpenAt(stand.Ramp(stand.Length+1,0)),-3,12);
@@ -100,8 +110,9 @@ namespace DeliveryGame.World
             float high = 0; for (float back = 0; back <= 3; back++) for (float side = -3; side <= 3; side += 1.5f) high = Mathf.Max(high,Above(stand,side,-back));
             stand.Deck = Mathf.Max(s.VineDeckHeight,high+2.3f); return stand;
         }
+        private bool onRoute; // The old route of the van may run below a deck. Nothing shows it, and there is a way around.
         private bool FreeForStand(Vector3 p, float way) =>
-            owner.Plan.Edge(p) > s.BoundaryBand+9 && Sample(trail,p) > way && Sample(route,p) > way*.6f && Glade(p) > 2 && LayoutGeometry.Distance(p,data.StartCenter) > s.StartRadius+7 && !owner.Plan.InPool(p,1) && !owner.Plan.InHole(p,1) && !NearSpawn(p);
+            owner.Plan.Edge(p) > s.BoundaryBand+9 && Sample(trail,p) > way && (onRoute || Sample(route,p) > way*.6f) && Glade(p) > 2 && LayoutGeometry.Distance(p,data.StartCenter) > s.StartRadius+7 && !owner.Plan.InPool(p,1) && !owner.Plan.InHole(p,1) && !NearSpawn(p);
         private bool NearSpawn(Vector3 p) { foreach (var spawn in data.MonsterSpawns) if (LayoutGeometry.Distance(p,spawn.position) < s.MonsterClearRadius+2) return true; return false; }
         // The shortest trunk that is easy to walk up, on the better side and turned away from the tree.
         private bool FindRamp(VineStand stand)
@@ -145,16 +156,18 @@ namespace DeliveryGame.World
         {
             stand.Knot = stand.At(0,stand.Deck+KnotHeight-.15f,stand.Bridge ? -1.3f : DeckBack+.25f); if (stand.Bridge) return;
             holding = true;
-            foreach (float back in new[] { 0f,.5f,1f,1.6f }) foreach (float aside in new[] { -.15f,.35f,-.65f }) foreach (int id in new[] { Env.CanopyB,Env.Fig })
+            // On level ground first, where all of the roots reach down.
+            foreach (float even in new[] { .5f,1f }) foreach (float back in new[] { 0f,.5f,1f,1.6f }) foreach (float aside in new[] { -.15f,.35f,-.65f }) foreach (int id in new[] { Env.CanopyB,Env.Fig })
             {
                 if (stand.Tree >= 0) break;
+                evenness = even;
                 // The trunk does not stand in the middle of the model.
                 float scale = id == Env.Fig ? 1.05f : 1, girth = scale*Mathf.Max(kit[id].Trunk.extents.x,kit[id].Trunk.extents.z), yaw = Mathf.Repeat(stand.Edge.x*41+stand.Edge.z*17+aside*90+back*60,360);
                 var middle = kit[id].Trunk.center; middle.y = 0; var p = stand.At(aside-.35f,0,DeckBack-.35f-girth-back)-Quaternion.Euler(0,yaw,0)*middle*scale;
                 if (!TryPlace(new Placement { Id = id, Point = p, Scale = scale, Yaw = yaw, Shore = true },3.5f)) continue;
                 var tree = trees[trees.Count-1]; stand.Tree = trees.Count-1; stand.Knot = TrunkAt(tree,stand.Edge.y+stand.Deck+KnotHeight-tree.Point.y);
             }
-            holding = false;
+            holding = false; evenness = 1;
         }
 
         private void BuildStand(VineStand stand)
@@ -376,14 +389,18 @@ namespace DeliveryGame.World
             }
             UnityEngine.Object.DestroyImmediate(body.gameObject);
             // How far along the river one may have to walk to the next way across.
-            var line = data.Rivers[0].Centerline.Points; float along = 0;
+            var line = data.Rivers[0].Centerline.Points; float along = 0; Vector3 before = line[0]; string stretch = "";
             for (int i = 1; i < line.Count; i++)
             {
-                along += LayoutGeometry.Distance(line[i-1],line[i]); if (owner.Plan.Edge(line[i]) < s.BoundaryBand+20) { if (i < line.Count/2) lastAt = along; continue; }
-                foreach (var c in crossings) if (LayoutGeometry.Distance(line[i],(c.A.Edge+c.B.Edge)/2) < 4) { gap = Mathf.Max(gap,along-lastAt); lastAt = along; }
+                along += LayoutGeometry.Distance(line[i-1],line[i]); if (owner.Plan.Edge(line[i]) < s.BoundaryBand+20) { if (i < line.Count/2) { lastAt = along; before = line[i]; } continue; }
+                foreach (var c in crossings) if (LayoutGeometry.Distance(line[i],(c.A.Edge+c.B.Edge)/2) < 4)
+                {
+                    if (along-lastAt > gap) { gap = along-lastAt; stretch = $" from {before.x:F0},{before.z:F0} to {line[i].x:F0},{line[i].z:F0}"; }
+                    lastAt = along; before = line[i];
+                }
             }
             result.Check("vines across the river",crossings.Count >= 6 && low >= VineRoom-.4f && near > 2 && far < 2.9f && blocked == 0 && poor == 0 && gap < 330,
-                $"{crossings.Count} crossings at {string.Join(" ",crossings.ConvertAll(c => $"{(c.A.Edge.x+c.B.Edge.x)/2:F0},{(c.A.Edge.z+c.B.Edge.z)/2:F0}"))}, {held} of {vineStands.Count} ends held by trees, lowest {low:F1} m over the water, {near:F2} to {far:F2} m over the decks, longest stretch without {gap:F0} m, blocked ramps or decks {blocked}, blocked vines {poor}{where}");
+                $"{crossings.Count} crossings at {string.Join(" ",crossings.ConvertAll(c => $"{(c.A.Edge.x+c.B.Edge.x)/2:F0},{(c.A.Edge.z+c.B.Edge.z)/2:F0}"))}, {held} of {vineStands.Count} ends held by trees, lowest {low:F1} m over the water, {near:F2} to {far:F2} m over the decks, longest stretch without {gap:F0} m{stretch}, blocked ramps or decks {blocked}, blocked vines {poor}{where}");
         }
     }
 }

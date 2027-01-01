@@ -92,7 +92,13 @@ namespace DeliveryGame.Testing
             yield return DriveTo(along, 30 + along / 6);
             Check("host drives to the stop", ok, $"{along:F0} m along the river, house {away:F0} m inland");
             yield return Park(stop);
-            Check("host parks at the bank", ok, $"{Flat(Boat.transform.position, stop):F0} m from the house");
+            // Trees stand in the water here and there. Where one is in the way, land a little further on.
+            for (int i = 1; i <= 4 && !Boat.CanLeave(Me); i++)
+            {
+                Note($"no way ashore from {V(Boat.transform.position)}, going on");
+                Hold(UnityEngine.InputSystem.Key.S, true); yield return new WaitForSeconds(3); Hold(UnityEngine.InputSystem.Key.S, false); yield return DriveTo(along + i * 14, 25); yield return Park(stop);
+            }
+            Check("host parks at the bank", ok && Boat.CanLeave(Me), $"{Flat(Boat.transform.position, stop):F0} m from the house");
             Signal("f_parked", V(stop));
             StartCoroutine(Trace("other player as seen by host", () => Net.ConnectedClientsList.Where(c => c.ClientId != Net.LocalClientId && c.PlayerObject != null).Select(c => c.PlayerObject.transform.position).FirstOrDefault()));
             yield return Await("f_delivered", 200);
@@ -321,7 +327,7 @@ namespace DeliveryGame.Testing
             var camera = fly.GetComponentInChildren<Camera>();
             var materials = Forests.Settings.GroundCoverMaterials;
             var start = new Pose(camera.transform.position, camera.transform.rotation);
-            var house = Forests.LayoutData.HousePads.First(h => h.Kind == HouseKind.Hobbit);
+            var house = Forests.LayoutData.HousePads.First(h => h.Kind != HouseKind.Treehouse);
             var options = new (string, Color, Color)[] {
                 ("before", Color.white, Color.white),
                 ("current", materials[0].GetColor("_BaseColor"), materials[0].GetColor("_EmissionColor"))

@@ -328,11 +328,13 @@ namespace DeliveryGame.World
             var mix = new LayoutRandom(Seed, 63);
             var kinds = new HouseKind[Settings.HouseCount];
             bool hobbits = Settings.HobbitHousePrefabs.Length > 0, trees = Settings.TreehousePrefabs.Length > 0;
+            // Every name has its own house, so that "Red House" is the red one.
+            bool named = Settings.HouseDesigns.Length == Settings.HouseLabels.Length && Array.TrueForAll(Settings.HouseDesigns, d => d.Prefab != null);
             for (int i = 0; i < kinds.Length; i++)
             {
                 int j = mix.Range(0, i + 1);
                 kinds[i] = kinds[j];
-                kinds[j] = hobbits && (!trees || i % 2 == 0) ? HouseKind.Hobbit :
+                kinds[j] = named ? HouseKind.Named : hobbits && (!trees || i % 2 == 0) ? HouseKind.Hobbit :
                     trees ? HouseKind.Treehouse : HouseKind.Legacy;
             }
             int burrow = 0, tree = 0, quadrants = 0;
@@ -342,12 +344,13 @@ namespace DeliveryGame.World
             for (int i = 0; i < kinds.Length; i++)
             {
                 float yaw = yawRng.Range(0f, 360f);
-                int slot = kinds[i] == HouseKind.Hobbit ? burrow++ % Settings.HobbitHousePrefabs.Length :
+                int slot = named ? Array.IndexOf(Settings.HouseLabels, labels[i]) : kinds[i] == HouseKind.Hobbit ? burrow++ % Settings.HobbitHousePrefabs.Length :
                     kinds[i] == HouseKind.Treehouse ? tree++ % Settings.TreehousePrefabs.Length :
                     Settings.Houses.Length == 0 ? -1 : mix.Range(0, Settings.Houses.Length);
                 if (pads[i] != null) continue;
                 // Mostly at the end of a way that leads nowhere else. The first three go to different quarters of the map.
-                float size = kinds[i] == HouseKind.Hobbit ? HobbitSpan : kinds[i] == HouseKind.Treehouse ? (slot == 0 ? 8.6f : 8.9f) : Settings.HousePadSize;
+                // Named houses get a site that the biggest would fit on, so that a new model does not move them.
+                float size = named || kinds[i] == HouseKind.Hobbit ? HobbitSpan : kinds[i] == HouseKind.Treehouse ? (slot == 0 ? 8.6f : 8.9f) : Settings.HousePadSize;
                 for (int attempt = 0; attempt < Settings.AttemptLimit * 30; attempt++)
                 {
                     int node = r.Range(Crossings.Count * 2 + 1, Nodes.Count), ends = links[node].Count;
@@ -356,6 +359,7 @@ namespace DeliveryGame.World
                     if (i < 3 && (quadrants & quadrant) != 0) continue;
                     var h = new HousePad(Ground(point), yaw, size, slot, labels[i]) { Kind = kinds[i] };
                     if (!ValidHouse(h)) continue;
+                    if (named) h = new HousePad(h.Center, yaw, Mathf.Min(HobbitSpan, Settings.HouseDesigns[slot].Ground), slot, labels[i]) { Kind = HouseKind.Named, Door = Settings.HouseDesigns[slot].Door };
                     Houses.Add(pads[i] = h);
                     quadrants |= quadrant;
                     break;

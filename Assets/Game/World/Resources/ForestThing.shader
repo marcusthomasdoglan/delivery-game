@@ -4,7 +4,7 @@ Shader "Delivery Game/Forest Thing"
 {
     Properties
     {
-        _Skin("0 plain, 1 painted wood, 2 cloth and skin, 3 house", Float) = 0
+        _Skin("0 plain, 1 painted wood, 2 cloth and skin, 3 house, 4 a model painted in full detail", Float) = 0
         _Grain("Size of the pattern", Float) = 1
         [MainTexture] _BaseMap("Color", 2D) = "white" {}
         [MainColor] _BaseColor("Tint", Color) = (1,1,1,1)
@@ -80,6 +80,14 @@ Shader "Delivery Game/Forest Thing"
                     half green = smoothstep(.0, .05, a.g - max(a.r, a.b) * 1.05); float4 tuft = Grain(i.world * 34), broad = Grain(i.world * .9);
                     a = lerp(ForestMute(a, .72) * lerp(.55, 1.4, saturate(dot(stone, half3(.2126, .7152, .0722)) * 3.2)) * (.7 + .5 * broad.x), half3(.058, .082, .014) * (.35 + 1.3 * tuft.x) * (.6 + .8 * broad.y), green);
                     n = normalize(n + mul((float3x3)GetObjectToWorldMatrix(), (side - was) / Size()) * (1 - green * .6) + (tuft.yzw - .5) * (green * .8)); s.rough = .8;
+                }
+                else if (skin == 4)
+                {
+                    // Houses and posts that bring their own wood, stone and rust: only as muted as the forest, blotched by the weather and damp near the ground.
+                    float4 broad = Grain(i.world * .55), fine = Grain(i.world * 7); half damp = smoothstep(1.4, .1, i.own.y + broad.y * .9) * .4;
+                    a = ForestMute(a, .8) * (.62 + .55 * broad.x) * (.86 + .28 * fine.x) * (1 - damp); s.rough = lerp(.78, .55, damp);
+                    // Lamp light behind the windows hardly shows by day.
+                    s.glow *= lerp(1, .22, smoothstep(.004, .12, dot(_ForestTop.rgb, half3(.33, .34, .33))));
                 }
                 else if (skin == 2)
                 {

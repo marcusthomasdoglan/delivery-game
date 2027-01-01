@@ -41,7 +41,7 @@ namespace DeliveryGame.World
         internal RiverLayout(LayoutPolyline line, bool main, float level, float depth)
         { Centerline = line; Main = main; WaterLevel = level; Depth = depth; }
     }
-    public enum HouseKind { Legacy, Hobbit, Treehouse }
+    public enum HouseKind { Legacy, Hobbit, Treehouse, Named }
 
     public sealed class HousePad
     {
@@ -51,11 +51,16 @@ namespace DeliveryGame.World
         public int SlotIndex { get; }
         public HouseKind Kind { get; internal set; }
         public string Label { get; }
+        // Where the doorstep ends: metres to the right and ahead of the middle.
+        public Vector2 Door { get; internal set; } = new Vector2(0, LayoutPlan.HobbitScale * 2.34f);
         public Pose DropOff { get; internal set; }
         internal HousePad(Vector3 center, float yaw, float size, int slot, string label)
         { Center = center; Yaw = yaw; Size = size; SlotIndex = slot; Label = label; }
         public Vector3 Forward => Quaternion.Euler(0, Yaw, 0) * Vector3.forward;
-        public Vector3 Parking => Center + Forward * (Size / 2 + 2f);
+        // The level ground in front of the door, and where the way to it ends.
+        public Vector3 Landing => At(Door.x, Door.y + 2.46f);
+        public Vector3 Parking => At(Door.x, Size / 2 + 2f);
+        private Vector3 At(float right, float ahead) => Center + Quaternion.Euler(0, Yaw, 0) * new Vector3(right, 0, ahead);
     }
     public sealed class CrossingLayout
     {
@@ -119,7 +124,7 @@ namespace DeliveryGame.World
             Approaches = new List<LayoutPolyline>(p.Approaches).AsReadOnly(); VanRoutes = new List<LayoutPolyline>(p.Routes).AsReadOnly();
             var houses = new List<HousePad>();
             foreach (var house in p.Houses)
-                houses.Add(new HousePad(house.Center, house.Yaw, house.Size, house.SlotIndex, house.Label) { DropOff = house.DropOff, Kind = house.Kind });
+                houses.Add(new HousePad(house.Center, house.Yaw, house.Size, house.SlotIndex, house.Label) { DropOff = house.DropOff, Kind = house.Kind, Door = house.Door });
             HousePads = houses.AsReadOnly();
             MonsterSpawns = new List<Pose>(p.Monsters).AsReadOnly(); PlacedObjects = new List<PlacedLayoutObject>(objects).AsReadOnly();
             masks = (LayoutMask[])grid.Clone(); MaskResolution = resolution; heights = (float[,])p.Heights.Clone();

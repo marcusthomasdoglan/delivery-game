@@ -46,7 +46,11 @@ Without the boat, the way across is hand over hand along a vine. `ForestDressing
 
 ## House setup and terrain
 
-All sixteen houses are burrows for now. Each has its own name from `HouseLabels`. If a house cannot be reached on foot, only that one moves. The treehouses are no longer placed, but their prefabs and slots remain. Burrow figures below are from before the houses were enlarged.
+Every name in `HouseLabels` has a house of its own in `HouseDesigns`, in the same order: the Red House is the crooked tower with the red door, the Gray House the fallen stone head, and so on. Delivery Game > World > Build houses (`HouseSetup.cs`, also part of GenerateDressing) makes the prefabs from `Art/Environment/Houses` and fills that list. Each prefab has the model, a simplified MeshCollider with a plain box inside the walls, a DeliveryPoint in front of the door, and a sign post with a lantern and a shadowless DoorGlow. Windows glow at night and hardly by day. Where the models come from and how to swap one: `ArtSource/Environment/Houses/README.md`.
+
+The sites are the ones the burrows had. A house only clears as much forest as it needs (`HouseDesign.Ground`), and its landing is at its own door (`HousePad.Door`). If a house cannot be reached on foot, only that one moves.
+
+With an empty `HouseDesigns`, all sixteen are burrows again. The treehouses are no longer placed, but their prefabs and slots remain. Burrow figures below are from before the houses were enlarged.
 
 Run RainforestSetup.GenerateDressing before validation. It rebuilds PF_House_Hobbit_A, PF_House_Hobbit_B, PF_House_Treehouse_A and PF_House_Treehouse_B in Placeholders/Houses, assigns both arrays in A/B order and sets HouseCount to 16. The source FBXs stay in Tripo. The wrappers use embedded base color or extract the original JPEG beside the model. Each has a ground-level DeliveryPoint, HouseSign, solid boxes and a shadowless DoorGlow.
 
@@ -133,7 +137,7 @@ GenerateDressing fills empty slots with reusable assets under Placeholders and p
 | Creepers | PF_Env_Vine_A (upper attachment pivot, strands extend down) |
 | Ground | TL_RainforestLeafLitter, TL_RainforestDirtPath, TL_RainforestMud, TL_RiverbankMud, TL_Riverbed |
 | River | Water accepts M_Env_RiverWater. The opaque fallback is #14282C. |
-| Buildings | HobbitHousePrefabs and TreehousePrefabs accept ground-centered buildings facing +Z. When both arrays are empty, Houses supplies legacy prefabs or an empty Houses array uses PF_House_Placeholder behavior. |
+| Buildings | HouseDesigns holds one building per name in HouseLabels: ground-centered, facing +Z, with Ground (the widest side) and Door (where its step is). Without it, HobbitHousePrefabs and TreehousePrefabs accept ground-centered buildings facing +Z. When both arrays are empty, Houses supplies legacy prefabs or an empty Houses array uses PF_House_Placeholder behavior. |
 
 The original RainforestRoundedPlaceholder meshes automatically use the rich runtime kit until GenerateDressing replaces their references. Generated leaf surfaces use two-sided matte materials. Large rocks and logs use the root box if supplied. Water plants and bank logs may enter the river mask, with crossings and tracks still reserved.
 

@@ -6,7 +6,7 @@ namespace DeliveryGame.World.EditorTools
     // Gives something people made the realistic surface of ForestThing.shader. Its own colors and maps stay.
     public static class ForestThingSetup
     {
-        public enum Skin { Plain, PaintedWood, Cloth, House }
+        public enum Skin { Plain, PaintedWood, Cloth, House, Painted }
         public static Material Dress(Material material, Skin skin, float grain = 1)
         {
             var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Game/World/Resources/ForestThing.shader");

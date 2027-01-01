@@ -371,9 +371,11 @@ namespace DeliveryGame.World
         private float Glade(Vector3 p)
         {
             float best = float.MaxValue;
-            for (int i = 0; i < data.HousePads.Count; i++) best = Mathf.Min(best,LayoutGeometry.Distance(p,data.HousePads[i].Center));
-            return best-s.HouseClearing-(best < s.HouseClearing+6 ? 5*(Mathf.PerlinNoise(p.x/6+41,p.z/6+23)-.5f) : 0);
+            for (int i = 0; i < data.HousePads.Count; i++) best = Mathf.Min(best,LayoutGeometry.Distance(p,data.HousePads[i].Center)-Clearing(data.HousePads[i]));
+            return best-(best < 6 ? 5*(Mathf.PerlinNoise(p.x/6+41,p.z/6+23)-.5f) : 0);
         }
+        // The setting is meant for the big burrows. Smaller houses get a smaller circle.
+        private float Clearing(HousePad h) => s.HouseClearing-(h.Kind == HouseKind.Named ? (LayoutPlan.HobbitSpan-h.Size)*.5f : 0);
         private const float GladeHeight = .62f; // Lower than the knees.
         private bool Hides(int id, float scale) => ForestKit.Kind(id) == ForestKind.Tree || ForestKit.Kind(id) == ForestKind.Root || ForestKit.Solid(id) || kit[id].Height*scale > GladeHeight;
         private int[] inGlade = new int[2]; // Things that hide a house, and low plants.
@@ -392,7 +394,7 @@ namespace DeliveryGame.World
                 float gap = WallDistance(i,p,out var local);
                 if (gap <= reach + (solid ? WallMargin : 0)) return false;
                 float drop = Vector3.Dot(h.DropOff.position-h.Center,h.Forward);
-                if (Mathf.Abs(local.x) < 1.35f + reach && Mathf.Abs(local.z-drop) < 1.5f + reach) return false;
+                if (Mathf.Abs(local.x-h.Door.x) < 1.35f + reach && Mathf.Abs(local.z-drop) < 1.5f + reach) return false;
             }
             return true;
         }

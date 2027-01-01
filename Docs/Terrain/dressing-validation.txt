@@ -1,5 +1,5 @@
 Rainforest dressing, seed 1
-First generation 26914.6 ms
+First generation 12418.9 ms
 PASS seed: 1
 PASS houses: 16
 PASS track length: 642.24 m
@@ -9,66 +9,66 @@ PASS house distances / quadrants: min spacing 98.00 m; quadrants 4
 PASS labels: Golden House, Blue House, Pink House, Orange House, Red House, Brown House, White House, Black House, Olive House, Turquoise House, Copper House, Silver House, Green House, Purple House, Gray House, Yellow House
 PASS track setbacks and dead-end direction: approaches=0, minimum 25 m beyond footprint, terminal cone 15 degrees
 PASS door yaw independent stream: matches seeded yaw stream 62
-PASS foot routes: 16/16 routes; grade 25.72, cross-slope 22.10 degrees
+PASS foot routes: 16/16 routes; grade 26.21, cross-slope 21.04 degrees
 PASS trail and route steps: max 0.14 m per 0.25 m at 76.59, 603.13
-PASS rivers: main 18.00 to 41.89 m wide, depth 3.38 m
+PASS rivers: main 18.00 to 41.89 m wide, depth 7.83 m
 PASS snaking river: 2.18 times the straight distance, 7 bends
-PASS boat way: shallowest 3.38 m, bridge headroom 2.70 m, arrival 13.33 m from the edge
-PASS walkable riverbanks: steepest 18.77 degrees at 249.95, 513.88, lowest 0.03 m above the water, 24456 places
+PASS boat way: shallowest 7.83 m, bridge headroom 2.70 m, arrival 13.33 m from the edge
+PASS walkable riverbanks: steepest 24.09 degrees at 419.14, 465.39, lowest 0.03 m above the water, 24456 places
 PASS crossings: bridges=1, fords=0, max ford water=0.00 m
 PASS spawn clearances: separation=10.00 m, flat 4 m radius=True, clearing-to-water=133.12 m
-PASS monster sites: count=20/20, spacing=23.72 m
+PASS monster sites: count=20/20, spacing=18.44 m
 PASS track paint confined to distant tracks: no track alpha within 25 m of house footprints
-PASS house 0 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 1 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 2 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 3 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 4 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 5 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 6 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 7 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 8 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 9 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 10 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 11 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 12 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 13 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 14 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
-PASS house 15 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=1
+PASS house 0 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 1 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 2 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 3 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 4 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 5 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 6 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 7 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 8 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 9 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 10 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 11 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 12 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 13 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 14 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
+PASS house 15 markers / foot access: DeliveryPoint+HouseSign=True, foot-grid=True, collider count=3
 PASS navigation colliders: terrain/ford=True, bridge=True, houses=True, foot=True
 PASS boundary walls: four enabled perimeter box colliders
 PASS invisible wall at the foot of the ridge: 2263 tries to get past it, 0 succeeded, 0 places in the water
-PASS generation budget: 21302.2 ms (includes runtime object construction)
-PASS repeat layout and dressing: 8481713d9226542c/9070216D43AE9663 and 8481713d9226542c/9070216D43AE9663
-PASS forest across 64 tiles and four boundary bands: minimum trees=33, west=166, east=155, south=171, north=167
-PASS mean nearest trunk distance: overall=9.57 m, dark=8.52 m
+PASS generation budget: 12300.9 ms (includes runtime object construction)
+PASS repeat layout and dressing: a848e9f2d914bcb2/BA4E01D0867C6ACD and a848e9f2d914bcb2/BA4E01D0867C6ACD
+PASS forest across 64 tiles and four boundary bands: minimum trees=36, west=166, east=155, south=171, north=167
+PASS mean nearest trunk distance: overall=9.60 m, dark=8.69 m
 PASS dressed forest foot access: 16/16 drop-offs, 0.42 m courier radius
-PASS river and forest accents: water plants=1918, logs=404, bank logs=140, vines=772
-PASS vegetation and rocks: trees=3696 plants=72617 rocks=3541, 1585M triangles before culling
-PASS placed PF_Env_CanopyTree_A: 86
-PASS placed PF_Env_CanopyTree_B: 1209
-PASS placed PF_Env_Palm_A: 741
-PASS placed PF_Env_Broadleaf_A: 7134
-PASS placed PF_Env_Bush_A: 3742
-PASS placed PF_Env_Fern_A: 22491
-PASS placed PF_Env_Undergrowth_A: 17487
-PASS placed PF_Env_Rock_L_A: 107
-PASS placed PF_Env_Rock_L_B: 133
-PASS placed PF_Env_Rock_S_A: 2756
-PASS placed PF_Env_WaterPlant_A: 1918
-PASS placed PF_Env_FallenLog_A: 93
-PASS placed PF_Env_Vine_A: 415
-PASS placed PF_Env_Tree_Fig_A: 507
-PASS placed PF_Env_Tree_Understory_A: 1153
-PASS placed PF_Env_Bush_B: 3807
-PASS placed PF_Env_Bush_C: 3647
-PASS placed PF_Env_Bush_D: 3787
-PASS placed PF_Env_Plant_Heliconia_A: 6514
-PASS placed PF_Env_Rock_M_A: 545
-PASS placed PF_Env_FallenLog_B: 232
-PASS placed PF_Env_Vine_B: 357
-PASS placed PF_Env_Stump_A: 79
-PASS placed PF_Env_RootCluster_A: 1318
+PASS river and forest accents: water plants=1850, logs=390, bank logs=130, vines=800
+PASS vegetation and rocks: trees=3701 plants=73157 rocks=3457, 1594M triangles before culling
+PASS placed PF_Env_CanopyTree_A: 87
+PASS placed PF_Env_CanopyTree_B: 1204
+PASS placed PF_Env_Palm_A: 744
+PASS placed PF_Env_Broadleaf_A: 7153
+PASS placed PF_Env_Bush_A: 3870
+PASS placed PF_Env_Fern_A: 22805
+PASS placed PF_Env_Undergrowth_A: 17636
+PASS placed PF_Env_Rock_L_A: 110
+PASS placed PF_Env_Rock_L_B: 126
+PASS placed PF_Env_Rock_S_A: 2705
+PASS placed PF_Env_WaterPlant_A: 1850
+PASS placed PF_Env_FallenLog_A: 90
+PASS placed PF_Env_Vine_A: 400
+PASS placed PF_Env_Tree_Fig_A: 502
+PASS placed PF_Env_Tree_Understory_A: 1164
+PASS placed PF_Env_Bush_B: 3802
+PASS placed PF_Env_Bush_C: 3611
+PASS placed PF_Env_Bush_D: 3742
+PASS placed PF_Env_Plant_Heliconia_A: 6620
+PASS placed PF_Env_Rock_M_A: 516
+PASS placed PF_Env_FallenLog_B: 214
+PASS placed PF_Env_Vine_B: 400
+PASS placed PF_Env_Stump_A: 86
+PASS placed PF_Env_RootCluster_A: 1268
 PASS solids clear of foot routes: intrusions=0
 PASS house 0 / 25 m trail exclusion: track mask or clearing field samples=0
 PASS house 1 / 25 m trail exclusion: track mask or clearing field samples=0
@@ -86,99 +86,100 @@ PASS house 12 / 25 m trail exclusion: track mask or clearing field samples=0
 PASS house 13 / 25 m trail exclusion: track mask or clearing field samples=0
 PASS house 14 / 25 m trail exclusion: track mask or clearing field samples=0
 PASS house 15 / 25 m trail exclusion: track mask or clearing field samples=0
-PASS open circle around every house: trees and bushes=0, low plants=443, 17 m
+PASS open circle around every house: trees and bushes=0, low plants=321, 17 m
 PASS track clearance: intrusions=0, minimum crown height=8.01 m
 PASS water and start clearing: intrusions=0
 PASS house walls and delivery pockets: intersections=0
-PASS dark zones: estimated overhead cover: area=7.4 %, dark=39.5 %, ordinary=31.4 %
+PASS dark zones: estimated overhead cover: area=7.4 %, dark=40.0 %, ordinary=31.0 %
 PASS clearing sightlines at eye height: visible=0/320
 PASS no plant colliders: unexpected dressing colliders=0
-PASS roots in the ground, room under open trees: 0 of 4123 closed feet show air (highest 0.00 m; ). A player can walk under 68 of 68 open trees, on average 100 % of the middle
-PASS no open fields: 0.1 % of the land is 4 m or more from any plant, widest 6.2 m
-PASS ground carpet instances: 1739761, spacing=0.58 m, 256.7M triangles before culling, visible to 68 m, built in 1766 ms
-PASS ground carpet coverage: 100.00 % of land sample points, bare=25/577842
-PASS ground carpet heights: 0.30-0.65 m=1311524, out of range=0, tall in clearing=0, tall in doorways=0
+PASS roots in the ground, room under open trees: 0 of 4038 closed feet show air (highest 0.00 m; ). A player can walk under 69 of 69 open trees, on average 100 % of the middle
+PASS no open fields: 0.1 % of the land is 4 m or more from any plant, widest 5.7 m
+PASS ground carpet instances: 1744573, spacing=0.58 m, 257.5M triangles before culling, visible to 68 m, built in 1278 ms
+PASS ground carpet coverage: 100.00 % of land sample points, bare=20/579527
+PASS ground carpet heights: 0.30-0.65 m=1314917, out of range=0, tall in clearing=0, tall in doorways=0
 PASS ground carpet exclusions: river=0, bridge=0, house walls=0
 PASS ground carpet shade glow: parts without emission=0/27
 PASS ground carpet clump size: largest clump=152 triangles
 PASS ground carpet colliders: 0
 PASS ground underfoot: grass 74 %, leaves 17 %, mud 9 %
 PASS forest floor glow: surfaces without emission=0/3
-PASS forest floor: fallen leaves on 18 % of the land, 9140 moss cushions, 1211 groups of mushrooms
+PASS forest floor: fallen leaves on 18 % of the land, 9087 moss cushions, 1235 groups of mushrooms
 PASS fallen giants: 15 over the ways to Golden House, Pink House, Orange House, Red House, Brown House, White House, Black House, Olive House, Turquoise House, Copper House, Silver House, Green House, Purple House, Gray House, Yellow House, head room 2.2 m
-PASS mist and fireflies: 1165 wisps, 5885 fireflies
-PASS flowers: 4752 bunches in 420 patches
-PASS wildlife: 844 butterflies, 839 fish, 105 macaws in 40 flocks
-PASS lianas between trees: 1245 lianas join 1608/3696 trees, 7 across the river, 548 loose ends, 50.7M triangles before culling, LianaPiece_A
+PASS mist and fireflies: 1165 wisps, 5879 fireflies
+PASS flowers: 4760 bunches in 420 patches
+PASS wildlife: 844 butterflies, 844 fish, 105 macaws in 40 flocks
+PASS lianas between trees: 1240 lianas join 1569/3701 trees, 5 across the river, 555 loose ends, 50.9M triangles before culling, LianaPiece_A
 PASS lianas held at both ends: loose ends=0
-PASS lianas above heads, trails and boats: too low=0, least spare height=0.12 m, lowest over water=3.53 m
-PASS bamboo groves: 46 groves, 780 canes, blocking a way=0, nearest trunk=8.3 m
+PASS lianas above heads, trails and boats: too low=0, least spare height=0.09 m, lowest over water=3.60 m
+PASS bamboo groves: 46 groves, 774 canes, blocking a way=0, nearest trunk=8.3 m
 PASS biomes: Dark at 94,552 r95; Swamp at 463,218 r83; Mist at 98,280 r88; Dark at 565,636 r81; Swamp at 583,372 r90; Mist at 703,516 r80
-PASS leaf roof over the dark forest: 8197 boughs, 12.5 to 21.5 m above the ground
-PASS swamp pools: 54
+PASS leaf roof over the dark forest: 8197 boughs, 12.3 to 21.5 m above the ground
+PASS swamp pools: 55
 PASS cracks and pits: 20 cracks, 26 pits, without a way out=0
-PASS never a long view: on average 14.4 m to the next thing in the way, a tenth of the views are longer than 31 m, longest 100 m
-PASS trunks under the leaves over the river: 29 trunks, 8 of them in the middle, 6.7 m from the boat lane, 10.1 m apart, 0 of 65 spots without one
-PASS a free lane for the boat: clear, shallowest 3.3 m
-PASS forest debris along the river: 78 on 1749 m: 28 fallen trees, 18 logs, 17 snags, 15 rocks; longest stretch without 40 m
+PASS never a long view: on average 14.0 m to the next thing in the way, a tenth of the views are longer than 29 m, longest 100 m
+PASS trunks under the leaves over the river: 25 trunks, 7 of them in the middle, 6.7 m from the boat lane, 10.5 m apart, 0 of 65 spots without one
+PASS a free lane for the boat: clear, shallowest 7.8 m
+PASS forest debris along the river: 64 on 1749 m: 28 fallen trees, 18 logs, 17 snags, 1 rocks; longest stretch without 88 m
+PASS vines across the river: 15 crossings at 392,528 745,350 666,364 560,520 564,438 510,401 345,508 230,496 244,562 254,629 111,597 106,529 45,446 668,483 136,679, 28 of 30 ends held by trees, lowest 4.8 m over the water, 2.11 to 2.53 m over the decks, longest stretch without 264 m from 668,483 to 560,520, blocked ramps or decks 0, blocked vines 0
 PASS five ground layers: 5
-PASS trunk colliders: capsules=3696
+PASS trunk colliders: capsules=3701
 PASS fog: density=0.0125
-PASS TL_RainforestLeafLitterPlaceholder: weighted pixels=588540
+PASS TL_RainforestLeafLitterPlaceholder: weighted pixels=588927
 PASS TL_RainforestDirtPathPlaceholder: weighted pixels=506
-PASS TL_RainforestMudPlaceholder: weighted pixels=371193
-PASS TL_RiverbankMudPlaceholder: weighted pixels=8010
-PASS TL_RiverbedPlaceholder: weighted pixels=80826
+PASS TL_RainforestMudPlaceholder: weighted pixels=370808
+PASS TL_RiverbankMudPlaceholder: weighted pixels=7440
+PASS TL_RiverbedPlaceholder: weighted pixels=81396
 PASS environment art slots: 24 art prefabs
-PASS house 0 Hobbit / grounding: PF_House_Hobbit_A base gap -2.06 m
-PASS house 1 Hobbit / grounding: PF_House_Hobbit_B base gap -2.18 m
-PASS house 2 Hobbit / grounding: PF_House_Hobbit_A base gap -2.06 m
-PASS house 3 Hobbit / grounding: PF_House_Hobbit_B base gap -2.18 m
-PASS house 4 Hobbit / grounding: PF_House_Hobbit_A base gap -2.06 m
-PASS house 5 Hobbit / grounding: PF_House_Hobbit_B base gap -2.18 m
-PASS house 6 Hobbit / grounding: PF_House_Hobbit_A base gap -2.06 m
-PASS house 7 Hobbit / grounding: PF_House_Hobbit_B base gap -2.18 m
-PASS house 8 Hobbit / grounding: PF_House_Hobbit_A base gap -2.06 m
-PASS house 9 Hobbit / grounding: PF_House_Hobbit_B base gap -2.18 m
-PASS house 10 Hobbit / grounding: PF_House_Hobbit_A base gap -2.06 m
-PASS house 11 Hobbit / grounding: PF_House_Hobbit_B base gap -2.18 m
-PASS house 12 Hobbit / grounding: PF_House_Hobbit_A base gap -2.06 m
-PASS house 13 Hobbit / grounding: PF_House_Hobbit_B base gap -2.18 m
-PASS house 14 Hobbit / grounding: PF_House_Hobbit_A base gap -2.06 m
-PASS house 15 Hobbit / grounding: PF_House_Hobbit_B base gap -2.18 m
-PASS all burrows: hobbit=16, treehouse=0
+PASS house 0 Golden House: PF_Env_House_Golden, corners -0.10 -0.10 -0.10 -0.10 m above the ground, door 0.00 m above it
+PASS house 1 Blue House: PF_Env_House_Blue, corners -0.08 -0.05 -0.08 -0.08 m above the ground, door 0.00 m above it
+PASS house 2 Pink House: PF_Env_House_Pink, corners -0.34 -0.34 -0.34 -0.34 m above the ground, door 0.00 m above it
+PASS house 3 Orange House: PF_Env_House_Orange, corners -0.31 -0.31 -0.31 -0.31 m above the ground, door 0.00 m above it
+PASS house 4 Red House: PF_Env_House_Red, corners 0.00 0.00 0.00 0.00 m above the ground, door 0.00 m above it
+PASS house 5 Brown House: PF_Env_House_Brown, corners -0.23 -0.23 -0.23 -0.23 m above the ground, door 0.00 m above it
+PASS house 6 White House: PF_Env_House_White, corners -0.08 -0.08 -0.08 -0.08 m above the ground, door 0.00 m above it
+PASS house 7 Black House: PF_Env_House_Black, corners -0.21 -0.21 -0.21 -0.21 m above the ground, door 0.00 m above it
+PASS house 8 Olive House: PF_Env_House_Olive, corners -0.14 -0.14 -0.16 -0.18 m above the ground, door 0.00 m above it
+PASS house 9 Turquoise House: PF_Env_House_Turquoise, corners -0.27 -0.27 -0.27 -0.27 m above the ground, door 0.00 m above it
+PASS house 10 Copper House: PF_Env_House_Copper, corners -0.17 -0.17 -0.17 -0.17 m above the ground, door 0.00 m above it
+PASS house 11 Silver House: PF_Env_House_Silver, corners -0.40 -0.40 -0.40 -0.43 m above the ground, door 0.00 m above it
+PASS house 12 Green House: PF_Env_House_Green, corners -0.24 -0.24 -0.24 -0.24 m above the ground, door 0.00 m above it
+PASS house 13 Purple House: PF_Env_House_Purple, corners -0.29 -0.29 -0.29 -0.29 m above the ground, door 0.00 m above it
+PASS house 14 Gray House: PF_Env_House_Gray, corners -0.52 -0.52 -0.52 -0.52 m above the ground, door 0.00 m above it
+PASS house 15 Yellow House: PF_Env_House_Yellow, corners -0.11 -0.11 -0.08 -0.08 m above the ground, door 0.00 m above it
+PASS all houses of their own: named=16, hobbit=0, treehouse=0
 Docs/Terrain/dressing-topdown-seed1.png at (400.00, 500.00, 400.00)
 Docs/Terrain/dressing-aerial-seed1.png at (400.00, 830.00, -300.00)
 Docs/Terrain/dressing-eye-clearing-seed1.png at (632.76, 17.33, 170.87)
-Docs/Terrain/dressing-eye-trail-seed1.png at (208.90, 13.38, 518.06)
+Docs/Terrain/dressing-eye-trail-seed1.png at (207.53, 13.35, 513.02)
 Docs/Terrain/dressing-eye-darkzone-seed1.png at (163.87, 16.58, 531.67)
 Docs/Terrain/dressing-eye-bend-seed1.png at (638.28, 17.33, 177.15)
-Docs/Terrain/dressing-eye-house-seed1.png at (199.07, 17.66, 520.28)
-Docs/Terrain/dressing-eye-bush-far-seed1.png at (179.95, 20.36, 539.54)
-Docs/Terrain/dressing-eye-bush-before-seed1.png at (180.86, 19.33, 537.67)
-Docs/Terrain/dressing-eye-bush-edge-seed1.png at (181.15, 19.10, 537.07)
-Docs/Terrain/dressing-eye-bush-inside-seed1.png at (181.48, 18.95, 536.39)
-Docs/Terrain/dressing-eye-hobbit-seed1.png at (203.07, 15.70, 520.09)
+Docs/Terrain/dressing-eye-house-seed1.png at (199.07, 17.67, 520.28)
+Docs/Terrain/dressing-eye-bush-far-seed1.png at (173.23, 16.55, 516.58)
+Docs/Terrain/dressing-eye-bush-before-seed1.png at (175.34, 16.93, 517.14)
+Docs/Terrain/dressing-eye-bush-edge-seed1.png at (175.83, 17.02, 517.26)
+Docs/Terrain/dressing-eye-bush-inside-seed1.png at (176.38, 17.11, 517.41)
+Docs/Terrain/dressing-eye-hobbit-seed1.png at (202.04, 17.70, 526.06)
 Docs/Terrain/dressing-eye-river-seed1.png at (668.27, 10.75, 322.58)
-Docs/Terrain/dressing-eye-lianas-seed1.png at (587.49, 12.22, 756.87)
-Docs/Terrain/dressing-eye-lianas-river-seed1.png at (55.39, 10.45, 444.72)
-Docs/Terrain/dressing-eye-bamboo-seed1.png at (387.11, 14.25, 568.65)
+Docs/Terrain/dressing-eye-lianas-seed1.png at (174.81, 16.91, 518.13)
+Docs/Terrain/dressing-eye-lianas-river-seed1.png at (234.63, 10.45, 548.39)
+Docs/Terrain/dressing-eye-bamboo-seed1.png at (447.58, 14.97, 622.10)
 Docs/Terrain/dressing-time-day-river-seed1.png at (790.11, 10.45, 389.49)
-Docs/Terrain/dressing-time-day-house-seed1.png at (203.07, 15.70, 520.09)
+Docs/Terrain/dressing-time-day-house-seed1.png at (202.04, 17.70, 526.06)
 Docs/Terrain/dressing-time-day-forest-seed1.png at (558.04, 13.26, 231.18)
 Docs/Terrain/dressing-time-golden-river-seed1.png at (790.11, 10.45, 389.49)
-Docs/Terrain/dressing-time-golden-house-seed1.png at (203.07, 15.70, 520.09)
+Docs/Terrain/dressing-time-golden-house-seed1.png at (202.04, 17.70, 526.06)
 Docs/Terrain/dressing-time-golden-forest-seed1.png at (558.04, 13.26, 231.18)
 Docs/Terrain/dressing-time-dusk-river-seed1.png at (790.11, 10.45, 389.49)
-Docs/Terrain/dressing-time-dusk-house-seed1.png at (203.07, 15.70, 520.09)
+Docs/Terrain/dressing-time-dusk-house-seed1.png at (202.04, 17.70, 526.06)
 Docs/Terrain/dressing-time-dusk-forest-seed1.png at (558.04, 13.26, 231.18)
 Docs/Terrain/dressing-time-nightfall-river-seed1.png at (790.11, 10.45, 389.49)
-Docs/Terrain/dressing-time-nightfall-house-seed1.png at (203.07, 15.70, 520.09)
+Docs/Terrain/dressing-time-nightfall-house-seed1.png at (202.04, 17.70, 526.06)
 Docs/Terrain/dressing-time-nightfall-forest-seed1.png at (558.04, 13.26, 231.18)
 Docs/Terrain/dressing-time-night-river-seed1.png at (790.11, 10.45, 389.49)
-Docs/Terrain/dressing-time-night-house-seed1.png at (203.07, 15.70, 520.09)
+Docs/Terrain/dressing-time-night-house-seed1.png at (202.04, 17.70, 526.06)
 Docs/Terrain/dressing-time-night-forest-seed1.png at (558.04, 13.26, 231.18)
 Docs/Terrain/dressing-time-dawn-river-seed1.png at (790.11, 10.45, 389.49)
-Docs/Terrain/dressing-time-dawn-house-seed1.png at (203.07, 15.70, 520.09)
+Docs/Terrain/dressing-time-dawn-house-seed1.png at (202.04, 17.70, 526.06)
 Docs/Terrain/dressing-time-dawn-forest-seed1.png at (558.04, 13.26, 231.18)
 OVERALL PASS

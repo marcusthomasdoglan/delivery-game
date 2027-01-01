@@ -294,7 +294,7 @@ namespace DeliveryGame.World
                 var local = Quaternion.Euler(0,-h.Yaw,0)*new Vector3(dx,0,dz);
                 gap = Mathf.Min(gap,footprints[i].Distance(local));
                 float drop = Vector3.Dot(h.DropOff.position-h.Center,h.Forward);
-                doorway |= Mathf.Abs(local.x) < 1.35f && local.z > drop-3 && local.z < drop+1.5f;
+                doorway |= Mathf.Abs(local.x-h.Door.x) < 1.35f && local.z > drop-3 && local.z < drop+1.5f;
             }
             return gap;
         }

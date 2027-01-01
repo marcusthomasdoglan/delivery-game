@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using DeliveryGame.Shared;
 using UnityEditor;
@@ -99,6 +100,7 @@ namespace DeliveryGame.World.EditorTools
                 HousePrefab(settings, "Hobbit_B", "hobbit_b", LayoutPlan.HobbitSpan, .36f * LayoutPlan.HobbitScale, 2.01f * LayoutPlan.HobbitScale, false)
             };
             settings.TreehousePrefabs = new GameObject[0]; // Taken out of the forest. The art stays in the project.
+            HouseSetup.Build(settings); // One house of its own for every name. They take the place of the burrows.
             SaveGroundCover(settings);
             if (!settings.Water) settings.Water = Material("M_Env_RiverWaterPlaceholder",settings.WaterColor);
             EditorUtility.SetDirty(settings);
@@ -321,7 +323,7 @@ namespace DeliveryGame.World.EditorTools
         private static void ValidateHouses(RainforestMapGenerator generator, RainforestValidationResult result)
         {
             var data = generator.LayoutData;
-            int hobbits = 0, trees = 0;
+            int named = 0, hobbits = 0, trees = 0;
             for (int i = 0; i < data.HousePads.Count; i++)
             {
                 var pad = data.HousePads[i];
@@ -329,6 +331,7 @@ namespace DeliveryGame.World.EditorTools
                 if (tree) trees++;
                 if (pad.Kind == HouseKind.Hobbit) hobbits++;
                 var house = data.Terrain.transform.parent.Find("House_" + i);
+                if (pad.Kind == HouseKind.Named) { named++; ValidateNamed(generator, pad, i, house, result); continue; }
                 var slots = tree ? generator.Settings.TreehousePrefabs : generator.Settings.HobbitHousePrefabs;
                 var prefab = pad.SlotIndex >= 0 && pad.SlotIndex < slots.Length ? slots[pad.SlotIndex] : null;
                 bool complete = prefab && prefab.transform.Find("DeliveryPoint") && prefab.transform.Find("HouseSign")
@@ -353,8 +356,28 @@ namespace DeliveryGame.World.EditorTools
                     $"{(prefab ? prefab.name : "missing")} base gap {baseGap:F2} m" +
                     (tree ? $", stair gap {stairGap:F2} m" : ""));
             }
-            result.Check("all burrows", data.HousePads.Count == generator.Settings.HouseCount && hobbits == data.HousePads.Count && trees == 0,
-                $"hobbit={hobbits}, treehouse={trees}");
+            bool own = generator.Settings.HouseDesigns.Length > 0;
+            result.Check(own ? "all houses of their own" : "all burrows", data.HousePads.Count == generator.Settings.HouseCount && (own ? named : hobbits) == data.HousePads.Count,
+                $"named={named}, hobbit={hobbits}, treehouse={trees}");
+        }
+        // The right model for the name, standing on the ground on all sides, with a door that can be reached.
+        private static void ValidateNamed(RainforestMapGenerator generator, HousePad pad, int i, Transform house, RainforestValidationResult result)
+        {
+            var designs = generator.Settings.HouseDesigns; var prefab = pad.SlotIndex >= 0 && pad.SlotIndex < designs.Length ? designs[pad.SlotIndex].Prefab : null;
+            bool complete = house && prefab && prefab.name == "PF_Env_House_" + pad.Label.Split(' ')[0] && prefab.GetComponentInChildren<MeshCollider>()
+                && house.Find("DeliveryPoint") && house.GetComponentsInChildren<Transform>().Any(t => t.name == "HouseSign");
+            var gaps = new[] { 9f, 9f, 9f, 9f }; float step = 9;
+            if (complete)
+            {
+                foreach (var v in house.Find("Model").GetComponentInChildren<MeshFilter>().sharedMesh.vertices)
+                {
+                    if (v.y > 1) continue; var world = house.TransformPoint(v); int side = (v.x > 0 ? 1 : 0) + (v.z > 0 ? 2 : 0);
+                    gaps[side] = Mathf.Min(gaps[side], world.y - generator.Dressing.Ground(world));
+                }
+                var at = pad.DropOff.position; step = Mathf.Abs(at.y - generator.Dressing.Ground(at));
+            }
+            result.Check($"house {i} {pad.Label}", complete && gaps.Max() <= .08f && step < .6f,
+                $"{(prefab ? prefab.name : "missing")}, corners {string.Join(" ", gaps.Select(g => g.ToString("F2")))} m above the ground, door {step:F2} m above it");
         }
 
         private static string Shot(string name) => "Docs/Terrain/dressing-" + name + "-seed1.png";
@@ -444,7 +467,7 @@ namespace DeliveryGame.World.EditorTools
                 HousePad burrow = null, tree = null;
                 foreach (var pad in d.HousePads)
                 {
-                    if (pad.Kind == HouseKind.Hobbit && burrow == null) burrow = pad;
+                    if (pad.Kind != HouseKind.Treehouse && burrow == null) burrow = pad;
                     if (pad.Kind == HouseKind.Treehouse && (tree == null || pad.SlotIndex == 0)) tree = pad;
                 }
                 if (burrow != null)

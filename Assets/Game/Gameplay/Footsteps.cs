@@ -23,7 +23,7 @@ namespace DeliveryGame.Gameplay
         [Tooltip("The other players are heard up to this far away.")]
         [SerializeField, Min(2)] private float hearingDistance = 28;
         [Tooltip("The courier takes many tiny steps. Sounds never follow each other faster than this, so running is every second step.")]
-        [SerializeField, Range(.1f, .6f)] private float shortestGap = .3f;
+        [SerializeField, Range(.1f, .6f)] private float shortestGap = .34f;
         [SerializeField, Min(.3f)] private float swimGap = .95f;
 
         // When the left foot comes down in the walk and run clips; the right one follows half a cycle later.

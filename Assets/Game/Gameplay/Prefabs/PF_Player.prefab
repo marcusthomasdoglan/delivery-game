@@ -436,7 +436,7 @@ MonoBehaviour:
   landVolume: 1
   ownVolume: 0.85
   hearingDistance: 28
-  shortestGap: 0.3
+  shortestGap: 0.34
   swimGap: 0.95
 --- !u!1 &3740551737297988453
 GameObject:

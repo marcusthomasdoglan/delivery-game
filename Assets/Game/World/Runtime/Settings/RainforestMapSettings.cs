@@ -22,6 +22,14 @@ namespace DeliveryGame.World
         public bool Open;
         public float Lift;
     }
+    // A house model, the ground it needs in metres, and where its doorstep ends: to the right and ahead of the middle.
+    [System.Serializable]
+    public struct HouseDesign
+    {
+        public GameObject Prefab;
+        public float Ground;
+        public Vector2 Door;
+    }
     [CreateAssetMenu(menuName = "Delivery Game/World/Rainforest settings")]
     public sealed class RainforestMapSettings : ScriptableObject
     {
@@ -65,6 +73,8 @@ namespace DeliveryGame.World
         public int AttemptLimit = 50;
         public string[] HouseLabels = { "Red House", "Green House", "Blue House", "Yellow House", "White House", "Black House", "Orange House", "Purple House",
             "Pink House", "Brown House", "Gray House", "Golden House", "Turquoise House", "Silver House", "Copper House", "Olive House" };
+        [Tooltip("One house for each name above, in the same order. Filled in by Delivery Game > World > Build houses. Empty: the burrows below.")]
+        public HouseDesign[] HouseDesigns = new HouseDesign[0];
         public GameObject[] HobbitHousePrefabs = new GameObject[0];
         public GameObject[] TreehousePrefabs = new GameObject[0];
         public GameObject[] Houses = new GameObject[0];

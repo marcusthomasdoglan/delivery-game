@@ -142,14 +142,16 @@ namespace DeliveryGame.Testing
             ok = Lane(6, p => Dry(p, Footing.Mud), out from, out way); Check("found a lane of mud", ok); if (ok) yield return Go("walking on mud", from, way, 1.5f, null, Footing.Mud, 2);
             ok = Lane(4, p => Depth(layout, p) > .1f && Depth(layout, p) < .34f, out from, out way); Check("found shallow water", ok); if (ok) yield return Go("wading", from, way, 1.1f, null, Footing.Water, 2);
             yield return Swamp(layout); yield return Lurker(layout);
-            ok = Lane(6, p => Depth(layout, p) > 1, out from, out way, 1); Check("found deep water", ok); if (ok) yield return Go("swimming", from + Vector3.up * .6f, way, 3, null, Footing.Water, 2);
+            // Nobody can swim: there is only time for a few strokes.
+            ok = Lane(6, p => Depth(layout, p) > 3, out from, out way, 1); Check("found deep water", ok);
+            if (ok && layout.WaterAt(from, out float surface)) { from.y = surface - 1.2f; yield return Go("paddling", from, way, 1.7f, null, Footing.Water, 1); }
 
             var bridge = Forests.LayoutData.Crossings.Where(c => c.Type != World.CrossingType.Ford).ToList();
             if (bridge.Count > 0)
             {
-                var c = bridge[0]; way = c.Rotation * Vector3.forward; from = c.Center - way * 3;
+                var c = bridge[0]; way = c.Rotation * Vector3.forward; from = c.Center - way * (Forests.BridgeGap(c) + 6.6f);
                 if (Physics.Raycast(from + Vector3.up * 6, Vector3.down, out var deck, 12, ~0, QueryTriggerInteraction.Ignore)) from = deck.point;
-                yield return Go("walking on a bridge", from, way, 1.5f, null, Footing.Wood, 2);
+                yield return Go("walking on a bridge", from, way, 1.3f, null, Footing.Wood, 2);
             }
             else Note("no bridge on this map");
             foreach (var (thing, ground) in new[] { ("Stone", Footing.Stone), ("Log", Footing.Wood) })

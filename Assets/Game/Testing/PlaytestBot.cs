@@ -519,7 +519,7 @@ namespace DeliveryGame.Testing
             yield return FrameShot("forest-start", camera);
             yield return Speed("start clearing", camera);
             var point = generator.CurrentLayout.DeliveryPoints[0].DropOff;
-            camera.transform.position = point.position + Vector3.up * 2.2f + point.rotation * Vector3.forward * 9;
+            camera.transform.position = point.position + Vector3.up * 2.2f + point.rotation * Vector3.forward * 6;
             camera.transform.LookAt(point.position + Vector3.up * 1.5f);
             yield return FrameShot("forest-house", camera);
             yield return Speed("first house", camera);

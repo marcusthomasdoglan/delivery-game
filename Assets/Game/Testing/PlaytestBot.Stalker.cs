@@ -45,6 +45,8 @@ namespace DeliveryGame.Testing
         }
 
         // The stalker by itself on a plain background, to judge the model.
+        // It never goes into the river, so only groves on the same bank count.
+        private bool SameBank(Vector3 from, Vector3 to) { for (float t = 0; t <= 1; t += .02f) if (runs.CurrentLayout.WaterAt(Vector3.Lerp(from, to, t), out _)) return false; return true; }
         private void Portrait(string name, BambooStalker s, Vector3 from, Vector3 at, float fov)
         {
             const int layer = 31; var parts = s.GetComponentsInChildren<Renderer>(); var old = parts.Select(p => p.gameObject.layer).ToArray(); foreach (var p in parts) p.gameObject.layer = layer;
@@ -52,7 +54,7 @@ namespace DeliveryGame.Testing
             eye.transform.position = s.transform.TransformPoint(from); eye.transform.LookAt(s.transform.TransformPoint(at));
             var lamp = new GameObject("Lamp").AddComponent<Light>(); lamp.type = LightType.Point; lamp.range = 80; lamp.intensity = 260; lamp.transform.position = eye.transform.position + Vector3.up * 2;
             bool fog = RenderSettings.fog; RenderSettings.fog = false;
-            var target = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; eye.targetTexture = target; eye.Render();
+            var target = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); eye.targetTexture = target; eye.Render();
             RenderTexture.active = target; var image = new Texture2D(1600, 900, TextureFormat.RGB24, false); image.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0); RenderTexture.active = null;
             System.IO.File.WriteAllBytes(System.IO.Path.Combine(Arg("-ptdir"), "portrait-" + name + ".png"), image.EncodeToPNG());
             RenderSettings.fog = fog; eye.targetTexture = null; Destroy(target); Destroy(image); Destroy(eye.gameObject); Destroy(lamp.gameObject); for (int i = 0; i < parts.Length; i++) parts[i].gameObject.layer = old[i];
@@ -155,7 +157,7 @@ namespace DeliveryGame.Testing
             yield return StandWhere(runs.CurrentLayout.BoatSpawn.position, 20, false, s); s.StandAt(grove, 999); yield return new WaitForSeconds(.5f);
             Time.timeScale = 4; int arrived = 0, trunks = 0, wet = 0; float slip = 0, total = 0;
             var solids = Forests.Dressing.Renderer.GetComponents<CapsuleCollider>();
-            foreach (var next in spots.Where(p => Flat(p.position, grove) > 30 && Flat(p.position, Me.transform.position) > 40).OrderBy(p => Flat(p.position, grove)).Take(4))
+            foreach (var next in spots.Where(p => Flat(p.position, grove) > 30 && Flat(p.position, Me.transform.position) > 40 && SameBank(grove, p.position)).OrderBy(p => Flat(p.position, grove)).Take(4))
             {
                 s.SendTo(next.position); float started = Time.time; var last = s.transform.position; var feet = s.Feet.ToArray();
                 while (s.Current == BambooStalker.Mood.Roam && Time.time < started + 160)

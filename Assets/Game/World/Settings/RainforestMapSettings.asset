@@ -100,6 +100,55 @@ MonoBehaviour:
   - Silver House
   - Copper House
   - Olive House
+  HouseDesigns:
+  - Prefab: {fileID: 51712399834343201, guid: 47ecf371fc7e1574891b1f1425c26d4e, type: 3}
+    Ground: 9.02
+    Door: {x: -1.321, y: 2.633}
+  - Prefab: {fileID: 3480359554026729004, guid: e016885634af3754a88929780b6a70e8, type: 3}
+    Ground: 13.2
+    Door: {x: 0.22, y: 4.591}
+  - Prefab: {fileID: 3870860756562961470, guid: 71986a30c40b494408ea41d5496f9000, type: 3}
+    Ground: 8.16
+    Door: {x: -1.073, y: 3.045}
+  - Prefab: {fileID: 8108518294450023652, guid: 4c80ce63d2db69c429dc4682a1220697, type: 3}
+    Ground: 10.139999
+    Door: {x: -0.169, y: 3.811}
+  - Prefab: {fileID: 3194707604787685520, guid: 7d662d784cece0948ada3053d5c68fdf, type: 3}
+    Ground: 10.84
+    Door: {x: 0, y: 3.669}
+  - Prefab: {fileID: 4767599132495534233, guid: 8efe0db5bc49bf1478d3e78cbf1dd572, type: 3}
+    Ground: 11.22
+    Door: {x: 0.536, y: 3.372}
+  - Prefab: {fileID: 86567011513050404, guid: 51c43f878edee60468aaa812b20c5b66, type: 3}
+    Ground: 11.61
+    Door: {x: -0.024, y: 4.266}
+  - Prefab: {fileID: 8709922858571475017, guid: 5451909d5986c8a439090c9a85b88a7c, type: 3}
+    Ground: 9.08
+    Door: {x: 0.263, y: 2.453}
+  - Prefab: {fileID: 9002968144534184727, guid: c19e827818812494eae6f7597d0c3803, type: 3}
+    Ground: 11.37
+    Door: {x: -0.182, y: 3.313}
+  - Prefab: {fileID: 5651310764334115107, guid: e38ee125badadce4b88f079b48f6fa67, type: 3}
+    Ground: 8.29
+    Door: {x: 0.596, y: 2.663}
+  - Prefab: {fileID: 3159724302866109518, guid: 279276b5b0df7ff4e8cca7b9d08caffb, type: 3}
+    Ground: 12.49
+    Door: {x: -0.83, y: 5.336}
+  - Prefab: {fileID: 8875191649267682300, guid: 44c7926a03f020c44859f60d56ac34d8, type: 3}
+    Ground: 10.84
+    Door: {x: 0.159, y: 4.007}
+  - Prefab: {fileID: 3465245405834050626, guid: 8f57564c2dc9d4646a0e4a37cd34cdaa, type: 3}
+    Ground: 9.76
+    Door: {x: 0.331, y: 3.275}
+  - Prefab: {fileID: 7702078742681507781, guid: 9d6d859ac211b13478716d771936b483, type: 3}
+    Ground: 14.07
+    Door: {x: 1.418, y: 3.79}
+  - Prefab: {fileID: 8529212328949144804, guid: e263b91079f7f5d458150688d858062b, type: 3}
+    Ground: 7.7
+    Door: {x: -0.116, y: 2.855}
+  - Prefab: {fileID: 346385971383259921, guid: 6efd0917066030c4792e605762a816a2, type: 3}
+    Ground: 11.309999
+    Door: {x: 2.275, y: 2.859}
   HobbitHousePrefabs:
   - {fileID: 9125052161243939942, guid: d2ec53927a99a4f438d24c497091cc77, type: 3}
   - {fileID: 8136130094586692786, guid: 52fcd03ba1e1ed74a875f9f9076aad96, type: 3}
@@ -473,6 +522,7 @@ MonoBehaviour:
     Body: {fileID: -2770830277716717720, guid: f712586c634f2b64fb5e74c9370271b3, type: 2}
     Open: 0
     Lift: 0
+  DebrisSpacing: 19
   Vegetation: 1
   Bushes: 0.67
   BushVeil: 0.4

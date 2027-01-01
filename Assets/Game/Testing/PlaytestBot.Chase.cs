@@ -110,7 +110,7 @@ namespace DeliveryGame.Testing
             // Walking from grove to grove with nobody near.
             Time.timeScale = 4; int arrived = 0, sent = 0, inside = 0; float deepest = 9; var solids = Forests.Dressing.Renderer.GetComponents<CapsuleCollider>();
             s.StandAt(groves[0], 999); yield return PutAt(OnLand(runs.CurrentLayout.PlayerSpawn.position), .2f); var at = groves[0];
-            foreach (var next in groves.Skip(1).Where(g => Flat(g, Me.transform.position) > 30).Take(4))
+            foreach (var next in groves.Skip(1).Where(g => Flat(g, Me.transform.position) > 30 && SameBank(groves[0], g)).Take(4))
             {
                 s.SendTo(next); sent++; float started = Time.time;
                 while (s.Current == BambooStalker.Mood.Roam && Time.time < started + 250)
