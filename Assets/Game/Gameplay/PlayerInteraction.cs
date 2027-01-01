@@ -37,6 +37,9 @@ namespace DeliveryGame.Gameplay
         public event Action HeldPackageChanged;
         public event Action<string, string> LocalFeedback;
         public Transform CarryPoint { get; private set; }
+        // Where the held package is: in the arms, or strapped to the back while both hands are on a vine.
+        public Pose CarryPose => Player.IsClimbing ? new Pose(transform.TransformPoint(onBack), transform.rotation) : new Pose(CarryPoint.position, CarryPoint.rotation);
+        [SerializeField] private Vector3 onBack = new Vector3(0, .62f, -.46f);
         private InputAction interact, drop, throwItem, getOut, board;
         private readonly Collider[] standingIn = new Collider[16];
         private Component focused;
@@ -82,7 +85,8 @@ namespace DeliveryGame.Gameplay
             focused = null;
             string key = "", text = "";
             BoatHint = "";
-            if (!Player.MenuOpen && Player.IsReadyForInteraction)
+            if (Player.IsClimbing && !Player.MenuOpen) BoatHint = "W/S: climb   Shift: faster   Space: let go";
+            else if (!Player.MenuOpen && Player.IsReadyForInteraction)
             {
                 var camera = Player.PlayerCamera.transform;
                 var hits = Physics.RaycastAll(camera.position, camera.forward, interactionRange, ~0, QueryTriggerInteraction.Collide);
@@ -134,6 +138,12 @@ namespace DeliveryGame.Gameplay
                 {
                     BoatHint = boat.Occupant(0) == null ? boat.Oars != null ? "F: row the boat" : "F: drive the boat" : "F: get in the boat";
                     if (board.WasPressedThisFrame()) BoardRpc(runs.RunNumber);
+                }
+                // Nothing else to do here, but a vine overhead.
+                if (key.Length == 0 && Player.VineInReach(out int vine, out float at))
+                {
+                    key = "hud.prompt.vine"; text = "Grab the vine"; focused = null;
+                    if (interact.WasPressedThisFrame()) Player.GrabVine(vine, at);
                 }
                 if (interact.WasPressedThisFrame() && focused != null && key.Length > 0) RequestInteraction(focused);
                 if (held != null && (drop.WasPressedThisFrame() || throwItem.WasPressedThisFrame()))

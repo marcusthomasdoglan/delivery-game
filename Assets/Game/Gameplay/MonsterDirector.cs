@@ -87,7 +87,7 @@ namespace DeliveryGame.Gameplay
             if (me == null || me.Life != FirstPersonPlayer.LifeStage.Dead) return;
             if (style == null) style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 26 };
             string text = everyoneGoneAt >= 0 ? $"Nobody made it. A new run starts in {Mathf.Max(0, Mathf.CeilToInt(everyoneGoneAt + restartSeconds - Time.unscaledTime))}." :
-                me.Watching != null ? "It got you. You are back in the next run.\nSpace: watch someone else" : "It got you.";
+                (me.Cause == FirstPersonPlayer.DeathCause.Drowned ? "The river took you." : "It got you.") + (me.Watching != null ? " You are back in the next run.\nSpace: watch someone else" : "");
             var old = GUI.color; GUI.color = new Color(.93f, .88f, .8f);
             GUI.Label(new Rect(0, Screen.height * .12f, Screen.width, 80), text, style);
             GUI.color = old;

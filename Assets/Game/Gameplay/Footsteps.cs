@@ -27,7 +27,7 @@ namespace DeliveryGame.Gameplay
         [SerializeField, Min(.3f)] private float swimGap = .95f;
 
         // When the left foot comes down in the walk and run clips; the right one follows half a cycle later.
-        private const float TouchDown = .27f, SwimDepth = .67f;
+        private const float TouchDown = .27f, SwimDepth = FirstPersonPlayer.Afloat - .06f;
         private readonly RaycastHit[] below = new RaycastHit[12];
         private readonly AudioSource[] voices = new AudioSource[3];
         private FirstPersonPlayer player;
@@ -82,8 +82,9 @@ namespace DeliveryGame.Gameplay
             float speed = courier.Speed, since = Time.time - lastStep;
             if (swims)
             {
+                // Nothing is heard of who has gone under.
                 foot = Foot();
-                if (speed > .5f && since > swimGap) Play(Footing.Water, walkVolume * .7f, .85f, false);
+                if (speed > .3f && since > swimGap && at.y > level - player.StandingEye) Play(Footing.Water, walkVolume * .7f, .85f, false);
                 return;
             }
             int now = Foot(); if (now == foot) return;

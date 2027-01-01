@@ -135,7 +135,7 @@ namespace DeliveryGame.Gameplay
             GUI.enabled = true;
             if (player != null && GUILayout.Button("Resume")) player.SetMenu(false);
             if (manager.IsServer) GUILayout.Label($"Players: {manager.ConnectedClientsIds.Count}/{Capacity}");
-            GUILayout.Label("WASD: move | Mouse: look | Space: jump\nShift: sprint | Ctrl: crouch | Esc: menu\nE: pick up, load, deliver | G: put down | F: boat in / out\nQ: light on / off | B: buy a better light at the boat");
+            GUILayout.Label("WASD: move | Mouse: look | Space: jump\nShift: sprint | Ctrl: crouch | Esc: menu\nE: pick up, load, deliver, grab a vine | G: put down\nF: boat in / out | Q: light on / off | B: buy a better light\nYou can't swim! Cross the river by boat or along a vine.");
             GUILayout.EndArea();
         }
 

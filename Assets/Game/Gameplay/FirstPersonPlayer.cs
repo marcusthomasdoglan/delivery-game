@@ -52,18 +52,21 @@ namespace DeliveryGame.Gameplay
         private readonly NetworkVariable<SeatState> seat = new NetworkVariable<SeatState>();
         // Written by the host. A grabbed player hangs from the monster named by By.
         public enum LifeStage { Alive, Grabbed, Dead }
+        public enum DeathCause { Caught, Drowned }
         public struct LifeState : INetworkSerializeByMemcpy
         {
             public LifeStage Stage;
+            public DeathCause Cause;
             public ulong By;
         }
         private readonly NetworkVariable<LifeState> life = new NetworkVariable<LifeState>();
         public LifeStage Life => life.Value.Stage;
+        public DeathCause Cause => life.Value.Cause;
         public bool IsAlive => Life == LifeStage.Alive;
         private readonly NetworkVariable<Vector2> steering = new NetworkVariable<Vector2>(default,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private static readonly HashSet<FirstPersonPlayer> active = new HashSet<FirstPersonPlayer>();
-        private const float SwimDepth = 0.75f, SwimSpeed = 2.4f;
+
         private Vector3? exit;
         private float seatYaw, slopeLimit;
         private bool sitting;
@@ -71,7 +74,6 @@ namespace DeliveryGame.Gameplay
         public SeatState Seat => seat.Value;
         public Vector2 Steering => steering.Value;
         public bool IsSeated => seat.Value.Boat != 0;
-        public bool IsSwimming { get; private set; }
         public RiverBoat Boat => IsSeated && IsSpawned && NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(seat.Value.Boat, out var obj)
             ? obj.GetComponent<RiverBoat>() : null;
         // At the oars with both hands free.
@@ -85,7 +87,9 @@ namespace DeliveryGame.Gameplay
             }
         }
 
-        private RunSession runs;
+        private RunSession knownRuns;
+        // Every copy of a player needs the map, not only the own one.
+        private RunSession runs => knownRuns != null ? knownRuns : knownRuns = GameplaySceneObjects.First<RunSession>();
         private int appliedRun;
         private CharacterController controller;
 
@@ -118,9 +122,7 @@ namespace DeliveryGame.Gameplay
         {
             if (!IsServer || !IsAlive) return;
             StandUp(transform.position);
-            var hands = GetComponent<PlayerInteraction>();
-            var item = hands != null ? hands.HeldPackage : null;
-            if (item != null) item.Release(transform.position + Vector3.up * 0.6f, transform.forward, 0, 0, OwnerClientId, false);
+            LosePackage();
             life.Value = new LifeState { Stage = LifeStage.Grabbed, By = by.NetworkObjectId };
         }
         internal void Kill() { if (IsServer) life.Value = new LifeState { Stage = LifeStage.Dead }; }
@@ -142,7 +144,6 @@ namespace DeliveryGame.Gameplay
 
         private bool CanMove()
         {
-            if (runs == null) runs = GameplaySceneObjects.First<RunSession>();
             if (runs == null || !runs.IsSpawned || runs.CurrentLayout == null ||
                 placement.Value.Run != runs.RunNumber)
             {
@@ -156,7 +157,7 @@ namespace DeliveryGame.Gameplay
                 controller.enabled = false;
                 pitch = verticalSpeed = 0;
                 playerCamera.transform.localRotation = Quaternion.identity;
-                crouched.Value = false;
+                crouched.Value = false; vine.Value = -1; DryOff();
                 GetComponent<OwnerNetworkTransform>().Teleport(target.Position, target.Rotation, transform.localScale);
                 controller.enabled = true;
                 exit = null; // A new run places everyone; leaving the old boat no longer matters.
@@ -186,7 +187,8 @@ namespace DeliveryGame.Gameplay
             playerCamera.enabled = IsOwner;
             playerListener.enabled = IsOwner;
             if (!IsOwner) return;
-            stamina = staminaSeconds;
+            stamina = staminaSeconds; DryOff();
+            if (GetComponent<WaterView>() == null) gameObject.AddComponent<WaterView>();
             move = new InputAction("Move", InputActionType.Value);
             move.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s")
                 .With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
@@ -218,34 +220,43 @@ namespace DeliveryGame.Gameplay
             {
                 if (menu.WasPressedThisFrame()) SetMenu(!MenuOpen);
                 bool ready = CanMove();
+                if (vine.Value >= 0 && (IsSeated || !IsAlive)) LetGo(0);
                 if (ready && IsSeated) TickSeated();
                 else
                 {
                     Steer(Vector2.zero);
-                    if (ready) TickMovement();
+                    if (ready && !TickClimbing()) TickMovement();
                 }
             }
             bool low = crouched.Value && !IsSeated; // Seated bodies fold their legs instead: CourierAnimator.Seated.cs
             float height = low ? crouchingHeight : standingHeight;
             if (visual.gameObject.activeSelf == (Life == LifeStage.Dead)) visual.gameObject.SetActive(Life != LifeStage.Dead);
             visual.localScale = new Vector3(1, height / standingHeight, 1);
-            playerCamera.transform.localPosition = new Vector3(0, crouched.Value && !IsSeated ? crouchingEye : standingEye, 0);
+            playerCamera.transform.localPosition = new Vector3(SwingAside * .05f, crouched.Value && !IsSeated ? crouchingEye : standingEye, 0);
+        }
+        private void Look()
+        {
+            if (MenuOpen) return;
+            Vector2 delta = look.ReadValue<Vector2>() * mouseSensitivity;
+            if (IsSeated) seatYaw += delta.x;
+            transform.Rotate(0, delta.x, 0);
+            pitch = Mathf.Clamp(pitch - delta.y, -pitchLimit, pitchLimit);
+            playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0, SwingAside * 1.2f);
+        }
+        private void Tire(bool running, float dt)
+        {
+            stamina = Mathf.Clamp(stamina + (running ? -1 : staminaRecovery) * dt, 0, staminaSeconds);
+            if (stamina <= 0) exhausted = true;
+            if (stamina >= staminaSeconds * 0.25f) exhausted = false;
         }
 
         private void Steer(Vector2 value) { if (steering.Value != value) steering.Value = value; }
         private void TickSeated()
         {
             controller.enabled = false;
-            sitting = true; verticalSpeed = 0; IsSwimming = false;
+            sitting = true; verticalSpeed = 0; DryOff();
             if (crouched.Value) crouched.Value = false;
-            if (!MenuOpen)
-            {
-                Vector2 delta = look.ReadValue<Vector2>() * mouseSensitivity;
-                seatYaw += delta.x;
-                transform.Rotate(0, delta.x, 0);
-                pitch = Mathf.Clamp(pitch - delta.y, -pitchLimit, pitchLimit);
-                playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
-            }
+            Look();
             Steer(MenuOpen || seat.Value.Index != 0 ? Vector2.zero : move.ReadValue<Vector2>());
         }
         // Every copy of the game keeps seated players exactly on their seat, however late their own position arrives.
@@ -272,13 +283,7 @@ namespace DeliveryGame.Gameplay
             }
             if (!controller.enabled) controller.enabled = true;
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
-            if (!MenuOpen)
-            {
-                Vector2 delta = look.ReadValue<Vector2>() * mouseSensitivity;
-                transform.Rotate(0, delta.x, 0);
-                pitch = Mathf.Clamp(pitch - delta.y, -pitchLimit, pitchLimit);
-                playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
-            }
+            Look();
             bool wantsCrouch = !MenuOpen && crouch.IsPressed();
             if (wantsCrouch || !crouched.Value || CanStand()) crouched.Value = wantsCrouch;
             controller.height = crouched.Value ? crouchingHeight : standingHeight;
@@ -286,23 +291,18 @@ namespace DeliveryGame.Gameplay
             Vector2 input = MenuOpen ? Vector2.zero : Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1);
             bool running = !MenuOpen && sprint.IsPressed() && input.sqrMagnitude > 0.01f &&
                            !crouched.Value && !exhausted && controller.isGrounded;
-            stamina = Mathf.Clamp(stamina + (running ? -1 : staminaRecovery) * dt, 0, staminaSeconds);
-            if (stamina <= 0) exhausted = true;
-            if (stamina >= staminaSeconds * 0.25f) exhausted = false;
-            // Float with the head above water instead of walking along the riverbed.
-            float surface = 0;
-            bool wet = transform.position.y < WaterTop && runs.CurrentLayout.WaterAt(transform.position, out surface);
-            IsSwimming = wet && transform.position.y < surface - SwimDepth + 0.06f;
+            Tire(running, dt);
+            bool wet = TickWater(dt, out float surface), afloat = IsSwimming || IsSinking;
             controller.slopeLimit = wet ? 70 : slopeLimit;
-            float speed = IsSwimming ? SwimSpeed : crouched.Value ? crouchSpeed : running ? sprintSpeed : walkSpeed;
-            if (!IsSwimming && IsWading) speed *= wadingSpeed;
+            float speed = WaterPace(wet, surface, crouched.Value ? crouchSpeed : running ? sprintSpeed : walkSpeed);
+            if (!wet && IsWading) speed *= wadingSpeed;
             var held = GetComponent<PlayerInteraction>()?.HeldPackage;
             if (held != null) speed /= 1 + held.Definition.Weight * carriedWeightSlowdown;
             if (controller.isGrounded && verticalSpeed < 0) verticalSpeed = -2;
-            if (!MenuOpen && jump.WasPressedThisFrame() && (controller.isGrounded || IsSwimming) && !crouched.Value)
+            if (!MenuOpen && jump.WasPressedThisFrame() && controller.isGrounded && !afloat && !crouched.Value)
                 verticalSpeed = Mathf.Sqrt(-2 * gravity * jumpHeight);
-            if (IsSwimming && verticalSpeed < 3)
-                verticalSpeed = Mathf.MoveTowards(verticalSpeed, Mathf.Clamp((surface - SwimDepth - transform.position.y) * 5, -1, 2.5f), 40 * dt);
+            // The head bobs on top for a moment. After that the water only brakes the way down.
+            if (afloat) verticalSpeed = Mathf.MoveTowards(verticalSpeed, IsSinking ? -sinkSpeed : Mathf.Clamp((surface - Afloat + .05f * Mathf.Sin(Time.time * 5) - transform.position.y) * 5, -1, 2.5f), 40 * dt);
             else verticalSpeed += gravity * dt;
             Vector3 velocity = (transform.right * input.x + transform.forward * input.y) * speed;
             var collision = controller.Move((velocity + Vector3.up * verticalSpeed) * dt);

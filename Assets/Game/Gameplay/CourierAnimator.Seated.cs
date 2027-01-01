@@ -10,7 +10,6 @@ namespace DeliveryGame.Gameplay
         private Transform spine, head;
         private Transform[] legs, arms;
         private float sit, row, lean, ahead;
-        private SkinnedMeshRenderer ownArms;
 
         // True while this player's hands are on the oars.
         public bool IsRowing => player != null && player.IsRowing;
@@ -32,7 +31,6 @@ namespace DeliveryGame.Gameplay
             if (spine == null) return;
             sit = Mathf.MoveTowards(sit, player.IsSeated ? 1 : 0, 5 * Time.deltaTime);
             row = Mathf.MoveTowards(row, IsRowing ? 1 : 0, 4 * Time.deltaTime);
-            ShowOwnArms(player.IsOwner && IsRowing);
             var boat = player.Boat;
             Face(boat);
             if (sit > 0) Sit(transform.rotation, sit);
@@ -48,32 +46,6 @@ namespace DeliveryGame.Gameplay
             transform.localRotation = Quaternion.Euler(0, -look * ahead, 0);
             if (ahead > 0) head.rotation = Quaternion.AngleAxis(Mathf.Clamp(look, -75, 75) * ahead, Vector3.up) * head.rotation;
         }
-        // Players only see the shadow of their own body. At the oars they also see their arms: the part of the body mesh that follows them.
-        public void ShowOwnArms(bool show)
-        {
-            if (ownArms != null) { if (ownArms.enabled != show) ownArms.enabled = show; return; }
-            if (!show) return;
-            if (spine == null) FindBones();
-            var body = GetComponentInChildren<SkinnedMeshRenderer>(true);
-            if (body == null || !body.sharedMesh.isReadable) return;
-            var mine = new System.Collections.Generic.HashSet<int>();
-            for (int i = 0; i < body.bones.Length; i++) foreach (var arm in arms) if (body.bones[i] != null && body.bones[i].IsChildOf(arm)) mine.Add(i);
-            var mesh = Instantiate(body.sharedMesh); var weights = mesh.boneWeights;
-            float Of(int bone, float weight) => mine.Contains(bone) ? weight : 0;
-            bool Mine(int v) { var w = weights[v]; return Of(w.boneIndex0, w.weight0) + Of(w.boneIndex1, w.weight1) + Of(w.boneIndex2, w.weight2) + Of(w.boneIndex3, w.weight3) > 0.5f; }
-            for (int part = 0; part < mesh.subMeshCount; part++)
-            {
-                var all = mesh.GetTriangles(part); var kept = new System.Collections.Generic.List<int>();
-                for (int i = 0; i < all.Length; i += 3) if (Mine(all[i]) && Mine(all[i + 1]) && Mine(all[i + 2])) { kept.Add(all[i]); kept.Add(all[i + 1]); kept.Add(all[i + 2]); }
-                mesh.SetTriangles(kept, part);
-            }
-            ownArms = new GameObject("OwnArms").AddComponent<SkinnedMeshRenderer>();
-            ownArms.transform.SetParent(body.transform.parent, false); ownArms.transform.SetPositionAndRotation(body.transform.position, body.transform.rotation);
-            ownArms.sharedMesh = mesh; ownArms.bones = body.bones; ownArms.rootBone = body.rootBone; ownArms.sharedMaterials = body.sharedMaterials;
-            ownArms.localBounds = body.localBounds; ownArms.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
-        private void OnDestroy() { if (ownArms != null) Destroy(ownArms.sharedMesh); }
-
         // Also used by editor pictures.
         public void Sit(Quaternion facing, float amount)
         {
@@ -98,9 +70,7 @@ namespace DeliveryGame.Gameplay
             head.rotation = Quaternion.AngleAxis(-lean * 0.7f * amount, facing * Vector3.right) * head.rotation;
             for (int side = 0; side < 2; side++)
             {
-                Transform upper = arms[side * 3], lower = arms[side * 3 + 1], hand = arms[side * 3 + 2];
-                var elbow = facing * new Vector3(side == 0 ? -1 : 1, -0.7f, -0.2f);
-                Bend(upper, lower, hand, oars.Grip(side == 1), elbow, amount);
+                Stretch(side, oars.Grip(side == 1), facing * new Vector3(side == 0 ? -1 : 1, -0.7f, -0.2f), amount, ownPlace.x > 0 ? 1.7f : 1);
             }
         }
 

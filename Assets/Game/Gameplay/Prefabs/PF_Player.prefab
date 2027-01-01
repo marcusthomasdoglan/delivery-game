@@ -249,6 +249,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.FirstPersonPlayer
   ShowTopMostFoldoutHeaderGroup: 1
+  climbSpeed: 2
+  climbSprint: 3.2
+  vineReach: 1.9
+  paddleSeconds: 3
+  paddleSpeed: 1.5
+  sinkSpeed: 0.9
+  sinkingSpeed: 0.9
+  breathSeconds: 5
   playerCamera: {fileID: 8986485897128904339}
   playerListener: {fileID: 1570300233432815245}
   visual: {fileID: 7433402951121869452}
@@ -294,6 +302,7 @@ MonoBehaviour:
   throwForwardImpulse: 5
   throwUpwardImpulse: 2
   requestInterval: 0.1
+  onBack: {x: 0, y: 0.62, z: -0.46}
 --- !u!114 &903000002
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -338,6 +347,10 @@ MonoBehaviour:
   whileCarrying: {x: 0.08, y: 0.16, z: 0.16}
   otherFlashlight: {x: 0.45, y: 0.93, z: 0.43}
   otherLantern: {x: -0.63, y: 0.96, z: 0.53}
+  ownBelt: {x: -0.34, y: -0.5, z: 0.5}
+  otherBelt: {x: -0.36, y: 0.62, z: 0.2}
+  flashlightGrip: {x: 0, y: -0.02, z: -0.03}
+  lanternGrip: {x: 0, y: 0.02, z: 0}
 --- !u!114 &3494194675785915875
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -603,6 +616,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df47c31b4b010334688687a9043273e2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.CourierAnimator
+  ownStanding: {x: 0.14, y: 1.25}
+  ownSeated: {x: 0.14, y: 1.1}
+  ownHanging: {x: 0.14, y: 1.1}
+  ownShape: {x: 0.5, y: 0.8, z: 0.2}
+  tread: 0.85
+  ownReach: 2.6
+  otherReach: 1.35
   carryLayer: 1
   speedChange: 30
   carryChange: 6

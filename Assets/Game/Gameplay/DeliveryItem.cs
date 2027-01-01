@@ -221,8 +221,8 @@ namespace DeliveryGame.Gameplay
             var cargo = Cargo;
             if (carrier != null)
             {
-                var socket = carrier.CarryPoint;
-                transform.SetPositionAndRotation(socket.position, socket.rotation);
+                var pose = carrier.CarryPose;
+                transform.SetPositionAndRotation(pose.position, pose.rotation);
             }
             else if (cargo != null)
             {
@@ -238,11 +238,18 @@ namespace DeliveryGame.Gameplay
             if (display == null) return;
             display.localPosition = Vector3.zero;
             display.localRotation = Quaternion.identity;
-            if (carrier != null && carrier.IsOwner)
+            if (carrier != null && carrier.IsOwner && !carrier.Player.IsClimbing)
             {
                 var camera = carrier.Player.PlayerCamera.transform;
                 display.SetPositionAndRotation(camera.TransformPoint(firstPersonOffset), camera.rotation);
             }
+        }
+        // Where the hands of whoever carries it take hold, in the own view: at both sides, near the top, where they can be seen.
+        internal void Grips(Transform eye, out Vector3 left, out Vector3 right)
+        {
+            var box = (BoxCollider)itemCollider; var half = Vector3.Scale(box.size, transform.lossyScale) * .5f; var middle = Vector3.Scale(box.center, transform.lossyScale);
+            Vector3 At(float side) => eye.TransformPoint(firstPersonOffset + middle + new Vector3(side * (half.x + .02f), half.y * .55f, -half.z * .35f));
+            left = At(-1); right = At(1);
         }
         public string PromptKey(PlayerInteraction player) => player.HeldPackage == null ? "hud.prompt.pickup" : Mode == ItemMode.Cargo ? "hud.prompt.load" : "";
         public string PromptText(PlayerInteraction player) => player.HeldPackage == null ? "Pick up package" : Mode == ItemMode.Cargo ? "Load package" : "";

@@ -64,6 +64,19 @@ Shader "Delivery Game/Forest Haze"
             half4 Frag(Varyings i) : SV_Target
             {
                 float far; bool sky; float3 way = See(i, far, sky);
+                float under = _ForestWater - GetCameraPositionWS().y;
+                [branch] if (under > 0)
+                {
+                    // Below the surface: murky water with a little light from above. After a few metres there is nothing left to see.
+                    float top = way.y > 1e-3 ? under / way.y : 1e5; bool out_ = sky || top < far; float through = out_ ? min(top, 60) : far;
+                    half hide = 1 - exp(-through * .5); if (out_) hide = lerp(1, hide, smoothstep(.52, .78, way.y)); // Seen at a flat angle the surface is a mirror.
+                    half3 light = (_ForestLow.rgb + _ForestTop.rgb) * half3(.13, .2, .125);
+                    half3 murk = light * (lerp(.16, 1.25, smoothstep(-.45, 1, way.y)) * exp(-under * .3));
+                    float2 p = GetCameraPositionWS().xz + way.xz * min(top, 40); float t = _Time.y;
+                    float wave = sin(p.x * 2.3 + sin(p.y * 1.7 + t) * 1.4 + t * .8) * sin(p.y * 2.9 - t * 1.1 + sin(p.x * 2.1 - t * .6));
+                    murk += light * (wave * wave * .9 * exp(-top * .35));
+                    return half4(murk * hide, hide);
+                }
                 // Sixteen neighbours together hold every start of the march, so the pattern cancels out. Others count less.
                 float2 total = 1e-4; int2 at = (int2)(i.uv * _ShaftSize.xy - 1.5);
                 for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++)

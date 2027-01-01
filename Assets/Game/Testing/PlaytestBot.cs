@@ -110,6 +110,10 @@ namespace DeliveryGame.Testing
             else if (role == "wclient") yield return StepsClient();
             else if (role == "colors") yield return Colors();
             else if (role == "limits") yield return Limits();
+            else if (role == "vhost") yield return VineHost();
+            else if (role == "vclient") yield return VineClient();
+            else if (role == "dhost") yield return DrownHost();
+            else if (role == "dclient") yield return DrownClient();
             else if (role.StartsWith("seeds")) yield return Seeds();
             else
             {
@@ -126,7 +130,7 @@ namespace DeliveryGame.Testing
 
         private IEnumerator Watchdog()
         {
-            yield return new WaitForSecondsRealtime(role.StartsWith("b") ? 640 : role.StartsWith("f") || role == "shost" || role == "sclient" ? 560 : 280);
+            yield return new WaitForSecondsRealtime(role.StartsWith("b") ? 640 : role.StartsWith("f") || role == "shost" || role == "sclient" || role == "vhost" || role == "vclient" || role == "dhost" || role == "dclient" ? 560 : 280);
             Check("finished in time", false, "watchdog stopped the run");
             Application.Quit();
         }
@@ -142,7 +146,7 @@ namespace DeliveryGame.Testing
         private void Begin(bool host)
         {
             // Separate ports let different test modes run at the same time.
-            int port = role == "limits" ? 7786 : role.StartsWith("film") ? 7820 + role[role.Length - 1] - '0' : role.StartsWith("chase") ? 7800 + int.Parse(role.Substring(5)) : role.StartsWith("beach") ? 7790 + role[role.Length - 1] - '0' : role.StartsWith("b") ? 7781 : role.StartsWith("f") ? 7782 : role.StartsWith("n") ? 7783 : role.StartsWith("l") ? 7784 : role.StartsWith("s") ? 7785 : 7777;
+            int port = role == "limits" ? 7786 : role.StartsWith("v") ? 7787 : role == "dhost" || role == "dclient" ? 7788 : role.StartsWith("film") ? 7820 + role[role.Length - 1] - '0' : role.StartsWith("chase") ? 7800 + int.Parse(role.Substring(5)) : role.StartsWith("beach") ? 7790 + role[role.Length - 1] - '0' : role.StartsWith("b") ? 7781 : role.StartsWith("f") ? 7782 : role.StartsWith("n") ? 7783 : role.StartsWith("l") ? 7784 : role.StartsWith("s") ? 7785 : 7777;
             typeof(CoopSession).GetField("port", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(session, (ushort)port);
             typeof(CoopSession)
             .GetMethod("StartSession", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(session, new object[] { host });
