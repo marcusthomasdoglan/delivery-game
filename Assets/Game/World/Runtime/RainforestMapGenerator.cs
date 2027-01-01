@@ -5,9 +5,9 @@ using UnityEngine;
 
 namespace DeliveryGame.World
 {
-    public sealed class RainforestMapGenerator : MonoBehaviour, IMapGenerator, ISkyDisplay
+    public sealed partial class RainforestMapGenerator : MonoBehaviour, IMapGenerator, ISkyDisplay
     {
-        public const int GeneratorVersion = 9;
+        public const int GeneratorVersion = 12;
         public RainforestMapSettings Settings;
         [Tooltip("Test scene seed only. Gameplay must call Generate with the host's seed.")]
         public int TestSeed = 1;
@@ -63,7 +63,7 @@ namespace DeliveryGame.World
                 Material door = Resolve(Settings.DoorMaterial, "Door", new Color(.79f, .59f, .29f));
                 Material water = RiverMaterial();
                 var terrain = BuildTerrain(); var objects = new List<PlacedLayoutObject>();
-                BuildWalls(); BuildHouses(objects, structure, door); BuildCrossings(objects, structure); BuildDepot(objects);
+                BuildWalls(); BuildBorder(); BuildHouses(objects, structure, door); BuildCrossings(objects, structure); BuildDepot(objects);
                 foreach (var river in Plan.Rivers) BuildWater(river, water);
                 foreach (string warning in Plan.Warnings) Debug.LogWarning(warning, this);
                 Step("objects");
@@ -79,7 +79,10 @@ namespace DeliveryGame.World
                 output.MonsterSpawns.AddRange(Plan.Monsters);
                 output.Lairs.AddRange(Plan.Lairs());
                 output.AmbushSpots.AddRange(Dressing.Groves); output.LowCrowns.AddRange(Dressing.LowCrowns());
-                foreach (var river in Plan.Rivers) output.Rivers.Add(new Waterway(river.Centerline.Points, river.Centerline.Width, river.WaterLevel));
+                for (int i = 0; i < Plan.Rivers.Count; i++)
+                {
+                    var river = Plan.Rivers[i]; output.Rivers.Add(new Waterway(river.Centerline.Points, river.Centerline.HalfAt, river.WaterLevel) { Lane = Dressing.Lane(i) });
+                }
                 output.Pools.AddRange(Plan.Pools); var plan = Plan;
                 output.Climate = p => new Vector3(plan.Weight(Biome.Dark, p), plan.Weight(Biome.Swamp, p), plan.Weight(Biome.Mist, p));
                 output.ArrivesByRiver = true; output.BoatSpawn = Plan.Boat; output.GroundAt = Dressing.FootingAt; output.Disturb = Dressing.Disturb;
@@ -195,11 +198,11 @@ namespace DeliveryGame.World
             for (int i = 0; i < count; i++)
             {
                 Vector3 tangent = line.Points[Mathf.Min(count - 1, i + 1)] - line.Points[Mathf.Max(0, i - 1)]; tangent.y = 0;
-                Vector3 right = Vector3.Cross(Vector3.up, tangent.normalized) * (line.Width / 2);
+                Vector3 right = Vector3.Cross(Vector3.up, tangent.normalized) * line.HalfAt(i);
                 vertices[i * 2] = line.Points[i] - right; vertices[i * 2 + 1] = line.Points[i] + right;
                 // Metres across and along, and which way the water runs.
                 if (i > 0) along += Vector3.Distance(line.Points[i], line.Points[i - 1]);
-                uv[i * 2] = new Vector2(-line.Width / 2, along); uv[i * 2 + 1] = new Vector2(line.Width / 2, along);
+                uv[i * 2] = new Vector2(-line.HalfAt(i), along); uv[i * 2 + 1] = new Vector2(line.HalfAt(i), along);
                 course[i * 2] = course[i * 2 + 1] = new Vector2(tangent.normalized.x, tangent.normalized.z);
                 if (i == count - 1) continue;
                 int k = i * 6, v = i * 2; triangles[k] = v; triangles[k + 1] = v + 2; triangles[k + 2] = v + 1; triangles[k + 3] = v + 1; triangles[k + 4] = v + 2; triangles[k + 5] = v + 3;

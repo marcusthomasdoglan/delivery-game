@@ -17,6 +17,9 @@ namespace DeliveryGame.World
         private bool[] buried;
         private Footprint[] footprints;
         private double carpetMilliseconds;
+        // What grows under the trees.
+        private static readonly int[] ShadeKinds = { GroundCoverKit.Clover, GroundCoverKit.Leafy, GroundCoverKit.Fern };
+        private const float ShadeGlow = 2.2f;
         public int CarpetCount { get; private set; }
 
         // Distance on the ground to the part of a house below knee height. Measured from
@@ -161,7 +164,7 @@ namespace DeliveryGame.World
                 ForestWind.Made(surfaces[i],ForestSkin.Carpet);
                 if (s.Wind > 0 && i/tones != GroundCoverKit.MaterialSet(GroundCoverKit.Litter)) ForestWind.Sway(surfaces[i],.11f,.58f,.021f*s.Wind,.004f*s.Wind, grass:true);
             }
-            carpetParts = new ForestRenderer.Part[kinds*tones];
+            carpetParts = new ForestRenderer.Part[kinds*tones+ShadeKinds.Length*tones];
             carpetHeight = new float[kinds];
             carpetRadius = new float[kinds];
             for (int k = 0; k < kinds; k++)
@@ -174,6 +177,14 @@ namespace DeliveryGame.World
                 for (int i = 0; i < tones; i++)
                     carpetParts[k*tones+i] = new ForestRenderer.Part { Local = Matrix4x4.identity, Mesh = mesh,
                         Material = surfaces[GroundCoverKit.MaterialSet(k)*tones+i], Near = 0, Far = s.CarpetDistance, Shadow = 0, Low = true, Carpet = true };
+            }
+            // The same greens once more for the deep shade under trees, paler and with more light coming through the leaves.
+            for (int i = 0; i < tones; i++)
+            {
+                var pale = owner.Own(new Material(surfaces[i])); pale.SetColor("_BaseColor",pale.GetColor("_BaseColor")*new Color(1.7f,1.7f,1.5f)); pale.SetColor("_EmissionColor",pale.GetColor("_EmissionColor")*ShadeGlow);
+                for (int k = 0; k < ShadeKinds.Length; k++)
+                    carpetParts[(kinds+k)*tones+i] = new ForestRenderer.Part { Local = Matrix4x4.identity, Mesh = carpetParts[ShadeKinds[k]*tones].Mesh,
+                        Material = pale, Near = 0, Far = s.CarpetDistance, Shadow = 0, Low = true, Carpet = true };
             }
             tilesX = Mathf.CeilToInt(data.MapSize.x/Tile);
             tilesZ = Mathf.CeilToInt(data.MapSize.y/Tile);
@@ -237,9 +248,10 @@ namespace DeliveryGame.World
             {
                 bool tree = item.Girth > 0;
                 if (!tree && !ForestKit.Solid(item.Id)) continue;
+                if (tree && Open(item.Id)) continue; // Nothing stands in the middle.
                 var solid = kit[item.Id].Solid;
                 Vector3 center = tree ? item.Axis : item.Point, half = solid.extents*(item.Scale*.75f);
-                float girth = item.Girth*.65f;
+                float girth = item.Girth*(roots.ContainsKey(item.Id) ? .4f : .65f);
                 float reach = tree ? girth : new Vector2(half.x,half.z).magnitude+new Vector2(solid.center.x,solid.center.z).magnitude*item.Scale;
                 var inverse = Quaternion.Euler(0,-item.Yaw,0);
                 int x0 = Mathf.Max(0,(int)((center.x-reach)/BuriedCell)), x1 = Mathf.Min(buriedX-1,(int)((center.x+reach)/BuriedCell));
@@ -308,7 +320,7 @@ namespace DeliveryGame.World
             // Broad drifts of one plant and tone read as growth rather than noise.
             float drift = .5f*(Mathf.Sin(p.x*.31f+p.z*.17f)+Mathf.Cos(p.z*.27f-p.x*.13f));
             float shade = .5f*(Mathf.Sin(p.x*.11f-p.z*.19f+2)+Mathf.Cos(p.z*.09f+p.x*.21f));
-            int kind;
+            int kind, shape = -1;
             float height;
             if (InClearing(p))
             {
@@ -319,6 +331,12 @@ namespace DeliveryGame.World
             {
                 kind = pick < .7f ? GroundCoverKit.Clover : GroundCoverKit.Grass;
                 height = Mathf.Lerp(.15f,.25f,size);
+            }
+            else if (AtFoot(p))
+            {
+                int which = pick < .5f ? 0 : pick < .8f ? 1 : 2;
+                kind = ShadeKinds[which]; shape = GroundCoverKit.Meshes.Length+which;
+                height = Mathf.Lerp(.26f,.42f,size);
             }
             else if (Littered(p))
             {
@@ -336,7 +354,7 @@ namespace DeliveryGame.World
             }
             if (gap < 2) spread = Mathf.Min(spread,gap+.1f);
             tone += .3f*shade;
-            int part = kind*GroundCoverKit.Tones+(tone < .34f ? 0 : tone < .76f ? 1 : 2);
+            int part = (shape < 0 ? kind : shape)*GroundCoverKit.Tones+(tone < .34f ? 0 : tone < .76f ? 1 : 2);
 
             float y = Floor(p.x,p.z,out float slopeX,out float slopeZ);
             var up = new Vector3(leanX-.6f*slopeX,1,leanZ-.6f*slopeZ).normalized;
@@ -382,7 +400,7 @@ namespace DeliveryGame.World
             foreach (var (part,instances) in Renderer.Carpet())
             {
                 float top = part.Mesh.bounds.max.y, radius = Mathf.Max(part.Mesh.bounds.extents.x,part.Mesh.bounds.extents.z);
-                bool fallen = System.Array.IndexOf(carpetParts,part)/GroundCoverKit.Tones >= GroundCoverKit.Litter;
+                bool fallen = System.Array.IndexOf(carpetParts,part)/GroundCoverKit.Tones is GroundCoverKit.Litter or GroundCoverKit.Sorrel;
                 triangles += (long)part.Mesh.GetIndexCount(0)/3*instances.Count;
                 foreach (var m in instances)
                 {

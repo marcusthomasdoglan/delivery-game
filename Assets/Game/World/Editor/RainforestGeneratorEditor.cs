@@ -48,7 +48,7 @@ namespace DeliveryGame.World.EditorTools
                     for (int i = 1; i < line.Points.Count; i++)
                     {
                         var a = line.Points[i - 1] + Vector3.up * .2f; var b = line.Points[i] + Vector3.up * .2f;
-                        var side = Vector3.Cross(Vector3.up, (b - a).normalized) * line.Width / 2;
+                        var side = Vector3.Cross(Vector3.up, (b - a).normalized) * line.HalfAt(i);
                         Handles.DrawLine(a, b); Handles.DrawLine(a + side, b + side); Handles.DrawLine(a - side, b - side);
                     }
             }

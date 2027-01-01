@@ -9,8 +9,9 @@
 # steps: footsteps on every kind of ground, heard by two players. Saves what they heard as own-steps.wav and other-steps.wav.
 # pool: full check of the maps given with -Seeds, spread over 12 processes. GOOD lines are safe for RainforestCoopSetup.CheckedSeeds.
 # beach: rams the boat into the banks of eight maps, gets out and back in, and checks it always gets away again.
+# limits: one player tries to climb the ridge around the map on all four sides.
 # forest: rainforest scene; run it alone so its frame rate is meaningful. seeds: 48 random maps and 7 fixed ones. colors: ground color comparison.
-param([ValidateSet("coop","forest","forestcoop","seeds","colors","boat","beach","daynight","lights","pool","stalker","chase","film","steps")][string]$Mode = "coop", [int]$TimeoutSeconds = 300, [int[]]$Seeds = @())
+param([ValidateSet("coop","forest","forestcoop","seeds","colors","boat","beach","daynight","lights","pool","stalker","chase","film","steps","limits")][string]$Mode = "coop", [int]$TimeoutSeconds = 300, [int[]]$Seeds = @())
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $exe = Join-Path $root "Logs\PlaytestBuild\DeliveryPlaytest.exe"
@@ -41,7 +42,7 @@ $players = foreach ($role in $roles) {
         $extra = " -ptseeds " + ($mine -join ",")
     }
     elseif ($Seeds.Count -gt 0) { $extra = " -ptseeds " + $Seeds[0] }
-    $graphics = if ($role -in "host", "forest", "fhost", "fclient", "colors", "bhost", "brider1", "nhost", "lhost", "shost", "sclient", "film1", "film2", "film3") { "" } else { "-nographics" }
+    $graphics = if ($role -in "host", "forest", "fhost", "fclient", "colors", "bhost", "brider1", "limits", "nhost", "lhost", "shost", "sclient", "film1", "film2", "film3") { "" } else { "-nographics" }
     $p = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden -ArgumentList "-batchmode $graphics -ptrole $role -ptdir `"$out`" -logFile `"$out\$role.log`"$extra"
     $null = $p.Handle
     [pscustomobject]@{ Role = $role; Process = $p }

@@ -35,6 +35,6 @@ namespace DeliveryGame.World
             return h.Value.ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
         }
         private static void Line(Fnv h, LayoutPolyline line)
-        { h.Int(line.Points.Count); h.Float(line.Width, 1000); foreach (var p in line.Points) h.Vector(p, 1000); }
+        { h.Int(line.Points.Count); h.Float(line.Width, 1000); for (int i = 0; i < line.Points.Count; i++) { h.Vector(line.Points[i], 1000); if (line.HalfAt(i) != line.Width / 2) h.Float(line.HalfAt(i), 1000); } }
     }
 }

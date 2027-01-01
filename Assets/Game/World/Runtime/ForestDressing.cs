@@ -260,6 +260,7 @@ namespace DeliveryGame.World
                 }
                 model.LongX = model.Solid.size.x > model.Solid.size.z;
                 foreach (var pair in instanced) if (pair.Key.Item2 == i) Enliven(i,model,pair.Value);
+                if (Shrub(i)) Veil(model);
             }
         }
         private static Vector3[] BoxCorners(Bounds b)
@@ -291,7 +292,7 @@ namespace DeliveryGame.World
                     int z1 = Mathf.Min(n-1,Mathf.CeilToInt((Mathf.Max(a.z,b.z)+radius)/cell));
                     for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
                     {
-                        float d = LayoutGeometry.SegmentDistance(new Vector3(x*cell,0,z*cell),a,b,out _);
+                        float d = LayoutGeometry.SegmentDistance(new Vector3(x*cell,0,z*cell),a,b,out float t)+line.Slack(i,t);
                         field[z,x] = Mathf.Min(field[z,x],d-line.Width*.5f);
                     }
                 }
@@ -797,7 +798,8 @@ namespace DeliveryGame.World
             // Only live dressing belongs here. Layout colliders are siblings and templates are inactive.
             foreach (var collider in Renderer.GetComponentsInChildren<Collider>())
             {
-                if (collider is CapsuleCollider && (collider.transform == Renderer.transform || collider.name == "Bamboo" || collider.name == "Fallen giant")) continue;
+                if (collider is CapsuleCollider && (collider.transform == Renderer.transform || collider.name == "Bamboo" || collider.name == "Fallen giant" || collider.name == RiverTrunk)) continue;
+                if (collider.name == RiverDebris) continue;
                 if (collider is MeshCollider && collider.name == "Roots") continue;
                 if (collider.name == "Stone" && collider is BoxCollider) stoneBoxes++;
                 else if (collider.name=="Log" && collider is BoxCollider) logBoxes++;
@@ -817,6 +819,8 @@ namespace DeliveryGame.World
             ValidateLianas(result);
             ValidateBamboo(result);
             ValidateBiomes(result);
+            ValidateRiverTrunks(result);
+            ValidateDebris(result);
             result.Check("five ground layers",data.Terrain.terrainData.alphamapLayers == 5,data.Terrain.terrainData.alphamapLayers.ToString());
             int capsules = Renderer.GetComponents<CapsuleCollider>().Length;
             result.Check("trunk colliders",capsules == trees.Count,$"capsules={capsules}");

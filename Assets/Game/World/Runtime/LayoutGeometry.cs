@@ -12,14 +12,21 @@ namespace DeliveryGame.World
             t = d.sqrMagnitude < .000001f ? 0 : Mathf.Clamp01(Vector3.Dot(p - a, d) / d.sqrMagnitude);
             return Vector3.Distance(p, a + d * t);
         }
-        public static float Distance(Vector3 p, LayoutPolyline line, out Vector3 closest)
+        // Minus Width / 2 this is the distance to the edge, also where the width changes along the line.
+        public static float Distance(Vector3 p, LayoutPolyline line, out Vector3 closest) => Distance(p, line, out closest, out _);
+        public static float Distance(Vector3 p, LayoutPolyline line, out Vector3 closest, out float half)
         {
-            float best = float.MaxValue; closest = line.Points[0];
-            for (int i = 1; i < line.Points.Count; i++)
+            // Plain numbers: this runs for a whole river at a time, millions of times per map.
+            var points = line.Points; var a = points[0]; float best = float.MaxValue, at = 0; int end = 1;
+            for (int i = 1; i < points.Count; i++)
             {
-                float d = SegmentDistance(p, line.Points[i - 1], line.Points[i], out float t);
-                if (d < best) { best = d; closest = Vector3.Lerp(line.Points[i - 1], line.Points[i], t); }
+                var b = points[i]; float dx = b.x - a.x, dz = b.z - a.z, px = p.x - a.x, pz = p.z - a.z, length = dx * dx + dz * dz;
+                float t = length < .000001f ? 0 : Mathf.Clamp01((px * dx + pz * dz) / length); px -= dx * t; pz -= dz * t;
+                float slack = line.Slack(i, t), most = best - slack, d = px * px + pz * pz;
+                if (most > 0 && (best == float.MaxValue || d < most * most)) { best = Mathf.Sqrt(d) + slack; end = i; at = t; }
+                a = b;
             }
+            closest = points.Count > 1 ? Vector3.Lerp(points[end - 1], points[end], at) : a; half = points.Count > 1 ? line.HalfAt(end, at) : line.HalfAt(0);
             return best;
         }
         public static float Distance(Vector3 p, IList<LayoutPolyline> lines, out Vector3 closest)

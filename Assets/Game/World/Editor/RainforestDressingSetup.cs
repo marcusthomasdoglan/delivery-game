@@ -93,7 +93,7 @@ namespace DeliveryGame.World.EditorTools
                 field.objectReferenceValue = layer;
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            settings.HouseCount = 6;
+            settings.HouseCount = 16;
             settings.HobbitHousePrefabs = new[] {
                 HousePrefab(settings, "Hobbit_A", "hobbit_a", LayoutPlan.HobbitSpan, .39f * LayoutPlan.HobbitScale, 2.34f * LayoutPlan.HobbitScale, false),
                 HousePrefab(settings, "Hobbit_B", "hobbit_b", LayoutPlan.HobbitSpan, .36f * LayoutPlan.HobbitScale, 2.01f * LayoutPlan.HobbitScale, false)
@@ -353,7 +353,7 @@ namespace DeliveryGame.World.EditorTools
                     $"{(prefab ? prefab.name : "missing")} base gap {baseGap:F2} m" +
                     (tree ? $", stair gap {stairGap:F2} m" : ""));
             }
-            result.Check("six burrows", data.HousePads.Count == 6 && hobbits == 6 && trees == 0,
+            result.Check("all burrows", data.HousePads.Count == generator.Settings.HouseCount && hobbits == data.HousePads.Count && trees == 0,
                 $"hobbit={hobbits}, treehouse={trees}");
         }
 
@@ -377,7 +377,7 @@ namespace DeliveryGame.World.EditorTools
             {
                 RenderSettings.fog = !aerial;
                 if (aerial) camera.clearFlags = CameraClearFlags.SolidColor; else forest.Renderer.ShowSky(camera);
-                if (!aerial) point.y = forest.Ground(point)+generator.Settings.CameraHeight;
+                if (!aerial) point.y = Mathf.Max(forest.Ground(point),generator.Plan.ShoreAt(point) <= 0 ? generator.Settings.WaterLevel : 0)+generator.Settings.CameraHeight;
                 camera.transform.SetPositionAndRotation(point,Quaternion.LookRotation(direction,
                     name == "topdown" ? Vector3.forward : Vector3.up));
                 forest.Renderer.Draw(camera,aerial);
@@ -437,6 +437,10 @@ namespace DeliveryGame.World.EditorTools
                 }
                 var h = d.HousePads[0];
                 Front("eye-house",h,10,.13f);
+                // Walking into a bush: its leaves fade bit by bit the closer and deeper one gets.
+                var bush = forest.PreviewBush(h.Center,out float bushReach); var through = (h.Center-bush).normalized; through.y = 0;
+                View("eye-bush-far",bush-through*(bushReach+2.5f),through); View("eye-bush-before",bush-through*(bushReach*1.25f),through);
+                View("eye-bush-edge",bush-through*(bushReach*.85f),through); View("eye-bush-inside",bush-through*(bushReach*.4f),through);
                 HousePad burrow = null, tree = null;
                 foreach (var pad in d.HousePads)
                 {
@@ -455,7 +459,7 @@ namespace DeliveryGame.World.EditorTools
                 int j = river.Points.Count/3;
                 Vector3 along = (river.Points[j+1]-river.Points[j-1]).normalized;
                 Vector3 side = Vector3.Cross(Vector3.up,along);
-                Vector3 bankEye = river.Points[j]+side*(river.Width*.5f+2.3f), bankLook = along-side;
+                Vector3 bankEye = river.Points[j]+side*(river.HalfAt(j)+2.3f), bankLook = along-side;
                 forest.PreviewView(true,ref bankEye,ref bankLook);
                 View("eye-river",bankEye,bankLook);
                 var lianaShots = new System.Collections.Generic.List<(string,Vector3,Vector3)>();

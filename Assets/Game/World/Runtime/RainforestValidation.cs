@@ -82,8 +82,9 @@ namespace DeliveryGame.World
             foreach (var river in d.Rivers)
             {
                 var range = river.Main ? s.MainRiverWidth : s.TributaryWidth; if (river.Main) main++;
-                riverWidths &= river.Centerline.Width >= range.x && river.Centerline.Width <= range.y;
-                riverText.Add($"{(river.Main ? "main" : "tributary")} {F(river.Centerline.Width)} m, depth {F(river.Depth)} m");
+                float least = float.MaxValue; for (int i = 0; i < river.Centerline.Points.Count; i++) least = Mathf.Min(least, river.Centerline.HalfAt(i) * 2);
+                riverWidths &= least >= range.x - .01f && river.Centerline.Width <= range.y + .01f && (!river.Main || river.Centerline.Width > least * 1.3f);
+                riverText.Add($"{(river.Main ? "main" : "tributary")} {F(least)} to {F(river.Centerline.Width)} m wide, depth {F(river.Depth)} m");
             }
             result.Check("rivers", main == 1 && riverWidths, string.Join("; ", riverText));
             CheckBoatWay(result, p, layout);
@@ -146,6 +147,7 @@ namespace DeliveryGame.World
                 boundary &= wall != null && wall.GetComponent<BoxCollider>() != null && wall.GetComponent<BoxCollider>().enabled;
             }
             result.Check("boundary walls", boundary, "four enabled perimeter box colliders");
+            RainforestMapGenerator.CheckBorder(result, p, root);
             result.Check("generation budget", generator.LastGenerationMilliseconds <= 25000, generator.LastGenerationMilliseconds.ToString("F1", CultureInfo.InvariantCulture) + " ms (includes runtime object construction)");
             return result;
         }
@@ -178,16 +180,16 @@ namespace DeliveryGame.World
         // Players get in and out of the boat anywhere, so every bank must be easy to walk up. The gorges at the map edge don't count.
         private static void CheckBanks(RainforestValidationResult result, LayoutPlan p)
         {
-            var river = p.Rivers[0]; float steepest = 0, lowest = float.MaxValue, half = river.Centerline.Width / 2; Vector3 worst = default; int count = 0;
+            var river = p.Rivers[0]; float steepest = 0, lowest = float.MaxValue; Vector3 worst = default; int count = 0;
             var line = LayoutGeometry.Resample(river.Centerline.Points, 2);
             for (int i = 1; i < line.Count; i++)
             for (int side = -1; side <= 1; side += 2)
             {
-                var out_ = Vector3.Cross(Vector3.up, (line[i] - line[i - 1]).normalized) * side;
+                var out_ = Vector3.Cross(Vector3.up, (line[i] - line[i - 1]).normalized) * side; LayoutGeometry.Distance(line[i], river.Centerline, out _, out float half);
                 for (float t = 0; t < 8; t += .5f)
                 {
                     var a = line[i] + out_ * (half + t); var b = a + out_;
-                    if (p.Edge(a) < p.Settings.BoundaryBand + 17 || LayoutGeometry.Distance(a, river.Centerline, out _) < half + t - .3f) break;
+                    if (p.Edge(a) < p.Settings.BoundaryBand + 17 || LayoutGeometry.Distance(a, river.Centerline, out _) - river.Centerline.Width / 2 < t - .3f) break;
                     bool other = p.Rivers.Count > 1 && LayoutGeometry.Distance(a, p.Rivers[1].Centerline, out _) < p.Rivers[1].Centerline.Width / 2 + 2;
                     foreach (var c in p.Crossings) other |= LayoutGeometry.Distance(a, c.Center) < c.Length / 2 + 8;
                     if (other) continue;

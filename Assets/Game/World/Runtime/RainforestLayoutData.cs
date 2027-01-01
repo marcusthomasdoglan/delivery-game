@@ -16,8 +16,21 @@ namespace DeliveryGame.World
     public sealed class LayoutPolyline
     {
         public ReadOnlyCollection<Vector3> Points { get; }
+        // Where the width changes along the line this is the widest place. HalfAt tells the rest.
         public float Width { get; }
+        private readonly float[] halves;
         public LayoutPolyline(IList<Vector3> points, float width) { Points = new List<Vector3>(points).AsReadOnly(); Width = width; }
+        public LayoutPolyline(IList<Vector3> points, IList<float> widths)
+        {
+            Points = new List<Vector3>(points).AsReadOnly(); halves = new float[widths.Count];
+            for (int i = 0; i < halves.Length; i++) { halves[i] = widths[i] / 2; Width = Mathf.Max(Width, widths[i]); }
+        }
+        // Half the width at a point, or part of the way (t) along the piece that ends there.
+        public float HalfAt(int point) => halves == null ? Width / 2 : halves[point];
+        public float HalfAt(int end, float t) => halves == null ? Width / 2 : halves[end - 1] + (halves[end] - halves[end - 1]) * t;
+        // How much nearer the edge is here than at the widest place. Distances to a line include it, so that taking off
+        // Width / 2 always gives the distance to the edge.
+        public float Slack(int end, float t) => halves == null ? 0 : Width / 2 - HalfAt(end, t);
     }
     public sealed class RiverLayout
     {

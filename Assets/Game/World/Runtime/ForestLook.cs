@@ -16,6 +16,7 @@ namespace DeliveryGame.World
         private Texture3D grain;
         private Material haze;
         private HazePass pass;
+        private VeilPass veil;
 
         internal ForestLook()
         {
@@ -32,7 +33,7 @@ namespace DeliveryGame.World
             grain.SetPixels32(dots); grain.Apply(true,true); Shader.SetGlobalTexture("_ForestGrain",grain);
             var shader = Resources.Load<Shader>("ForestHaze");
             if (!shader || !shader.isSupported) return;
-            haze = new Material(shader) { hideFlags = HideFlags.DontSave }; pass = new HazePass(haze);
+            haze = new Material(shader) { hideFlags = HideFlags.DontSave }; pass = new HazePass(haze); veil = new VeilPass(haze);
             RenderPipelineManager.beginCameraRendering += Begin;
         }
         internal void Show(SkyLook look, Vector3 sun, Vector3 moon)
@@ -48,11 +49,54 @@ namespace DeliveryGame.World
         {
             if (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView || camera.orthographic) return;
             camera.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
+            camera.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(veil);
         }
         internal void Close()
         {
             RenderPipelineManager.beginCameraRendering -= Begin;
             foreach (Object o in new Object[] { grain, haze }) if (o) { if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }
+        }
+
+        // Mixes the fading leaves around the eye in a picture of their own and lays it over the rest. After the haze, which would take them for what stands behind them.
+        private sealed class VeilPass : ScriptableRenderPass
+        {
+            private static readonly int Turn = Shader.PropertyToID("_VeilTurn"), Mix = Shader.PropertyToID("_VeilMix"), Near = Shader.PropertyToID("_VeilNear"), Cover = Shader.PropertyToID("_VeilCover");
+            private static readonly ShaderTagId Lit = new ShaderTagId("UniversalForward");
+            private readonly Material material;
+            private sealed class Data { internal Material Material; internal RendererListHandle Leaves; internal float Turn; internal TextureHandle Mix, Near, Cover; }
+            internal VeilPass(Material m) { material = m; renderPassEvent = RenderPassEvent.AfterRenderingTransparents; }
+            public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
+            {
+                var resources = frame.Get<UniversalResourceData>(); var camera = frame.Get<UniversalCameraData>(); var drawn = frame.Get<UniversalRenderingData>();
+                var size = camera.cameraTargetDescriptor;
+                TextureHandle Picture(string name, UnityEngine.Experimental.Rendering.GraphicsFormat format) => graph.CreateTexture(new TextureDesc(size.width,size.height)
+                    { name = name, colorFormat = format, clearBuffer = true, clearColor = UnityEngine.Color.clear, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp });
+                const UnityEngine.Experimental.Rendering.GraphicsFormat Light = UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16B16A16_SFloat;
+                var mix = Picture("Veil mix",Light); var near = Picture("Veil nearest",Light); var cover = Picture("Veil cover",UnityEngine.Experimental.Rendering.GraphicsFormat.R8_UNorm);
+                var settings = RenderingUtils.CreateDrawingSettings(Lit,drawn,camera,frame.Get<UniversalLightData>(),SortingCriteria.CommonOpaque);
+                for (int turn = 0; turn < 2; turn++)
+                    using (var build = graph.AddRasterRenderPass<Data>(turn == 0 ? "Veil leaves" : "Veil nearest leaves",out var data))
+                    {
+                        var filter = new FilteringSettings(new RenderQueueRange(ForestWind.VeilQueue+turn,ForestWind.VeilQueue+turn));
+                        data.Leaves = graph.CreateRendererList(new RendererListParams(drawn.cullResults,settings,filter)); data.Turn = turn+1; build.UseRendererList(data.Leaves);
+                        build.SetRenderAttachment(turn == 0 ? mix : near,0); if (turn == 0) build.SetRenderAttachment(cover,1);
+                        build.SetRenderAttachmentDepth(resources.activeDepthTexture,turn == 0 ? AccessFlags.Read : AccessFlags.ReadWrite);
+                        if (resources.mainShadowsTexture.IsValid()) build.UseTexture(resources.mainShadowsTexture);
+                        if (resources.additionalShadowsTexture.IsValid()) build.UseTexture(resources.additionalShadowsTexture);
+                        if (resources.ssaoTexture.IsValid()) build.UseTexture(resources.ssaoTexture);
+                        build.AllowGlobalStateModification(true);
+                        build.SetRenderFunc(static (Data d, RasterGraphContext c) => { c.cmd.SetGlobalFloat(Turn,d.Turn); c.cmd.DrawRendererList(d.Leaves); c.cmd.SetGlobalFloat(Turn,0); });
+                    }
+                using (var build = graph.AddRasterRenderPass<Data>("Veil",out var data))
+                {
+                    data.Material = material; data.Mix = mix; data.Near = near; data.Cover = cover; build.UseTexture(mix); build.UseTexture(near); build.UseTexture(cover);
+                    build.SetRenderAttachment(resources.activeColorTexture,0); build.AllowGlobalStateModification(true);
+                    build.SetRenderFunc(static (Data d, RasterGraphContext c) =>
+                    {
+                        c.cmd.SetGlobalTexture(Mix,d.Mix); c.cmd.SetGlobalTexture(Near,d.Near); c.cmd.SetGlobalTexture(Cover,d.Cover); c.cmd.DrawProcedural(Matrix4x4.identity,d.Material,2,MeshTopology.Triangles,3,1);
+                    });
+                }
+            }
         }
 
         private sealed class HazePass : ScriptableRenderPass

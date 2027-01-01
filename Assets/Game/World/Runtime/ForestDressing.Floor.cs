@@ -32,10 +32,31 @@ namespace DeliveryGame.World
             return paint[0,0,1] > .28f ? Footing.Mud : Footing.Grass;
         }
 
+        // Under trees to walk under, and between the roots of the others, it is so dark that bare soil and fallen leaves look like
+        // a black hole. Low, bright green grows there instead, over the whole foot, also in the middle.
+        private bool[] feetGreen;
+        private bool AtFoot(Vector3 p) => feetGreen != null &&
+            feetGreen[Mathf.Clamp((int)(p.z/LitterCell),0,litterZ-1)*litterX+Mathf.Clamp((int)(p.x/LitterCell),0,litterX-1)];
+        private void GreenFeet()
+        {
+            feetGreen = new bool[litterX*litterZ];
+            foreach (var tree in trees)
+            {
+                if (!roots.ContainsKey(tree.Id)) continue;
+                float reach = Open(tree.Id) ? Reach(tree.Id,tree.Scale)+.8f : Mathf.Max(tree.Girth+.9f,Reach(tree.Id,tree.Scale)+.4f); var middle = Open(tree.Id) ? tree.Point : tree.Axis;
+                int x0 = Mathf.Max(0,(int)((middle.x-reach)/LitterCell)), x1 = Mathf.Min(litterX-1,(int)((middle.x+reach)/LitterCell));
+                int z0 = Mathf.Max(0,(int)((middle.z-reach)/LitterCell)), z1 = Mathf.Min(litterZ-1,(int)((middle.z+reach)/LitterCell));
+                for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
+                    // A ragged edge.
+                    if (LayoutGeometry.Distance(middle,new Vector3((x+.5f)*LitterCell,0,(z+.5f)*LitterCell)) < reach-.9f*Mathf.PerlinNoise(x*.7f+3,z*.7f+8)) feetGreen[z*litterX+x] = true;
+            }
+        }
+
         // Decides where leaves have piled up. Reads only the seed and what already grows there.
         private void SpreadLitter()
         {
             litterX = Mathf.CeilToInt(data.MapSize.x/LitterCell); litterZ = Mathf.CeilToInt(data.MapSize.y/LitterCell);
+            GreenFeet();
             if (s.Litter <= 0) { litter = null; return; }
             litter = new bool[litterX*litterZ];
             var rng = new LayoutRandom(data.Seed,121);
@@ -58,7 +79,7 @@ namespace DeliveryGame.World
                 var p = new Vector3((x+.5f)*LitterCell,0,(z+.5f)*LitterCell);
                 float patch = Mathf.PerlinNoise(p.x*.115f+ox,p.z*.115f+oz)+.3f*(Mathf.PerlinNoise(p.x*.6f+oz,p.z*.6f+ox)-.5f);
                 // Bank mud and the short grass at doors and in the clearing stay as they are.
-                if (Sample(water,p) < 2.5f || LayoutGeometry.Distance(p,data.StartCenter) < s.ClearingRadius) continue;
+                if (feetGreen[z*litterX+x] || Sample(water,p) < 2.5f || LayoutGeometry.Distance(p,data.StartCenter) < s.ClearingRadius) continue;
                 litter[z*litterX+x] = patch+.1f*Zone(p)+.5f*near[z*litterX+x] > 1-.4f*Mathf.Clamp(s.Litter,0,1.5f)-.02f;
             } });
         }
@@ -121,7 +142,7 @@ namespace DeliveryGame.World
                 caps[i] = new ForestRenderer.Part { Local = Matrix4x4.identity, Mesh = owner.Own(FloorKit.Mushrooms(i)), Material = cap, Far = s.CoverDistance, Shadow = 20 };
                 caps[i+3] = new ForestRenderer.Part { Local = Matrix4x4.identity, Mesh = caps[i].Mesh, Material = bright, Far = s.CoverDistance, Shadow = 20 };
             }
-            bool Free(Vector3 p) => p.x > 1 && p.z > 1 && p.x < data.MapSize.x-1 && p.z < data.MapSize.y-1 && Littered(p) &&
+            bool Free(Vector3 p) => p.x > 1 && p.z > 1 && p.x < data.MapSize.x-1 && p.z < data.MapSize.y-1 && (Littered(p) || AtFoot(p)) &&
                 !Buried(p) && Sample(trail,p) > .3f && !OnDeck(p,1) && HouseGap(p,out bool door) > 1 && !door;
             void Cushion(Vector3 p, float width)
             {

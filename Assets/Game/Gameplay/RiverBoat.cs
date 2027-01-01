@@ -196,6 +196,7 @@ namespace DeliveryGame.Gameplay
                 else if (!glancing) velocity *= Mathf.Exp(-12 * dt);
                 else if (Free(position + slide * dt, yaw)) { position += slide * dt; velocity = Vector3.Lerp(velocity, slide, 6 * dt) * Mathf.Exp(-0.8f * dt); }
                 else if (Free(position + (slide + inward) * dt, yaw)) { position += (slide + inward) * dt; velocity = slide * Mathf.Exp(-1.5f * dt); }
+                else if (Free(position + (slide - inward) * dt, yaw)) { position += (slide - inward) * dt; velocity = slide * Mathf.Exp(-1.5f * dt); } // Round a trunk in the middle.
                 else velocity *= Mathf.Exp(-9 * dt);
             }
             // Steering or reversing without moving means the hull is wedged: work it free towards open water.
@@ -229,14 +230,13 @@ namespace DeliveryGame.Gameplay
             if (runs == null || runs.CurrentLayout == null || runs.CurrentLayout.Rivers.Count == 0) return;
             WaterLevel = NearestRiver(transform.position, out _, out _).Level;
         }
-        // The closest point on the centerline that is clear of the closed ends.
+        // The closest point on the free lane that is clear of the closed ends.
         private Vector3 OpenWater(Waterway river, Vector3 center)
         {
             var points = river.Points; bool main = river == runs.CurrentLayout.Rivers[0]; float margin = endClearance + 2;
             bool Clear(Vector3 p) => (!main || Apart(p, points[0]) > margin) && Apart(p, points[points.Length - 1]) > margin;
-            if (Clear(center)) return center;
-            var best = points[points.Length / 2];
-            foreach (var p in points) if (Clear(p) && Apart(p, center) < Apart(best, center)) best = p;
+            var best = river.Lane[points.Length / 2];
+            foreach (var p in river.Lane) if (Clear(p) && Apart(p, position) < Apart(best, position)) best = p;
             return best;
         }
         private Waterway NearestRiver(Vector3 p, out Vector3 closest, out Vector3 along)
@@ -259,10 +259,8 @@ namespace DeliveryGame.Gameplay
         // Zero when the hull fits here; otherwise how badly it is stuck, so it can always back out the way it came.
         private float Blocked(Vector3 p, float angle)
         {
-            var river = NearestRiver(p, out var center, out _);
-            float level = river.Level, amount = 0;
-            var offset = p - center; offset.y = 0;
-            amount += Mathf.Max(0, offset.magnitude - river.Width / 2);
+            var river = NearestRiver(p, out _, out _);
+            float level = river.Level, amount = Mathf.Max(0, river.Distance(p, out _, out _) - river.Width / 2);
             // Keep out of the dead ends where the river meets the map edge. Side streams start inside the main river.
             var ends = river.Points;
             if (river == runs.CurrentLayout.Rivers[0]) amount += Mathf.Max(0, endClearance - Apart(p, ends[0]));

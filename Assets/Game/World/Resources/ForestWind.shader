@@ -9,6 +9,7 @@ Shader "Delivery Game/Forest Wind"
         _Moss("Moss: strength, side height, top height", Vector) = (0, 1, 100, 0)
         _Skin("What it is made of", Float) = 0
         _RootShape("Roots: height that follows the ground, lift, one over map size, samples", Vector) = (0, 0, 0, 0)
+        _SeeThrough("Fades near the eye: 1 the plant, 2 its see-through copy", Vector) = (0, 0, 0, 0)
         [NoScaleOffset] _GroundHeights("Ground heights", 2D) = "black" {}
 
         // Specular vs Metallic workflow
@@ -115,7 +116,9 @@ Shader "Delivery Game/Forest Wind"
 
             // -------------------------------------
             // Render State Commands
-            Blend[_SrcBlend][_DstBlend], [_SrcBlendAlpha][_DstBlendAlpha]
+            Blend 0 [_SrcBlend][_DstBlend], [_SrcBlendAlpha][_DstBlendAlpha]
+            Blend 1 One One
+            BlendOp 1 Max
             ZWrite[_ZWrite]
             Cull[_Cull]
             AlphaToMask[_AlphaToMask]
@@ -162,6 +165,7 @@ Shader "Delivery Game/Forest Wind"
                 float4 still : TEXCOORD1; // Where it would be without wind, and the height above its foot.
                 float3 normal : TEXCOORD2;
                 float2 uv : TEXCOORD3;
+                float part : SV_ClipDistance0;
             };
             Varyings WindLitPassVertex(Attributes i)
             {
@@ -169,17 +173,25 @@ Shader "Delivery Game/Forest Wind"
                 float3 root = TransformObjectToWorld(float3(0, 0, 0)), still = TransformObjectToWorld(i.position.xyz);
                 ForestWave(i.position);
                 o.world = float4(TransformObjectToWorld(i.position.xyz), frac(sin(dot(root.xz, float2(12.9898, 78.233))) * 43758.5453));
-                o.still = float4(still, still.y - root.y); o.position = TransformWorldToHClip(o.world.xyz);
+                o.still = float4(still, still.y - root.y); o.part = ForestPart(o.world.xyz); o.position = TransformWorldToHClip(o.world.xyz);
                 o.normal = TransformObjectToWorldNormal(i.normal); o.uv = TRANSFORM_TEX(i.uv, _BaseMap); return o;
             }
-            half4 ForestFragment(Varyings i) : SV_Target
+            struct Seen { float4 color : SV_Target0; float4 cover : SV_Target1; };
+            Seen ForestFragment(Varyings i)
             {
                 half3 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _BaseColor.rgb;
                 ForestSurface s = ForestSkin(color, normalize(i.normal), i.still.xyz, i.still.w, i.world.w);
                 #if defined(_EMISSION)
                 s.glow = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, i.uv).rgb * _EmissionColor.rgb;
                 #endif
-                return half4(ForestLight(s, i.world.xyz, i.position), 1);
+                Seen o; o.color = half4(ForestLight(s, i.world.xyz, i.position), 1); o.cover = 1;
+                if (_SeeThrough.x > 1.5)
+                {
+                    // First a mix of all leaves, mostly of the solid ones, then the nearest. The last pass of ForestHaze.shader puts them together.
+                    float veil = ForestVeil(i.world.xyz); o.cover = veil;
+                    o.color = _VeilTurn < 1.5 ? float4(min(o.color.rgb, 50), 1) * (veil * veil * veil * veil) : float4(o.color.rgb, veil);
+                }
+                return o;
             }
             ENDHLSL
         }
@@ -277,11 +289,12 @@ Shader "Delivery Game/Forest Wind"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
             #include "ForestWind.hlsl"
-            Varyings WindDepthOnlyVertex(Attributes input)
+            struct Parted { Varyings seen; float part : SV_ClipDistance0; };
+            Parted WindDepthOnlyVertex(Attributes input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 ForestSway(input.position);
-                return DepthOnlyVertex(input);
+                Parted o; o.seen = DepthOnlyVertex(input); o.part = ForestPart(TransformObjectToWorld(input.position.xyz)); return o;
             }
             ENDHLSL
         }
@@ -330,11 +343,12 @@ Shader "Delivery Game/Forest Wind"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitDepthNormalsPass.hlsl"
             #include "ForestWind.hlsl"
-            Varyings WindDepthNormalsVertex(Attributes input)
+            struct Parted { Varyings seen; float part : SV_ClipDistance0; };
+            Parted WindDepthNormalsVertex(Attributes input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 ForestSway(input.positionOS);
-                return DepthNormalsVertex(input);
+                Parted o; o.seen = DepthNormalsVertex(input); o.part = ForestPart(TransformObjectToWorld(input.positionOS.xyz)); return o;
             }
             ENDHLSL
         }

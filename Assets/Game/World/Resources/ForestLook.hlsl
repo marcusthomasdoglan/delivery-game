@@ -8,6 +8,10 @@ TEXTURE2D(_ForestStone); TEXTURE2D(_ForestStoneN); TEXTURE2D(_ForestPlank); TEXT
 TEXTURE3D(_ForestGrain); // Four random numbers per cell. Its small versions fade to grey, so nothing shimmers far away.
 SAMPLER(sampler_LinearRepeat_Aniso4);
 float _ForestWater;      // Height of the river.
+#ifndef FOREST_VEIL_TURN
+#define FOREST_VEIL_TURN
+float _VeilTurn; // While the see-through copies are drawn: 1 for all their leaves, 2 for the nearest ones.
+#endif
 #include "ForestHorizon.hlsl"
 
 float4 Grain(float3 p) { float3 i = floor(p), f = frac(p); return SAMPLE_TEXTURE3D(_ForestGrain, sampler_LinearRepeat, (i + f * f * (3 - 2 * f) + .5) / 64); }
@@ -52,6 +56,7 @@ half3 ForestLight(ForestSurface s, float3 at, float4 screen)
     half open = s.shade, sunny = 1;
     #if defined(_SCREEN_SPACE_OCCLUSION)
     AmbientOcclusionFactor corners = GetScreenSpaceAmbientOcclusion(inputData.normalizedScreenSpaceUV); open *= corners.indirectAmbientOcclusion; sunny = corners.directAmbientOcclusion;
+    if (_VeilTurn > .5) { open = s.shade * .7; sunny = .9; } // The corners in that picture are those of what stands behind.
     #endif
     Light sun = GetMainLight(TransformWorldToShadowCoord(at), at, half4(1, 1, 1, 1));
     // Real shadows end at some distance. From there on, whatever stands low counts as standing under the trees.

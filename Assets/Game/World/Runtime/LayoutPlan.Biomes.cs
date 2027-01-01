@@ -68,7 +68,7 @@ namespace DeliveryGame.World
                 {
                     float radius = r.Range(1.8f, 5.2f), angle = r.Range(0f, 2 * Mathf.PI), away = zone.Radius * Mathf.Sqrt(r.Unit());
                     var p = zone.Center + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * away;
-                    if (Weight(Biome.Swamp, p) < .55f || OpenAt(p) > -radius * .75f || ShoreAt(p) < radius + 5 || LayoutGeometry.Distance(p, Start) < Settings.StartRadius + radius + 4) continue;
+                    if (Weight(Biome.Swamp, p) < .55f || OpenAt(p) > -radius * .75f || ShoreAt(p) < radius * 1.35f + 10 || LayoutGeometry.Distance(p, Start) < Settings.StartRadius + radius + 4) continue;
                     bool free = true;
                     foreach (var line in Tracks) free &= LayoutGeometry.Distance(p, line, out _) > radius + line.Width / 2 + 2;
                     foreach (var h in Houses) free &= LayoutGeometry.Distance(p, h.Center) > radius + h.Size * .7072f + 3;

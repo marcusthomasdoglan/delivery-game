@@ -25,10 +25,10 @@ namespace DeliveryGame.Testing
         }
         private void LetGo() { foreach (var key in new[] { Key.W, Key.A, Key.S, Key.D }) Hold(key, false); }
         private float longestStop, topSpeed;
-        // Steers for a point a little further along the centerline until the given distance along the river.
+        // Steers for a point a little further along the free lane until the given distance along the river.
         private IEnumerator DriveTo(float goal, float timeout)
         {
-            var points = River.Points; var at = new float[points.Length];
+            var points = River.Lane; var at = new float[points.Length];
             for (int i = 1; i < at.Length; i++) at[i] = at[i - 1] + Vector3.Distance(points[i - 1], points[i]);
             float end = Time.time + timeout, stopped = 0; longestStop = topSpeed = 0; var last = Boat.transform.position;
             float Along()
@@ -82,7 +82,7 @@ namespace DeliveryGame.Testing
         private Vector3 BankPoint(bool right)
         {
             River.Distance(Boat.transform.position, out var center, out var along);
-            return center + along * 5 + Vector3.Cross(Vector3.up, along) * (right ? 1 : -1) * (River.Width / 2 + 8);
+            return center + along * 5 + Vector3.Cross(Vector3.up, along) * (right ? 1 : -1) * (River.HalfWidth(center) + 8);
         }
         private IEnumerator BoatShot(string name, Vector3 local, Vector3 look)
         {
@@ -111,7 +111,7 @@ namespace DeliveryGame.Testing
             Check("host starts on the water in the driver's seat", ok && Me.Seat.Index == 0, Status);
             if (!ok) { Signal("b_up"); yield break; }
             yield return new WaitForSeconds(1);
-            Note($"map seed {runs.CurrentLayout.Seed}, river {River.Width:F1} m wide");
+            Note($"map seed {runs.CurrentLayout.Seed}, river up to {River.Width:F1} m wide");
             Check("at least four seats", Boat.SeatCount >= 4, Boat.SeatCount);
             Check("all packages start aboard", Items.Count == 3 && Boat.Cargo.AttachedPackages.Count == 3, $"{Boat.Cargo.AttachedPackages.Count} of {Items.Count}, room for {Boat.Cargo.Capacity}");
             Signal("b_up", LayoutText());
@@ -150,9 +150,9 @@ namespace DeliveryGame.Testing
             // The river ends in a gorge with hardly any ground. Continue on an ordinary bank halfway up the river.
             var hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             int half = River.Points.Length * 55 / 100;
-            typeof(RiverBoat).GetField("position", hidden).SetValue(Boat, River.Points[half]);
+            typeof(RiverBoat).GetField("position", hidden).SetValue(Boat, River.Lane[half]);
             typeof(RiverBoat).GetField("velocity", hidden).SetValue(Boat, Vector3.zero);
-            typeof(RiverBoat).GetField("yaw", hidden).SetValue(Boat, Quaternion.LookRotation(River.Points[half + 1] - River.Points[half]).eulerAngles.y);
+            typeof(RiverBoat).GetField("yaw", hidden).SetValue(Boat, Quaternion.LookRotation(River.Lane[half + 1] - River.Lane[half]).eulerAngles.y);
             yield return new WaitForSeconds(1);
             var bank = BankPoint(false);
             yield return Park(bank);
@@ -210,7 +210,7 @@ namespace DeliveryGame.Testing
             yield return Until(() => Playing && Boat != null && Me.IsSeated, 40);
             if (!ok) { Check("started", false, Status); yield break; }
             Application.targetFrameRate = 200; Time.timeScale = 4;
-            var random = new System.Random(me); var points = River.Points;
+            var random = new System.Random(me); var points = River.Lane;
             int stuck = 0, noExit = 0, trips = 0, slips = 0, stranded = 0, landings = 0, tries = 18;
             for (int t = 0; t < tries; t++)
             {
@@ -227,7 +227,7 @@ namespace DeliveryGame.Testing
                 var rest = Boat.transform.position; float heading = Boat.transform.eulerAngles.y;
                 River.Distance(rest, out var center, out _);
                 // The bow or a side is at the bank when the hull is this far off the middle.
-                bool landed = t % 3 == 2 && Flat(rest, center) > River.Width / 2 - 3; if (landed) landings++;
+                bool landed = t % 3 == 2 && Flat(rest, center) > River.HalfWidth(center) - 3; if (landed) landings++;
                 if (!Boat.CanLeave(Me)) { if (landed) noExit++; Note($"no way out at {V(rest)} heading {heading:F0}, {Flat(rest, center):F1} m from the middle, end or gorge {t % 3 != 2}"); }
                 // Out, up the bank, back and in again, twice, wherever it stopped.
                 if (landed && Boat.CanLeave(Me))

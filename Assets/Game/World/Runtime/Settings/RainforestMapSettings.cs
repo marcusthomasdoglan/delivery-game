@@ -38,20 +38,21 @@ namespace DeliveryGame.World
         public float PlayerClearRadius = 4, SpawnSeparation = 10;
         public Vector2 VanFootprint = new Vector2(2, 4.5f);
         public float VanHeight = 2.3f, VanClearance = 3, ItemAreaSize = 4;
-        [Range(4, 6)] public int HouseCount = 6;
+        [Range(4, 16)] public int HouseCount = 16;
         public Vector2 HouseFootprint = new Vector2(8, 8);
         public float HouseHeight = 4, HousePadSize = 14, PadBlend = 4;
-        public float HouseStartDistance = 70, HouseSpacing = 60, HouseBoundaryMargin = 20;
+        public float HouseStartDistance = 110, HouseSpacing = 90, HouseBoundaryMargin = 20;
         public float HouseWaterClearance = 12, HouseMaxOriginalSlope = 10;
         public int MonsterCount = 12;
         public float MonsterStartDistance = 60, MonsterSpacing = 15, MonsterClearRadius = 1.5f;
         public Vector2 MonsterRouteDistance = new Vector2(4, 20);
-        public Vector2 MainRiverWidth = new Vector2(12, 16), TributaryWidth = new Vector2(4, 8);
-        public Vector2 MainDepth = new Vector2(1, 1.8f), TributaryDepth = new Vector2(.5f, 1);
+        [Tooltip("The main river changes its width along the way, between these two.")]
+        public Vector2 MainRiverWidth = new Vector2(18, 42), TributaryWidth = new Vector2(4, 8);
+        public Vector2 MainDepth = new Vector2(3, 4), TributaryDepth = new Vector2(.5f, 1);
         public int MaxTributaries = 2;
         public float WaterLevel = 9, BankWidth = 2;
         [Tooltip("Riverbanks: a nearly flat beach, then a slope up to the hills. Shallows are the sloping part of the riverbed.")]
-        [Min(0)] public float BeachWidth = 3, BeachRise = .55f, Shallows = 3.5f;
+        [Min(0)] public float BeachWidth = 3, BeachRise = .55f, Shallows = 5.5f;
         [Range(10, 28)] public float ValleySlope = 20;
         public float TrackWidth = 2.5f, TrackShoulder = 2, RouteWidth = 2.5f;
         public float MaxGrade = 28, TrackTargetGrade = 8, TrackCrossSlope = 20, RouteCrossSlope = 25;
@@ -62,7 +63,8 @@ namespace DeliveryGame.World
         public float FordLength = 8, FordOverallWidth = 10, FordDepth = .25f, MaxFordDepth = .3f;
         public float CameraHeight = 1.45f, GridCellSize = 4, SampleSpacing = 2;
         public int AttemptLimit = 50;
-        public string[] HouseLabels = { "Red House", "Green House", "Blue House", "Yellow House", "White House", "Black House", "Orange House", "Purple House" };
+        public string[] HouseLabels = { "Red House", "Green House", "Blue House", "Yellow House", "White House", "Black House", "Orange House", "Purple House",
+            "Pink House", "Brown House", "Gray House", "Golden House", "Turquoise House", "Silver House", "Copper House", "Olive House" };
         public GameObject[] HobbitHousePrefabs = new GameObject[0];
         public GameObject[] TreehousePrefabs = new GameObject[0];
         public GameObject[] Houses = new GameObject[0];
@@ -93,8 +95,14 @@ namespace DeliveryGame.World
         public TrunkShape[] TrunkShapes = new TrunkShape[0];
         [Tooltip("Filled in by Delivery Game > World > Measure tree roots.")]
         public RootShape[] RootShapes = new RootShape[0];
+        [Tooltip("About how many metres lie between two fallen trees, logs, snags or rocks in the rivers. Above 90 there are hardly any.")]
+        [Min(8)] public float DebrisSpacing = 19;
         [Tooltip("How thick the forest is: 1 is the first version, 1.2 has 20 % more trees, plants and ground cover.")]
         [Range(1,1.5f)] public float Vegetation = 1.2f;
+        [Tooltip("How many of the bushes and big-leaved shrubs are kept. 1 is all of them. Everything else stays where it is.")]
+        [Range(0,1)] public float Bushes = .67f;
+        [Tooltip("How solid leaves still look right in front of a player deep in a bush. They fade with distance. 1 never lets anyone see through.")]
+        [Range(0,1)] public float BushVeil = .4f;
         [Tooltip("No spot is further than about this from a plant, in metres. Smaller gives smaller gaps between the plants. 0 turns it off.")]
         [Min(0)] public float OpenGround = 3;
         [Tooltip("Plants keep this far from the old start point. The level ground around it is StartRadius.")]

@@ -84,7 +84,7 @@ namespace DeliveryGame.World
             PlanStart(); PlanRivers(); PlanBiomes(); PlanMaze(); PlanTracks(); MeasureWays();
             houseStream = new LayoutRandom(Seed, 6);
             RouteGrid grid = null;
-            bool connected = false;
+            bool connected = false; HousePad[] kept = null;
             for (int attempt = 0; attempt <= Settings.AttemptLimit; attempt++)
             {
                 if (attempt == Settings.AttemptLimit)
@@ -92,9 +92,10 @@ namespace DeliveryGame.World
                     Warnings.Add($"Seed {Seed}: route attempts exhausted; falling back to main river only.");
                     if (Rivers.Count > 1) Rivers.RemoveRange(1, Rivers.Count - 1);
                     if (Crossings.Count > 1) Crossings.RemoveRange(1, Crossings.Count - 1);
+                    kept = null;
                 }
                 Houses.Clear(); Routes.Clear(); Approaches.Clear();
-                if (!PlanHouses()) continue;
+                if (!PlanHouses(kept)) { kept = null; continue; }
                 OpenHouses(); ShapeTerrain(); TerrainShaper.AddRelief(this); DigPools(); grid = new RouteGrid(this); connected = true;
                 var found = new List<Vector3>[Houses.Count];
                 System.Threading.Tasks.Parallel.For(0, found.Length, i => found[i] = grid.Find(Start, Houses[i].Parking, i));
@@ -104,6 +105,8 @@ namespace DeliveryGame.World
                     Routes.Add(new LayoutPolyline(route, Settings.RouteWidth));
                 }
                 if (connected) break;
+                // Only the houses nobody can walk to move somewhere else.
+                kept = Houses.ToArray(); for (int i = 0; i < kept.Length; i++) if (found[i] == null) kept[i] = null;
                 Warnings.Add($"Seed {Seed}: route trial {attempt + 1} rejected; retrying house sites with the house stage stream.");
             }
             if (!connected) throw new InvalidOperationException($"Seed {Seed}: no valid connected layout for these settings, including simplified fallback.");
@@ -113,8 +116,8 @@ namespace DeliveryGame.World
         {
             if (Settings.MapSize.x != Settings.MapSize.y || Settings.MapSize.x != 800)
                 throw new ArgumentException("The rainforest is an 800 x 800 m map; scale changes require layout guide retuning.");
-            if (Settings.HouseCount < 4 || Settings.HouseCount > 6 || Settings.HouseLabels == null || Settings.HouseLabels.Length < Settings.HouseCount)
-                throw new ArgumentException("Provide 4-6 houses and at least that many distinct, non-empty labels.");
+            if (Settings.HouseCount < 4 || Settings.HouseCount > 16 || Settings.HouseLabels == null || Settings.HouseLabels.Length < Settings.HouseCount)
+                throw new ArgumentException("Provide 4-16 houses and at least that many distinct, non-empty labels.");
             var labels = new HashSet<string>(StringComparer.Ordinal);
             foreach (string label in Settings.HouseLabels)
                 if (string.IsNullOrWhiteSpace(label) || !labels.Add(label)) throw new ArgumentException("House labels must be non-empty and distinct.");
@@ -136,32 +139,52 @@ namespace DeliveryGame.World
             Player = new Pose(Start - right * (Settings.SpawnSeparation / 2) + Vector3.up * .05f, facing);
             Vehicle = new Pose(Start + right * (Settings.SpawnSeparation / 2) + Vector3.up * .05f, facing);
         }
-        // The main river snakes across the map: a chain of round bends joined at the bridge, where one bend tops out.
-        // Each bend is a sine-generated curve, the shape natural meanders settle into.
-        private const float BendSpan = 105, LeftBendLimit = 370;
+        // The main river wanders from edge to edge without a rhythm: long and short bends, some that double back,
+        // some calm stretches. Courses are drawn until one leaves enough land between its bends to walk and live on.
         private void PlanRivers()
         {
             var r = new LayoutRandom(Seed, 5);
             float cell = Settings.GridCellSize;
             riverX = Mathf.Round(r.Range(528f, 552f) / cell) * cell;
-            var bends = new List<Vector2>();
-            var up = Meander(r, 1, bends); var down = Meander(r, -1, bends);
-            var main = new List<Vector3>();
-            for (int i = down.Count - 1; i > 0; i--) main.Add(River(down[i]));
-            main.Add(River(new Vector2(riverX, CrossingZ)));
-            for (int i = 1; i < up.Count; i++) main.Add(River(up[i]));
-            Rivers.Add(new RiverLayout(new LayoutPolyline(main, r.Range(Settings.MainRiverWidth.x, Settings.MainRiverWidth.y)), true, Settings.WaterLevel, r.Range(Settings.MainDepth.x, Settings.MainDepth.y)));
+            var shape = new LayoutRandom(Seed, 155);
+            List<Vector2> course = null; float[] halves = null; int bridge = 0;
+            for (int attempt = 0; attempt < 4000; attempt++)
+            {
+                var down = Wander(shape, -1); var up = Wander(shape, 1);
+                if (down == null || up == null) continue;
+                down.Reverse(); bridge = down.Count - 1; down.AddRange(up.GetRange(1, up.Count - 1));
+                halves = RiverHalves(down, bridge, unchecked((uint)(Seed + attempt * 7919)) + 156);
+                if (halves == null || !RiverFits(down, halves, bridge)) continue;
+                course = down; break;
+            }
+            if (course == null) throw new InvalidOperationException($"Seed {Seed}: no room for the main river.");
+            var main = new List<Vector3>(); var widths = new List<float>();
+            for (int i = 0; i < course.Count; i++) { main.Add(River(course[i])); widths.Add(halves[i] * 2); }
+            Rivers.Add(new RiverLayout(new LayoutPolyline(main, widths), true, Settings.WaterLevel, r.Range(Settings.MainDepth.x, Settings.MainDepth.y)));
             PlanArrival(main);
             Vector3 center = Orient(riverX, CrossingZ); center.y = Settings.LowlandHeight;
-            float deckLength = Mathf.Ceil((Rivers[0].Centerline.Width + Settings.BankWidth * 2 + 4) / 4) * 4;
-            Crossings.Add(new CrossingLayout(CrossingType.Bridge, center, Quaternion.Euler(0, 90 - turn * 90, 0), Settings.BridgeWidth, deckLength + 8, 0));
-            // A side stream joins at the outside of a left bend. One bend always stays free for houses.
+            Crossings.Add(new CrossingLayout(CrossingType.Bridge, center, Quaternion.Euler(0, 90 - turn * 90, 0), Settings.BridgeWidth, DeckLength, 0));
+            // A side stream may join from the far side, where the main river leaves room for it and its ford.
             int count = r.Range(0, Mathf.Clamp(Settings.MaxTributaries, 0, 1) + 1);
-            int side = r.Range(0, 2);
-            for (int i = 0; i < count; i++)
+            var mouths = new List<Vector2>();
+            for (float z = 178; z <= 638 && count > 0; z += 4)
             {
-                Vector2 mouth = bends[side];
-                float wave = 5 + ((LayoutRandom.Mix(unchecked((uint)Seed) + (uint)i) >> 16) % 4);
+                if (Mathf.Abs(z - CrossingZ) < 75) continue;
+                var mouth = new Vector2(0, z); bool free = true; float near = float.MaxValue;
+                for (int i = 0; i < course.Count; i++)
+                {
+                    float off = Mathf.Abs(course[i].y - z);
+                    if (off < 55) free &= course[i].x + halves[i] < FordX - 22;
+                    if (off < 3 && course[i].x > mouth.x) { mouth.x = course[i].x; near = off; }
+                }
+                // Not squeezed into a loop of the main river.
+                for (int i = 0; i < course.Count; i++) free &= course[i].x < mouth.x + 30 || Mathf.Abs(course[i].y - z) > halves[i] + 34;
+                if (free && near < 3) mouths.Add(mouth);
+            }
+            if (mouths.Count > 0)
+            {
+                Vector2 mouth = mouths[r.Range(0, mouths.Count)];
+                float wave = 5 + ((LayoutRandom.Mix(unchecked((uint)Seed)) >> 16) % 4);
                 var points = new List<Vector3>();
                 for (float x = mouth.x; x < 804; x += 4)
                 {
@@ -176,38 +199,108 @@ namespace DeliveryGame.World
         }
         private Vector3 River(Vector2 canonical)
         { var p = Orient(canonical.x, canonical.y); p.y = Settings.WaterLevel; return p; }
-        // Follows the river from the bridge to the map edge. The first bend reached is recorded for side streams.
-        private List<Vector2> Meander(LayoutRandom r, int direction, List<Vector2> bends)
+        // The river keeps this width at the bridge and where it cuts through the ridge at the map edge.
+        private float NarrowHalf => Settings.MainRiverWidth.x / 2;
+        private float DeckLength => Mathf.Ceil((NarrowHalf * 2 + Settings.BankWidth * 2 + 4) / 4) * 4 + 8;
+        private const float CourseStep = 4;
+
+        // One half of a course, from the bridge to the map edge, with a point every four metres.
+        private List<Vector2> Wander(LayoutRandom r, int direction)
         {
-            const float step = .25f;
-            var points = new List<Vector2> { new Vector2(riverX, CrossingZ) };
-            float x = riverX, z = CrossingZ, sinceLast = 0;
-            for (int bend = 0; bend < 8; bend++)
+            const float left = 335, right = 690;
+            var start = new Vector2(riverX, CrossingZ);
+            var points = new List<Vector2> { start };
+            float edge = direction > 0 ? Settings.MapSize.x : 0, remaining = CourseStep;
+            int side = r.Unit() < .65f ? -1 : 1;
+            for (bool last = false; !last; side = -side)
             {
-                float swing = r.Range(1.36f, 1.52f), span = BendSpan + r.Range(-3f, 3f);
-                float forward = 0, sideways = 0;
-                for (int i = 0; i < 64; i++)
+                float room = Mathf.Abs(edge - start.y); last = room < 145;
+                // Any mix of short kinks and wide sweeps, each with its own length and lean.
+                float aside = last ? r.Range(5f, 70f) : r.Unit() < .4f ? r.Range(18f, 75f) : r.Range(95f, 270f);
+                float span = last ? room : Mathf.Min(r.Range(48f, 135f), room - 72);
+                var end = new Vector2(Mathf.Clamp(start.x + side * aside, left, right), start.y + direction * span);
+                float width = Mathf.Abs(end.x - start.x), skew = r.Range(-.32f, .32f);
+                // Every turn runs along the map, so the pieces join smoothly. Long handles make the river double back.
+                bool fold = !last && width > 105 && r.Unit() < .6f;
+                float handle = fold ? Mathf.Min(r.Range(1.1f, 1.7f) * span, width * .95f) : Mathf.Clamp(Mathf.Sqrt(width * 24), span * .36f, span * .82f);
+                var a = start + Vector2.up * (direction * handle * (1 + skew));
+                var b = end - Vector2.up * (direction * handle * (last ? .8f : 1 - skew));
+                var previous = start;
+                for (int j = 1; j <= 256; j++)
                 {
-                    float angle = swing * Mathf.Sin(Mathf.PI * (i + .5f) / 64);
-                    forward += Mathf.Cos(angle) / 64; sideways += Mathf.Sin(angle) / 64;
+                    float t = j / 256f, u = 1 - t;
+                    var next = u * u * u * start + 3 * u * u * t * a + 3 * u * t * t * b + t * t * t * end;
+                    float segment = Vector2.Distance(previous, next);
+                    if (segment >= remaining) { points.Add(Vector2.Lerp(previous, next, remaining / segment)); remaining += CourseStep; }
+                    remaining -= segment; previous = next;
                 }
-                float length = span / forward;
-                // Bends to the left stay clear of the trails.
-                if (bend % 2 == 0 && x - length * sideways < LeftBendLimit) length = (x - LeftBendLimit) / sideways;
-                int side = bend % 2 == 0 ? -1 : 1, steps = Mathf.RoundToInt(length / step);
-                for (int i = 0; i < steps; i++)
-                {
-                    float angle = swing * Mathf.Sin(Mathf.PI * (i + .5f) / steps);
-                    float nextX = x + side * Mathf.Sin(angle) * step, nextZ = z + direction * Mathf.Cos(angle) * step;
-                    float edge = direction > 0 ? 800 : 0;
-                    if (direction > 0 ? nextZ >= edge : nextZ <= edge)
-                    { points.Add(new Vector2(Mathf.Lerp(x, nextX, (edge - z) / (nextZ - z)), edge)); return points; }
-                    x = nextX; z = nextZ; sinceLast += step;
-                    if (sinceLast >= 4) { points.Add(new Vector2(x, z)); sinceLast = 0; }
-                }
-                if (bend == 0) bends.Add(new Vector2(x, z));
+                start = end;
+                if (points.Count > 400) return null;
             }
-            throw new InvalidOperationException($"Seed {Seed}: the main river never reached the map edge.");
+            if (Vector2.Distance(points[points.Count - 1], start) < 1) points.RemoveAt(points.Count - 1);
+            points.Add(start);
+            return points;
+        }
+        // Radius of the bend at a point, measured a few steps to either side.
+        private static float BendRadius(List<Vector2> course, int i)
+        {
+            int a = Mathf.Max(0, i - 2), b = Mathf.Min(course.Count - 1, i + 2);
+            float turned = Vector2.Angle(course[a + 1] - course[a], course[b] - course[b - 1]) * Mathf.Deg2Rad;
+            return (b - a - 1) * CourseStep / Mathf.Max(.001f, turned);
+        }
+        // Half the width at every point: broad pools and narrows in no fixed order, slimmer in tight bends.
+        private float[] RiverHalves(List<Vector2> course, int bridge, uint salt)
+        {
+            int count = course.Count; float least = NarrowHalf, most = Settings.MainRiverWidth.y / 2;
+            var raw = new float[count]; var halves = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float at = i * CourseStep, ends = Mathf.Min(i, count - 1 - i) * CourseStep, middle = Mathf.Abs(i - bridge) * CourseStep;
+                float wide = Mathf.Clamp01(.5f + .85f * Noise(at / 62, .5f, salt) + .2f * Noise(at / 23, 3.5f, salt));
+                float half = Mathf.Min(Mathf.Lerp(least, most, wide), (BendRadius(course, i) - 4) / 1.15f);
+                raw[i] = Mathf.Lerp(least, Mathf.Max(least, half), LayoutGeometry.Smooth((middle - 26) / 40) * LayoutGeometry.Smooth((ends - 40) / 40));
+            }
+            for (int i = 0; i < count; i++)
+            {
+                float sum = 0, weight = 0;
+                for (int k = -4; k <= 4; k++) { float w = 5 - Mathf.Abs(k); sum += raw[Mathf.Clamp(i + k, 0, count - 1)] * w; weight += w; }
+                halves[i] = Mathf.Abs(i - bridge) * CourseStep < 12 ? least : sum / weight;
+            }
+            return halves;
+        }
+        private bool RiverFits(List<Vector2> course, float[] halves, int bridge)
+        {
+            const float neck = 42; // Land between two stretches of the river.
+            int count = course.Count; float size = Settings.MapSize.x, reach = DeckLength / 2 + 36, widest = 0;
+            for (int i = 0; i < count; i++)
+            {
+                var p = course[i]; widest = Mathf.Max(widest, halves[i]);
+                if (i > 1 && i < count - 2 && BendRadius(course, i) < halves[i] * 1.1f + 3) return false;
+                // Straight at the edges, and nowhere else near them.
+                if (Mathf.Min(p.y, size - p.y) < 66 + halves[i] && Mathf.Min(i, count - 1 - i) * CourseStep > 125) return false;
+                float along = Mathf.Abs(i - bridge) * CourseStep;
+                if (along <= 8 && Mathf.Abs(p.x - riverX) > 1.2f) return false;
+                // Both ends of the bridge need dry land.
+                float ramp = new Vector2(Mathf.Max(0, Mathf.Abs(p.x - riverX) - reach), p.y - CrossingZ).magnitude;
+                if (along > 24 && ramp < halves[i] + 13) return false;
+            }
+            if (widest * 2 < Settings.MainRiverWidth.x * 1.5f) return false;
+            float length = (count - 1) * CourseStep, straight = Vector2.Distance(course[0], course[count - 1]);
+            if (length < straight * 1.55f) return false;
+            int bends = 0; float turned = 0;
+            for (int i = 2; i < count; i++)
+            {
+                float angle = Vector2.SignedAngle(course[i - 1] - course[i - 2], course[i] - course[i - 1]);
+                if (angle * turned < 0) { if (Mathf.Abs(turned) > 62) bends++; turned = 0; }
+                turned += angle;
+            }
+            if (bends < 5) return false;
+            for (int i = 0; i < count; i++) for (int j = i + 12; j < count; j++)
+            {
+                float need = halves[i] + halves[j] + neck;
+                if ((j - i) * CourseStep > need * 1.6f && (course[i] - course[j]).sqrMagnitude < need * need) return false;
+            }
+            return true;
         }
         // Boats come in where the river cuts through the ridge.
         private void PlanArrival(List<Vector3> main)
@@ -227,7 +320,7 @@ namespace DeliveryGame.World
         private const float ArrivalDistance = 14;
         // How much larger than drawn the burrows are built, and how wide that makes them.
         internal const float HobbitScale = 1.95f, HobbitSpan = 8.4f * HobbitScale;
-        private bool PlanHouses()
+        private bool PlanHouses(HousePad[] kept)
         {
             var r = houseStream; var labelRng = new LayoutRandom(Seed, 61); var yawRng = new LayoutRandom(Seed, 62);
             var labels = (string[])Settings.HouseLabels.Clone();
@@ -243,29 +336,33 @@ namespace DeliveryGame.World
                     trees ? HouseKind.Treehouse : HouseKind.Legacy;
             }
             int burrow = 0, tree = 0, quadrants = 0;
+            int Quarter(Vector3 p) => 1 << ((p.x >= Settings.MapSize.x / 2 ? 1 : 0) + (p.z >= Settings.MapSize.x / 2 ? 2 : 0));
+            var pads = new HousePad[kinds.Length];
+            if (kept != null) for (int i = 0; i < kept.Length; i++) if ((pads[i] = kept[i]) != null) { Houses.Add(pads[i]); if (i < 3) quadrants |= Quarter(pads[i].Center); }
             for (int i = 0; i < kinds.Length; i++)
             {
                 float yaw = yawRng.Range(0f, 360f);
                 int slot = kinds[i] == HouseKind.Hobbit ? burrow++ % Settings.HobbitHousePrefabs.Length :
                     kinds[i] == HouseKind.Treehouse ? tree++ % Settings.TreehousePrefabs.Length :
                     Settings.Houses.Length == 0 ? -1 : mix.Range(0, Settings.Houses.Length);
+                if (pads[i] != null) continue;
                 // Mostly at the end of a way that leads nowhere else. The first three go to different quarters of the map.
                 float size = kinds[i] == HouseKind.Hobbit ? HobbitSpan : kinds[i] == HouseKind.Treehouse ? (slot == 0 ? 8.6f : 8.9f) : Settings.HousePadSize;
                 for (int attempt = 0; attempt < Settings.AttemptLimit * 30; attempt++)
                 {
                     int node = r.Range(Crossings.Count * 2 + 1, Nodes.Count), ends = links[node].Count;
                     if (ends == 0 || ends > 1 && attempt < Settings.AttemptLimit * 15) continue;
-                    var point = Nodes[node]; float half = Settings.MapSize.x / 2;
-                    int quadrant = 1 << ((point.x >= half ? 1 : 0) + (point.z >= half ? 2 : 0));
+                    var point = Nodes[node]; int quadrant = Quarter(point);
                     if (i < 3 && (quadrants & quadrant) != 0) continue;
                     var h = new HousePad(Ground(point), yaw, size, slot, labels[i]) { Kind = kinds[i] };
                     if (!ValidHouse(h)) continue;
-                    Houses.Add(h);
+                    Houses.Add(pads[i] = h);
                     quadrants |= quadrant;
                     break;
                 }
-                if (Houses.Count <= i) return false;
+                if (pads[i] == null) return false;
             }
+            Houses.Clear(); Houses.AddRange(pads);
             return true;
         }
         private bool ValidHouse(HousePad h)

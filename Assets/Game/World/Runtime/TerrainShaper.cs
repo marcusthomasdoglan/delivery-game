@@ -26,6 +26,7 @@ namespace DeliveryGame.World
                 {
                     float px = x * sx - a.x, pz = z * sz - a.z, t = length < .000001f ? 0 : (px * dx + pz * dz) / length; if (t < 0) t = 0; else if (t > 1) t = 1;
                     px -= dx * t; pz -= dz * t; float d = px * px + pz * pz; if (d > most) continue;
+                    float slack = line.Slack(i, t); if (slack > 0) { d = Mathf.Sqrt(d) + slack; if (d > radius) continue; d *= d; }
                     int key = z * n + x;
                     if (marks[key] != stroke) { marks[key] = stroke; indices.Add(key); } else if (d >= nearest[key]) continue;
                     nearest[key] = d; level[key] = a.y + (b.y - a.y) * t;

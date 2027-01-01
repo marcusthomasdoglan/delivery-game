@@ -1,6 +1,6 @@
 # World 01d rainforest
 
-Use seed 1. Generator version 9 (800 m map, biomes, tighter paths, holes) changes the layout hash. The 800 x 800 m terrain uses a 1025 by 1025 height grid, a 25 m boundary ridge, an 18 m start clearing, six houses and twenty monster candidates. The 480 to 720 m trail target includes two branches. Tracks are 2.5 m wide. Sites reserve at least 25 m between house footprints and trail influence and exclude the forward 15-degree cone of each dead end. There are no house approaches. Foot routes are calculated after relief from the clearing and never painted, cleared or smoothed into terrain. Crossing lanes retain their 6 m geometry and the previous 4 m bridge modules. The legacy VehicleSpawn and VanRoutes names remain for compatibility. Route checks now measure walking access.
+Use seed 1. Generator version 12 (sixteen houses, a third fewer bushes) changes the layout hash. The 800 x 800 m terrain uses a 1025 by 1025 height grid, a 25 m boundary ridge, an 18 m start clearing, sixteen houses and twenty monster candidates. The 480 to 720 m trail target includes two branches. Tracks are 2.5 m wide. Sites reserve at least 25 m between house footprints and trail influence and exclude the forward 15-degree cone of each dead end. There are no house approaches. Foot routes are calculated after relief from the clearing and never painted, cleared or smoothed into terrain. Crossing lanes retain their 6 m geometry and the previous 4 m bridge modules. The legacy VehicleSpawn and VanRoutes names remain for compatibility. Route checks now measure walking access.
 
 ## Biomes, tighter paths and holes
 
@@ -18,15 +18,31 @@ The map is 800 x 800 m. `LayoutPlan.Biomes.cs` scatters two zones of each biome 
 
 `Cracks` and `Pits` are the holes. Every one has a way out on foot; validation checks this.
 
+`Bushes` (0.67) is the share of bushes, broad-leaved shrubs and heliconias that is kept. They are dropped by their spot (`Thinned`), so the other random streams stay the same.
+
+Bush leaves fade the closer they are to the eye, whichever bush they belong to (`BushVeil` is how solid they stay, 1 turns this off), and are gone within 0.45 m of it. `ForestRenderer.Thin` measures how deep the eye is in the brush and widens the fading range with it (1.6 to 5.5 m). `ForestPart` in `ForestWind.hlsl` cuts each bush at that range: the solid part is drawn as usual, the rest in `ForestLook.VeilPass`. Shadows and other players are not affected.
+
+## River
+
+The main river has no rhythm. `LayoutPlan.PlanRivers` strings bends of random length, width and lean together (`Wander`), then `RiverFits` keeps the first course with enough land between its bends. `RiverHalves` varies the width between `MainRiverWidth.x` and `.y` (18 to 42 m): slimmest at the bridge, the map edges and in tight bends. The bed lies 3 to 4 m deep (`MainDepth`), so players swim.
+
+`LayoutPolyline.Width` and `Waterway.Width` are the widest place; `HalfAt` and `HalfWidth` give the local value. Their `Distance` methods already allow for this, so distance minus `Width / 2` is always the distance to the bank.
+
+`ForestDressing.Debris.cs` plans a winding lane down every river (`PlanLanes`, 3.4 m free on either side, in `Waterway.Lane`). Nothing solid may stand in it, and boats steer by it. Everywhere else lie fallen trees, logs, snags and rocks, about one per `DebrisSpacing` (19 m). `ForestDressing.RiverTrunks.cs` stands normal canopy trees and figs in the water below the closed roof of the dark forest, so that something holds the leaves up. Both have colliders, streams 138 to 140, and checks in the validation.
+
+## Edge of the map
+
+`RainforestMapGenerator.Border.cs` builds an invisible wall, half a metre up the foot of the boundary ridge on all four sides. It follows the banks where a river cuts through, so boats still pass. `CheckBorder` tries to get past it; `Run-Playtest.ps1 -Mode limits` lets a player run and jump at it.
+
 ## House setup and terrain
 
-All six houses are burrows for now. The treehouses are no longer placed, but their prefabs and slots remain. Burrow figures below are from before the houses were enlarged.
+All sixteen houses are burrows for now. Each has its own name from `HouseLabels`. If a house cannot be reached on foot, only that one moves. The treehouses are no longer placed, but their prefabs and slots remain. Burrow figures below are from before the houses were enlarged.
 
-Run RainforestSetup.GenerateDressing before validation. It rebuilds PF_House_Hobbit_A, PF_House_Hobbit_B, PF_House_Treehouse_A and PF_House_Treehouse_B in Placeholders/Houses, assigns both arrays in A/B order and sets HouseCount to 6. The source FBXs stay in Tripo. The wrappers use embedded base color or extract the original JPEG beside the model. Each has a ground-level DeliveryPoint, HouseSign, solid boxes and a shadowless DoorGlow.
+Run RainforestSetup.GenerateDressing before validation. It rebuilds PF_House_Hobbit_A, PF_House_Hobbit_B, PF_House_Treehouse_A and PF_House_Treehouse_B in Placeholders/Houses, assigns both arrays in A/B order and sets HouseCount to 16. The source FBXs stay in Tripo. The wrappers use embedded base color or extract the original JPEG beside the model. Each has a ground-level DeliveryPoint, HouseSign, solid boxes and a shadowless DoorGlow.
 
-Stream 63 shuffles three of each type independently of site selection. Each type cycles A/B/A. Sites use HouseSpacing 60 m and occupy at least three quadrants. Burrows use a 1.35x scale (11.34 m maximum horizontal span), sink 0.5265/0.486 m and have a rear and side berm up to 1.82 m high. DeliveryPoint stays 1.5 m beyond the scaled entrance. Treehouse spans remain 8.6/8.9 m. Treehouses sink 0.22/0.58 m to seat the trunk and stairs. ValidateDressing reports variant and mesh contact alongside the foot access and wall clearance. A separate flood checks all six drop-offs against the finished terrain and solid obstacles with a 0.39 m courier radius.
+Stream 63 shuffles three of each type independently of site selection. Each type cycles A/B/A. Sites use HouseSpacing 90 m, stay HouseStartDistance 110 m from the start and occupy at least three quadrants. Burrows use a 1.35x scale (11.34 m maximum horizontal span), sink 0.5265/0.486 m and have a rear and side berm up to 1.82 m high. DeliveryPoint stays 1.5 m beyond the scaled entrance. Treehouse spans remain 8.6/8.9 m. Treehouses sink 0.22/0.58 m to seat the trunk and stairs. ValidateDressing reports variant and mesh contact alongside the foot access and wall clearance. A separate flood checks every drop-off against the finished terrain and solid obstacles with a 0.39 m courier radius.
 
-Off-route knolls use 27 m noise cells with up to 4.5 m peak-to-trough variation. Swells and roots add 0.55 and 0.13 m amplitudes at 10 and 4 m. Relief fades over 14 m around tracks, rivers and the start, and 7 m at house footprints and landings. Grounding blends over 2.5 m. Riverbanks are shaped so players can step off a boat anywhere: the bed rises over the last Shallows (3.5 m) to the water's edge, a nearly flat beach follows (BeachWidth 3 m, BeachRise 0.55 m), then the land climbs at ValleySlope (20 degrees) at most until it meets the natural ground, up to 32 m away. Hollows beside the river are filled above the water. The gorges at the map edge stay steep. Validation fails a map with a bank over 32 degrees or ground below the water within 14 m of the river, away from bridges. The bank uses the existing riverbed, bank mud and moss layers.
+Off-route knolls use 27 m noise cells with up to 4.5 m peak-to-trough variation. Swells and roots add 0.55 and 0.13 m amplitudes at 10 and 4 m. Relief fades over 14 m around tracks, rivers and the start, and 7 m at house footprints and landings. Grounding blends over 2.5 m. Riverbanks are shaped so players can step off a boat anywhere: the bed rises over the last Shallows (5.5 m) to the water's edge, a nearly flat beach follows (BeachWidth 3 m, BeachRise 0.55 m), then the land climbs at ValleySlope (20 degrees) at most until it meets the natural ground, up to 32 m away. Hollows beside the river are filled above the water. The gorges at the map edge stay steep. Validation fails a map with a bank over 32 degrees or ground below the water within 14 m of the river, away from bridges. The bank uses the existing riverbed, bank mud and moss layers.
 
 ## Runtime
 
@@ -71,6 +87,8 @@ KneePlants (6500 candidates, stream 115) adds art plants at 0.55 to 0.95 scale b
 `ForestSkin` in `ForestWind.hlsl` decides what each model is made of and lays the photo surfaces of `ForestLook.hlsl` over its plain colors. `ForestRoots` and `ForestWave` in the same file bend the roots to the ground and move the leaves; the forward pass calls them one after the other, so that the surface stays put on a swaying plant.
 
 Settings: `Litter` (0 = green everywhere), `Wind` (0 = still), `Moss` (0 = none). All shapes and textures are generated in code; no outside assets.
+
+Under trees with roots it is so dark that bare soil and dead leaves looked like a black hole. `GreenFeet` marks those spots: no leaves fall there, and low plants in brighter greens (`ShadeKinds`, `ShadeGlow`) cover the whole foot.
 
 ## Roots on bumpy ground
 

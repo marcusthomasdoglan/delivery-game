@@ -7,6 +7,27 @@ float4 _WindMove;  // Sway and flutter in metres.
 float4 _Moss;      // Strength, height up to which moss climbs the sides, height up to which it lies on top.
 float _Skin;       // 0 plain, 1 tree, 2 plant, 3 carpet, 4 stone, 5 dead wood, 6 moss, 7 bamboo, 8 liana.
 
+// Bushes fade the closer their leaves are to the eye, whichever bush they belong to. x is 1 for what fades and 2 for its see-through copy.
+float4 _SeeThrough;
+float4 _Veil;    // Metres at which leaves are faintest and at which they are solid, and how solid they still are. Grows with how deep the eye is in the brush.
+#ifndef FOREST_VEIL_TURN
+#define FOREST_VEIL_TURN
+float _VeilTurn; // While the see-through copies are drawn: 1 for all their leaves, 2 for the nearest ones.
+#endif
+// Right in front of the face nothing is left, so that no leaf ever covers the whole screen.
+float ForestVeil(float3 p)
+{
+    float away = distance(p, _WorldSpaceCameraPos);
+    return lerp(_Veil.z, 1, smoothstep(_Veil.x, _Veil.y, away)) * smoothstep(.45, 1.4, away);
+}
+// The solid part of a bush is drawn as usual, the rest by its copy. They meet exactly where the fading starts. Below zero nothing is drawn.
+float ForestPart(float3 p)
+{
+    if (_SeeThrough.x <= 0) return 1;
+    float solid = distance(p, _WorldSpaceCameraPos) - _Veil.y;
+    return _SeeThrough.x < 1.5 ? solid : _VeilTurn > .5 ? -solid : -1;
+}
+
 // Height up to which the foot of a tree follows the ground, how far its middle is raised, one over the map size, samples per side.
 float4 _RootShape;
 TEXTURE2D(_GroundHeights); SAMPLER(sampler_GroundHeights);

@@ -109,6 +109,7 @@ namespace DeliveryGame.Testing
             else if (role == "whost") yield return StepsHost();
             else if (role == "wclient") yield return StepsClient();
             else if (role == "colors") yield return Colors();
+            else if (role == "limits") yield return Limits();
             else if (role.StartsWith("seeds")) yield return Seeds();
             else
             {
@@ -125,7 +126,7 @@ namespace DeliveryGame.Testing
 
         private IEnumerator Watchdog()
         {
-            yield return new WaitForSecondsRealtime(role.StartsWith("b") ? 640 : role.StartsWith("f") || role == "shost" || role == "sclient" ? 400 : 280);
+            yield return new WaitForSecondsRealtime(role.StartsWith("b") ? 640 : role.StartsWith("f") || role == "shost" || role == "sclient" ? 560 : 280);
             Check("finished in time", false, "watchdog stopped the run");
             Application.Quit();
         }
@@ -141,7 +142,7 @@ namespace DeliveryGame.Testing
         private void Begin(bool host)
         {
             // Separate ports let different test modes run at the same time.
-            int port = role.StartsWith("film") ? 7820 + role[role.Length - 1] - '0' : role.StartsWith("chase") ? 7800 + int.Parse(role.Substring(5)) : role.StartsWith("beach") ? 7790 + role[role.Length - 1] - '0' : role.StartsWith("b") ? 7781 : role.StartsWith("f") ? 7782 : role.StartsWith("n") ? 7783 : role.StartsWith("l") ? 7784 : role.StartsWith("s") ? 7785 : 7777;
+            int port = role == "limits" ? 7786 : role.StartsWith("film") ? 7820 + role[role.Length - 1] - '0' : role.StartsWith("chase") ? 7800 + int.Parse(role.Substring(5)) : role.StartsWith("beach") ? 7790 + role[role.Length - 1] - '0' : role.StartsWith("b") ? 7781 : role.StartsWith("f") ? 7782 : role.StartsWith("n") ? 7783 : role.StartsWith("l") ? 7784 : role.StartsWith("s") ? 7785 : 7777;
             typeof(CoopSession).GetField("port", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(session, (ushort)port);
             typeof(CoopSession)
             .GetMethod("StartSession", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(session, new object[] { host });
@@ -518,6 +519,12 @@ namespace DeliveryGame.Testing
             camera.transform.LookAt(point.position + Vector3.up * 1.5f);
             yield return FrameShot("forest-house", camera);
             yield return Speed("first house", camera);
+            // Deep in a bush, where the leaves all around are mixed.
+            var home = generator.LayoutData.HousePads[0].Center; var bush = generator.Dressing.PreviewBush(home, out float reach); var out_ = bush - home; out_.y = 0;
+            var eye = bush + out_.normalized * (reach * .4f); eye.y = generator.Dressing.Ground(eye) + 1.45f;
+            camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(-out_));
+            yield return FrameShot("forest-in-bush", camera);
+            yield return Speed("in a bush", camera);
             // On the water, where the mirror costs the most; then a tiny picture, which leaves only the work of the processor.
             var spawn = generator.CurrentLayout.BoatSpawn; camera.transform.SetPositionAndRotation(spawn.position + Vector3.up * 1.6f, spawn.rotation);
             yield return FrameShot("forest-river", camera);

@@ -79,7 +79,7 @@ namespace DeliveryGame.Testing
             yield return new WaitForSeconds(1);
             Note($"map seed {runs.CurrentLayout.Seed}, generated in {Forests.LastGenerationMilliseconds:F0} ms");
             CheckSpawn("host");
-            Check("six named houses", runs.CurrentLayout.DeliveryPoints.Count == 6, string.Join(",", runs.CurrentLayout.DeliveryPoints.Select(p => p.HouseLabel)));
+            Check("sixteen named houses", runs.CurrentLayout.DeliveryPoints.Select(p => p.HouseLabel).Distinct().Count() == 16, string.Join(",", runs.CurrentLayout.DeliveryPoints.Select(p => p.HouseLabel)));
             Check("three packages start in the boat", Items.Count == 3 && Boat.Cargo.AttachedPackages.Count == 3, string.Join(",", Items.Select(i => i.HouseLabel)));
             CheckMonsters("host");
             yield return PlayerShot("coop-start");
@@ -89,7 +89,7 @@ namespace DeliveryGame.Testing
             var stop = Items.Select(i => DropOff(i.TargetId)).OrderBy(p => River.Distance(p, out _, out _)).First();
             float away = River.Distance(stop, out var landing, out _), along = 0;
             for (int i = 1; i < River.Points.Length && Flat(River.Points[i - 1], landing) > 5; i++) along += Vector3.Distance(River.Points[i - 1], River.Points[i]);
-            yield return DriveTo(along, 130);
+            yield return DriveTo(along, 30 + along / 6);
             Check("host drives to the stop", ok, $"{along:F0} m along the river, house {away:F0} m inland");
             yield return Park(stop);
             Check("host parks at the bank", ok, $"{Flat(Boat.transform.position, stop):F0} m from the house");
@@ -98,6 +98,16 @@ namespace DeliveryGame.Testing
             yield return Await("f_delivered", 200);
             Check("delivery in the rainforest counted once", delivered == 1, delivered);
             Check("the delivery paid the crew", CrewWallet.Find(Net) != null && CrewWallet.Find(Net).Money == 25 * delivered && delivered > 0, CrewWallet.Find(Net)?.Money);
+            // Standing in a bush beside a house: the picture must show the house through the leaves.
+            if (Me.IsSeated) yield return GetOut();
+            var home = Forests.LayoutData.HousePads[0].Center; var bush = Forests.Dressing.PreviewBush(home, out float reach); var back = bush - home; back.y = 0; back.Normalize();
+            foreach (float part in new[] { 1.25f, .3f })
+            {
+                yield return PutAt(OnLand(bush + back * (reach * part))); yield return LookAt(() => home + Vector3.up * 2);
+                float off = Flat(Me.transform.position, bush) / reach;
+                if (part < 1) Check("the host stands inside a bush", off < .65f, $"{off:F2} of its reach {reach:F1} m");
+                yield return PlayerShot(part < 1 ? "coop-in-bush" : "coop-before-bush");
+            }
             AnyMap();
             string before = LayoutText();
             runs.StartNewRun();
@@ -125,7 +135,7 @@ namespace DeliveryGame.Testing
             CheckMonsters("client");
             StartCoroutine(Trace("client itself", () => Me != null ? Me.transform.position : Vector3.zero));
             Signal("f_aboard");
-            yield return Await("f_parked", 180);
+            yield return Await("f_parked", 300);
             var nearest = Items.OrderBy(i => Flat(DropOff(i.TargetId), V(Received("f_parked")))).First();
             yield return LookAt(() => nearest.transform.position + Vector3.up * 0.3f);
             yield return Tap(UnityEngine.InputSystem.Key.E); yield return Until(() => Hands.IsHoldingPackage, 1);
@@ -285,18 +295,18 @@ namespace DeliveryGame.Testing
             Check("every random map can be generated", broken == 0, $"{good} of {total} pass every check, {broken} failed to generate, slowest {slowest:F0} ms");
         }
 
-        // Slides a hull-sized box down the middle of the river to find logs, rocks and bridge posts in the way.
+        // Slides a hull-sized box down the lane of the river to find logs, rocks and bridge posts in the way.
         private static void CheckClearWater(RainforestValidationResult result, DeliveryGame.Shared.Waterway river)
         {
             Physics.SyncTransforms();
             int blocked = 0; string first = "clear";
-            for (int i = 4; i < river.Points.Length - 4; i++)
+            for (int i = 4; i < river.Lane.Length - 4; i++)
             {
-                var ahead = river.Points[i + 1] - river.Points[i - 1];
-                foreach (var hit in Physics.OverlapBox(river.Points[i] + Vector3.up * 0.8f, new Vector3(1.7f, 0.8f, 3.6f), Quaternion.LookRotation(ahead), ~0, QueryTriggerInteraction.Ignore))
+                var ahead = river.Lane[i + 1] - river.Lane[i - 1];
+                foreach (var hit in Physics.OverlapBox(river.Lane[i] + Vector3.up * 0.8f, new Vector3(1.7f, 0.8f, 3.6f), Quaternion.LookRotation(ahead), ~0, QueryTriggerInteraction.Ignore))
                 {
                     if (hit is TerrainCollider) continue;
-                    if (blocked++ == 0) first = $"{hit.name} at {V(river.Points[i])}";
+                    if (blocked++ == 0) first = $"{hit.name} at {V(river.Lane[i])}";
                 }
             }
             result.Check("clear water for the boat", blocked == 0, first);

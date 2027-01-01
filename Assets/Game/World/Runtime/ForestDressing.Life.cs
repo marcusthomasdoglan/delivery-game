@@ -121,10 +121,10 @@ namespace DeliveryGame.World
             var shapes = new LifeKit.Shape[LifeKit.FishKinds,3]; for (int k = 0; k < LifeKit.FishKinds; k++) for (int i = 0; i < 3; i++) shapes[k,i] = LifeKit.Fish(k,.36f+.12f*i);
             foreach (var river in data.Rivers)
             {
-                var line = river.Centerline; float half = line.Width*.5f, left = 4;
+                var line = river.Centerline; float left = 4;
                 for (int i = 1; i < line.Points.Count; i++)
                 {
-                    Vector3 a = line.Points[i-1], b = line.Points[i]; float length = LayoutGeometry.Distance(a,b); var way = b-a; way.y = 0; way.Normalize(); var side = new Vector3(way.z,0,-way.x);
+                    Vector3 a = line.Points[i-1], b = line.Points[i]; float length = LayoutGeometry.Distance(a,b), half = line.HalfAt(i); var way = b-a; way.y = 0; way.Normalize(); var side = new Vector3(way.z,0,-way.x);
                     for (; left < length; left += 6)
                     {
                         var p = Vector3.Lerp(a,b,left/Mathf.Max(.01f,length))+side*rng.Range(-half*.7f,half*.7f); int count = rng.Range(3,7), kind = rng.Range(0,LifeKit.FishKinds); bool here = rng.Unit() < .7f;

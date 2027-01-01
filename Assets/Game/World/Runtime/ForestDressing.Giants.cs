@@ -75,14 +75,14 @@ namespace DeliveryGame.World
             return false;
         }
 
-        private void Lay(Giant giant)
+        // Stretches a log between two points.
+        private void DrawLog(int id, Vector3 low, Vector3 high, float radius)
         {
-            giants.Add(giant);
-            var model = kit[Env.LogB]; var log = model.Solid; Vector3 way = giant.Way, up = Vector3.ProjectOnPlane(Vector3.up,way).normalized;
+            var model = kit[id]; var log = model.Solid; Vector3 way = (high-low).normalized, up = Vector3.ProjectOnPlane(Vector3.up,way).normalized;
             var turn = model.LongX ? Quaternion.LookRotation(Vector3.Cross(way,up),up) : Quaternion.LookRotation(way,up);
-            float along = GiantLength/(model.LongX ? log.size.x : log.size.z), thick = GiantRadius/log.extents.y;
+            float along = Vector3.Distance(low,high)/(model.LongX ? log.size.x : log.size.z), thick = radius/log.extents.y;
             var size = model.LongX ? new Vector3(along,thick,thick) : new Vector3(thick,thick,along);
-            var middle = (giant.Low+giant.High)*.5f;
+            var middle = (low+high)*.5f;
             var matrix = Matrix4x4.TRS(middle,turn,size)*Matrix4x4.Translate(-log.center);
             foreach (var part in model.Parts)
             {
@@ -95,6 +95,11 @@ namespace DeliveryGame.World
                 }
                 Renderer.Add(middle,matrix,new ForestRenderer.Part { Local = part.Local, Mesh = part.Mesh, Submesh = part.Submesh, Material = material, Near = 0, Far = s.TreeDistance, Shadow = 80 });
             }
+        }
+        private void Lay(Giant giant)
+        {
+            giants.Add(giant); DrawLog(Env.LogB,giant.Low,giant.High,GiantRadius);
+            Vector3 way = giant.Way, up = Vector3.ProjectOnPlane(Vector3.up,way).normalized; var middle = (giant.Low+giant.High)*.5f;
             var body = new GameObject("Fallen giant"); body.transform.SetParent(Renderer.transform,false);
             body.transform.SetPositionAndRotation(middle,Quaternion.LookRotation(way,up));
             var solid = body.AddComponent<CapsuleCollider>(); solid.direction = 2; solid.radius = GiantRadius*.93f; solid.height = GiantLength;

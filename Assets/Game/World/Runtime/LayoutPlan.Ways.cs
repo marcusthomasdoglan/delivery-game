@@ -132,7 +132,7 @@ namespace DeliveryGame.World
             void Down(int i)
             {
                 float best = float.MaxValue; Vector3 to = default; float half = 0;
-                foreach (var river in Rivers) { float d = LayoutGeometry.Distance(Nodes[i], river.Centerline, out var q) - river.Centerline.Width / 2; if (d < best) { best = d; to = q; half = river.Centerline.Width / 2; } }
+                foreach (var river in Rivers) { float d = LayoutGeometry.Distance(Nodes[i], river.Centerline, out var q, out float wide) - river.Centerline.Width / 2; if (d < best) { best = d; to = q; half = wide; } }
                 to.y = 0; to += (Nodes[i] - to).normalized * (half + 6); Way(i, i, new[] { Nodes[i], (Nodes[i] + to) / 2, to }, 5.6f); down[part[i]]++;
             }
             for (int i = special; i < Nodes.Count; i++)
@@ -150,7 +150,7 @@ namespace DeliveryGame.World
         {
             int n = Settings.HeightmapResolution; float cell = Settings.MapSize.x / (n - 1); ways = new float[n, n]; shore = new float[n, n];
             for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) ways[z, x] = shore[z, x] = Far;
-            void Line(float[,] field, IReadOnlyList<Vector3> points, float half, float most)
+            void Line(float[,] field, IReadOnlyList<Vector3> points, float half, float most, LayoutPolyline varying = null)
             {
                 float radius = half + most;
                 for (int i = 1; i < points.Count; i++)
@@ -162,13 +162,13 @@ namespace DeliveryGame.World
                     for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
                     {
                         float px = x * cell - a.x, pz = z * cell - a.z, t = Mathf.Clamp01((px * dx + pz * dz) / length); px -= dx * t; pz -= dz * t;
-                        float d = Mathf.Sqrt(px * px + pz * pz) - half; if (d < field[z, x]) field[z, x] = d;
+                        float d = Mathf.Sqrt(px * px + pz * pz) - half; if (varying != null) d += varying.Slack(i, t); if (d < field[z, x]) field[z, x] = d;
                     }
                 }
             }
             foreach (var way in Ways) Line(ways, way.Points, way.Half, 16);
             foreach (var room in rooms) { var p = new Vector3(room.x, 0, room.z); Line(ways, new[] { p, p }, room.w, 12); }
-            foreach (var river in Rivers) Line(shore, river.Centerline.Points, river.Centerline.Width / 2, Far);
+            foreach (var river in Rivers) Line(shore, river.Centerline.Points, river.Centerline.Width / 2, Far, river.Centerline);
             // Ragged banks, but always enough room on the trails, at the start and on the way to the bridge.
             Parallel.For(0, n, z => { for (int x = 0; x < n; x++) ways[z, x] += Noise(x * cell / 7, z * cell / 7, (uint)Seed + 742) * .9f + Noise(x * cell / 2.6f, z * cell / 2.6f, (uint)Seed + 743) * .35f; });
             foreach (var line in Tracks) Line(ways, line.Points, line.Width / 2 + Settings.TrackShoulder + 2.6f, 14);

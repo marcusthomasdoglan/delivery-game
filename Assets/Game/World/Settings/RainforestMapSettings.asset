@@ -33,13 +33,13 @@ MonoBehaviour:
   VanHeight: 2.3
   VanClearance: 3
   ItemAreaSize: 4
-  HouseCount: 6
+  HouseCount: 16
   HouseFootprint: {x: 8, y: 8}
   HouseHeight: 4
   HousePadSize: 14
   PadBlend: 4
-  HouseStartDistance: 160
-  HouseSpacing: 130
+  HouseStartDistance: 110
+  HouseSpacing: 90
   HouseBoundaryMargin: 20
   HouseWaterClearance: 12
   HouseMaxOriginalSlope: 10
@@ -48,16 +48,16 @@ MonoBehaviour:
   MonsterSpacing: 15
   MonsterClearRadius: 1.5
   MonsterRouteDistance: {x: 4, y: 20}
-  MainRiverWidth: {x: 12, y: 16}
+  MainRiverWidth: {x: 18, y: 42}
   TributaryWidth: {x: 4, y: 8}
-  MainDepth: {x: 1, y: 1.8}
+  MainDepth: {x: 3, y: 4}
   TributaryDepth: {x: 0.5, y: 1}
   MaxTributaries: 2
   WaterLevel: 9
   BankWidth: 2
   BeachWidth: 3
   BeachRise: 0.55
-  Shallows: 3.5
+  Shallows: 5.5
   ValleySlope: 20
   TrackWidth: 2.5
   TrackShoulder: 2
@@ -92,6 +92,14 @@ MonoBehaviour:
   - Black House
   - Orange House
   - Purple House
+  - Pink House
+  - Brown House
+  - Gray House
+  - Golden House
+  - Turquoise House
+  - Silver House
+  - Copper House
+  - Olive House
   HobbitHousePrefabs:
   - {fileID: 9125052161243939942, guid: d2ec53927a99a4f438d24c497091cc77, type: 3}
   - {fileID: 8136130094586692786, guid: 52fcd03ba1e1ed74a875f9f9076aad96, type: 3}
@@ -466,6 +474,8 @@ MonoBehaviour:
     Open: 0
     Lift: 0
   Vegetation: 1
+  Bushes: 0.67
+  BushVeil: 0.4
   OpenGround: 3
   ClearingRadius: 5
   HouseClearing: 17

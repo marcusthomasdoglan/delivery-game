@@ -61,10 +61,10 @@ namespace DeliveryGame.World
             var sheets = new Sheets(); var rng = new LayoutRandom(data.Seed,123);
             foreach (var river in data.Rivers)
             {
-                var line = river.Centerline; float half = line.Width*.5f, left = 0;
+                var line = river.Centerline; float left = 0;
                 for (int i = 1; i < line.Points.Count; i++)
                 {
-                    Vector3 a = line.Points[i-1], b = line.Points[i]; float length = LayoutGeometry.Distance(a,b);
+                    Vector3 a = line.Points[i-1], b = line.Points[i]; float length = LayoutGeometry.Distance(a,b), half = line.HalfAt(i);
                     var side = Vector3.Cross(Vector3.up,(b-a).normalized);
                     for (; left < length; left += river.Main ? 1.5f : 3)
                     {

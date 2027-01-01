@@ -83,5 +83,23 @@ Shader "Delivery Game/Forest Haze"
             }
             ENDHLSL
         }
+        Pass
+        {
+            // The leaves right around the eye, mixed by ForestWind.shader.
+            Name "Veil"
+            Blend SrcAlpha OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            TEXTURE2D(_VeilMix); TEXTURE2D(_VeilCover); TEXTURE2D(_VeilNear);
+            half4 Frag(Varyings i) : SV_Target
+            {
+                // A leaf hides as much of what is behind it as it is solid. What it lets through of the others shows their mix.
+                int2 at = (int2)i.position.xy; float4 near = LOAD_TEXTURE2D(_VeilNear, at), mix = LOAD_TEXTURE2D(_VeilMix, at);
+                float cover = max(near.a, LOAD_TEXTURE2D(_VeilCover, at).r); if (cover <= .002) discard;
+                return half4(lerp(mix.rgb / max(mix.a, 1e-6), near.rgb, near.a / cover), saturate(cover));
+            }
+            ENDHLSL
+        }
     }
 }

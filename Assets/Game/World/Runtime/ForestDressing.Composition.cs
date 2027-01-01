@@ -21,7 +21,7 @@ namespace DeliveryGame.World
         }
         private void Compose()
         {
-            foreach (var part in new Action[] { Giants,Trees,Deadwood,DressBanks,Outcrops,TreeBases,FrameHousesWithPlants,Pools,Curtains,Thickets,Darkness,Canopy,
+            foreach (var part in new Action[] { Giants,Trees,Deadwood,DressBanks,Outcrops,TreeBases,FrameHousesWithPlants,Pools,Curtains,Thickets,Darkness,Canopy,PlanLanes,RiverTrunks,Debris,
                 Undercover,FillOpenGround,SpreadLitter,Carpet,FloorDetails,Lianas,Bamboo,Life,Atmosphere,BuildRootBodies }) Stage(part);
         }
         private void Trees()
@@ -154,7 +154,8 @@ namespace DeliveryGame.World
                     for (int sign = -1; sign <= 1; sign += 2)
                     {
                         var normal = Vector3.Cross(Vector3.up,along)*sign;
-                        visit(a+along*distance+normal*(line.Width*.5f),normal,yaw,sign,line.Width);
+                        float half = line.HalfAt(j,distance/length);
+                        visit(a+along*distance+normal*half,normal,yaw,sign,half*2);
                     }
                     distance -= length;
                 }
@@ -460,8 +461,48 @@ namespace DeliveryGame.World
             return true;
         }
 
+        // For pictures: the tall bush nearest to a house, and how far it reaches.
+        internal Vector3 PreviewBush(Vector3 house, out float reach)
+        {
+            var best = Vector3.zero; float near = float.MaxValue; reach = 1;
+            foreach (var item in placements)
+            {
+                if (item.Hang || !Shrub(item.Id) || kit[item.Id].Height*item.Scale < 2) continue;
+                float d = LayoutGeometry.Distance(item.Point,house); if (d >= near) continue;
+                near = d; best = item.Point; reach = kit[item.Id].Radius*.75f*item.Scale;
+            }
+            return best;
+        }
+        private static bool Shrub(int id) => id == Env.BushA || id == Env.BushB || id == Env.BushC || id == Env.BushD || id == Env.Broadleaf || id == Env.Heliconia;
+        // Leaves close to the eye fade, for the own camera only.
+        private void Veil(Prototype model)
+        {
+            if (s.BushVeil >= 1) return;
+            var made = new Dictionary<Material,Material[]>();
+            foreach (var part in model.Parts)
+            {
+                if (!made.TryGetValue(part.Material,out var veil))
+                {
+                    veil = ForestWind.Veil(part.Material); if (veil == null) return;
+                    foreach (var copy in veil) owner.Own(copy);
+                    made.Add(part.Material,veil);
+                }
+                // The bounds reach into the empty corners around the leaves.
+                float unit = part.Local.GetColumn(1).magnitude;
+                part.Veil = veil; part.Least = s.BushVeil; part.Reach = model.Radius*.75f/unit; part.Top = model.Height/unit;
+            }
+        }
+        // Bushes are thinned out by their spot, so that nothing else in the forest moves.
+        private bool Thinned(in Placement item)
+        {
+            if (item.Hang || !Shrub(item.Id)) return false;
+            uint spot = unchecked((uint)Mathf.RoundToInt(item.Point.x*100)*73856093u ^ (uint)Mathf.RoundToInt(item.Point.z*100)*19349663u ^ (uint)data.Seed);
+            return (LayoutRandom.Mix(spot) >> 8)/16777216f >= s.Bushes;
+        }
+
         private bool TryPlace(Placement item, float spacing)
         {
+            if (Thinned(item)) return false;
             if (Open(item.Id) && !Alone(item.Point)) { item.Id = Env.CanopyB; item.Scale /= WalkUnder; }
             int id = item.Id;
             var model = kit[id];
