@@ -50,14 +50,14 @@ MonoBehaviour:
   MonsterRouteDistance: {x: 4, y: 20}
   MainRiverWidth: {x: 18, y: 42}
   TributaryWidth: {x: 4, y: 8}
-  MainDepth: {x: 3, y: 4}
+  MainDepth: {x: 7.6, y: 8.2}
   TributaryDepth: {x: 0.5, y: 1}
   MaxTributaries: 2
   WaterLevel: 9
   BankWidth: 2
   BeachWidth: 3
   BeachRise: 0.55
-  Shallows: 5.5
+  Shallows: 3.2
   ValleySlope: 20
   TrackWidth: 2.5
   TrackShoulder: 2
@@ -483,6 +483,13 @@ MonoBehaviour:
   Wind: 1
   Moss: 0.9
   FallenGiants: 1
+  VineCrossingSpacing: 95
+  VineReach: 33
+  VineDeckHeight: 3.7
+  BrokenBridge: 1
+  VineLantern: {fileID: 1962429557304515518, guid: 69263d7883f1fdc4a9ee3be4560ad7b5, type: 3}
+  VineGlow: {r: 1, g: 0.62, b: 0.28, a: 1}
+  VineGlowStrength: 2.4
   BankPlantSpacing: 1.6
   ForestLogAttempts: 520
   ThicketPlants: 9000

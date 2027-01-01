@@ -48,11 +48,11 @@ namespace DeliveryGame.World
         public Vector2 MonsterRouteDistance = new Vector2(4, 20);
         [Tooltip("The main river changes its width along the way, between these two.")]
         public Vector2 MainRiverWidth = new Vector2(18, 42), TributaryWidth = new Vector2(4, 8);
-        public Vector2 MainDepth = new Vector2(3, 4), TributaryDepth = new Vector2(.5f, 1);
+        public Vector2 MainDepth = new Vector2(7.6f, 8.2f), TributaryDepth = new Vector2(.5f, 1);
         public int MaxTributaries = 2;
         public float WaterLevel = 9, BankWidth = 2;
         [Tooltip("Riverbanks: a nearly flat beach, then a slope up to the hills. Shallows are the sloping part of the riverbed.")]
-        [Min(0)] public float BeachWidth = 3, BeachRise = .55f, Shallows = 5.5f;
+        [Min(0)] public float BeachWidth = 3, BeachRise = .55f, Shallows = 3.2f;
         [Range(10, 28)] public float ValleySlope = 20;
         public float TrackWidth = 2.5f, TrackShoulder = 2, RouteWidth = 2.5f;
         public float MaxGrade = 28, TrackTargetGrade = 8, TrackCrossSlope = 20, RouteCrossSlope = 25;
@@ -117,6 +117,18 @@ namespace DeliveryGame.World
         [Range(0,1)] public float Moss = .9f;
         [Tooltip("A huge fallen trunk to walk under on the way to each house, with mushrooms in the color of that house.")]
         public bool FallenGiants = true;
+        [Header("Vines over the river")]
+        [Tooltip("About one crossing for this many metres of river. 0 turns them off.")]
+        [Min(0)] public float VineCrossingSpacing = 95;
+        [Tooltip("How wide the river may be where a vine crosses it, and how high the decks stand above the water at least.")]
+        [Min(10)] public float VineReach = 33;
+        [Min(2)] public float VineDeckHeight = 3.7f;
+        [Tooltip("The middle of the old bridge is missing. Without this it is whole again and everyone can simply walk over.")]
+        public bool BrokenBridge = true;
+        [Tooltip("The small lamp at every crossing.")]
+        public GameObject VineLantern;
+        public Color VineGlow = new Color(1,.62f,.28f);
+        [Min(0)] public float VineGlowStrength = 2.4f;
         [Min(.5f)] public float BankPlantSpacing = 1.6f;
         [Tooltip("ThicketPlants is the main density control. Each real plant is about 20k triangles.")]
         [Min(0)] public int ForestLogAttempts = 210, ThicketPlants = 8600;

@@ -17,6 +17,8 @@ namespace DeliveryGame.Shared
         // Brush right beside the easy ways through the forest, where something small can lie in wait, facing the way.
         public List<Pose> Lairs = new List<Pose>();
         public List<Vector4> LowCrowns = new List<Vector4>();
+        // Vines strong enough to hang on, some of them across the river.
+        [NonSerialized] public VineField Vines = new VineField();
         // Optional water. When ArrivesByRiver is set, BoatSpawn is on the water, facing into the map.
         public List<Waterway> Rivers = new List<Waterway>();
         public bool ArrivesByRiver;

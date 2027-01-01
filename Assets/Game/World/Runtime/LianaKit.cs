@@ -23,17 +23,23 @@ namespace DeliveryGame.World
 
         internal static Mesh Rope(Mesh piece, float pieceLength, int index)
         {
-            var span = Spans[index];
-            float phase = index*1.7f;
-            return Sweep(piece,pieceLength,"Liana_"+index,t => new Vector3(
-                span.Length*.02f*Mathf.Sin(2*Mathf.PI*t)*Mathf.Cos(phase)+.05f*Mathf.Sin(6*Mathf.PI*t),
-                -span.Sag*4*t*(1-t)+.05f*Mathf.Sin(4*Mathf.PI*t+phase)*Mathf.Sin(Mathf.PI*t), span.Length*t),1);
+            return Sweep(piece,pieceLength,"Liana_"+index,t => RopePoint(index,t),1);
         }
+        // Where the middle of a rope or a loose end is, from 0 at one end to 1 at the other.
+        internal static Vector3 RopePoint(int index, float t)
+        {
+            var span = Spans[index]; float phase = index*1.7f;
+            return new Vector3(
+                span.Length*.02f*Mathf.Sin(2*Mathf.PI*t)*Mathf.Cos(phase)+.05f*Mathf.Sin(6*Mathf.PI*t),
+                -span.Sag*4*t*(1-t)+.05f*Mathf.Sin(4*Mathf.PI*t+phase)*Mathf.Sin(Mathf.PI*t), span.Length*t);
+        }
+        internal static Vector3 DropPoint(int index, float t) => new Vector3(
+            .09f*Mathf.Sin(5*t+index)-.09f*Mathf.Sin(index),-Drops[index]*t,.07f*Mathf.Sin(4*t));
+        // A vine along any curve.
+        internal static Mesh Strand(Mesh piece, float pieceLength, string name, Func<float,Vector3> curve, float thick) => Sweep(piece,pieceLength,name,curve,1,thick);
         internal static Mesh Drop(Mesh piece, float pieceLength, int index)
         {
-            float length = Drops[index];
-            return Sweep(piece,pieceLength,"LianaDrop_"+index,t => new Vector3(
-                .09f*Mathf.Sin(5*t+index)-.09f*Mathf.Sin(index),-length*t,.07f*Mathf.Sin(4*t)),.35f);
+            return Sweep(piece,pieceLength,"LianaDrop_"+index,t => DropPoint(index,t),.35f);
         }
 
         // Trunk radii of the coils that hold each end. The coil passes +Z, where the liana leaves, at half its turns.
@@ -47,7 +53,7 @@ namespace DeliveryGame.World
             },.7f);
         }
 
-        private static Mesh Sweep(Mesh piece, float length, string name, Func<float,Vector3> curve, float tip)
+        private static Mesh Sweep(Mesh piece, float length, string name, Func<float,Vector3> curve, float tip, float thick = 1)
         {
             const int steps = 96;
             var points = new Vector3[steps+1];
@@ -78,7 +84,7 @@ namespace DeliveryGame.World
                     float f = (s-arc[k])/(arc[k+1]-arc[k]);
                     var forward = Vector3.Slerp(Tangent(points,k),Tangent(points,k+1),f);
                     var turn = Quaternion.LookRotation(forward,Mathf.Abs(forward.y) > .9f ? Vector3.right : Vector3.up)*roll;
-                    float width = Mathf.Lerp(1,tip,s/total);
+                    float width = thick*Mathf.Lerp(1,tip,s/total);
                     vertices.Add(Vector3.LerpUnclamped(points[k],points[k+1],f)+turn*new Vector3(v[i].x*width,v[i].y*width,0));
                     normals.Add(turn*n[i]);
                     uvs.Add(uv.Length > 0 ? uv[i] : Vector2.zero);

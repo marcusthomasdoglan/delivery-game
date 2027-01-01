@@ -7,7 +7,7 @@ namespace DeliveryGame.World
 {
     public sealed partial class RainforestMapGenerator : MonoBehaviour, IMapGenerator, ISkyDisplay
     {
-        public const int GeneratorVersion = 12;
+        public const int GeneratorVersion = 13;
         public RainforestMapSettings Settings;
         [Tooltip("Test scene seed only. Gameplay must call Generate with the host's seed.")]
         public int TestSeed = 1;
@@ -83,7 +83,7 @@ namespace DeliveryGame.World
                 {
                     var river = Plan.Rivers[i]; output.Rivers.Add(new Waterway(river.Centerline.Points, river.Centerline.HalfAt, river.WaterLevel) { Lane = Dressing.Lane(i) });
                 }
-                output.Pools.AddRange(Plan.Pools); var plan = Plan;
+                output.Pools.AddRange(Plan.Pools); output.Vines = Dressing.Vines(); var plan = Plan;
                 output.Climate = p => new Vector3(plan.Weight(Biome.Dark, p), plan.Weight(Biome.Swamp, p), plan.Weight(Biome.Mist, p));
                 output.ArrivesByRiver = true; output.BoatSpawn = Plan.Boat; output.GroundAt = Dressing.FootingAt; output.Disturb = Dressing.Disturb;
                 CurrentLayout = output; LayoutHash = RainforestHash.Compute(LayoutData, output); Step("rest");
@@ -174,10 +174,17 @@ namespace DeliveryGame.World
                 { if (Settings.Ford != null) Place(Settings.Ford, null, c.Center, c.Rotation, LayoutObjectType.Ford, 0, records); continue; }
                 float length = c.Length - 8; Vector3 forward = c.Rotation * Vector3.forward;
                 int pieces = Mathf.RoundToInt(length / 4);
-                for (int i = 0; i < pieces; i++) Place(Settings.BridgeDeck, () => RainforestPlaceholders.Deck(body), c.Center + forward * (-length / 2 + i * 4), c.Rotation, LayoutObjectType.BridgeDeck, 0, records);
+                float gap = BridgeGap(c);
+                for (int i = 0; i < pieces; i++) if (Mathf.Abs(-length / 2 + i * 4 + 2) > gap) Place(Settings.BridgeDeck, () => RainforestPlaceholders.Deck(body), c.Center + forward * (-length / 2 + i * 4), c.Rotation, LayoutObjectType.BridgeDeck, 0, records);
                 Place(Settings.BridgeRamp, () => RainforestPlaceholders.Ramp(body), c.Center - forward * length / 2, c.Rotation * Quaternion.Euler(0, 180, 0), LayoutObjectType.BridgeRamp, 0, records);
                 Place(Settings.BridgeRamp, () => RainforestPlaceholders.Ramp(body), c.Center + forward * length / 2, c.Rotation, LayoutObjectType.BridgeRamp, 0, records);
             }
+        }
+        // Half the length of the missing middle of a broken bridge. Two pieces stay on either side.
+        internal float BridgeGap(CrossingLayout c)
+        {
+            if (!Settings.BrokenBridge || c.Type != CrossingType.Bridge) return 0;
+            return Mathf.Max(0, Mathf.RoundToInt((c.Length - 8) / 4) - 4) * 2;
         }
         private void BuildDepot(List<PlacedLayoutObject> records)
         {

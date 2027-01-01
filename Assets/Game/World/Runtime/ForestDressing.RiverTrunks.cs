@@ -52,6 +52,7 @@ namespace DeliveryGame.World
         {
             if (p.x < 3 || p.z < 3 || p.x > data.MapSize.x-3 || p.z > data.MapSize.y-3 || Zone(p) < .5f || (data.MaskAt(p)&LayoutMask.Water) == 0 || GroundAt(p.x,p.z) > level-.3f) return false;
             foreach (var other in riverTrunks) if (LayoutGeometry.Distance(other,p) < TrunkSpacing) return false;
+            if (VineGap(p) < girth+2.2f || StandGap(p) < girth+1) return false;
             foreach (var trunk in axes.Near(p,4)) if (LayoutGeometry.Distance(p,trunk.Center) < trunk.Radius+girth+3) return false;
             // The foot is wider than the trunk.
             if (LaneDistance(p) < LaneHalf+girth*1.6f) return false;

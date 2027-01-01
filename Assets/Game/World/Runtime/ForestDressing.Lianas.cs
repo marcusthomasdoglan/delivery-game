@@ -19,6 +19,8 @@ namespace DeliveryGame.World
         private readonly List<Liana> lianas = new List<Liana>();
         private readonly List<(int Shape, Matrix4x4 Matrix)> lianaDrops = new List<(int,Matrix4x4)>();
         private Mesh[] ropes, drops, coils;
+        private Mesh vinePiece;
+        private float vinePieceLength;
         private Material[] lianaMaterials;
         private long coilTriangles;
 
@@ -50,6 +52,7 @@ namespace DeliveryGame.World
                 }
             }
             foreach (var m in lianaMaterials) ForestWind.Made(m,ForestSkin.Liana);
+            vinePiece = piece; vinePieceLength = length;
             ropes = new Mesh[LianaKit.Spans.Length];
             for (int i = 0; i < ropes.Length; i++) ropes[i] = owner.Own(LianaKit.Rope(piece,length,i));
             drops = new Mesh[LianaKit.Drops.Length];
@@ -60,7 +63,7 @@ namespace DeliveryGame.World
 
         private void Lianas()
         {
-            ReadLianas();
+            ReadLianas(); CrossingVines(); dropFrom.Clear();
             var parts = new Dictionary<Mesh,ForestRenderer.Part[]>();
             foreach (var set in new[] { ropes,drops,coils })
             foreach (var mesh in set)
@@ -242,6 +245,8 @@ namespace DeliveryGame.World
                 float gap = LayoutGeometry.SegmentDistance(trees[k].Axis,a,b,out _);
                 if (gap < trees[k].Girth+.35f) return false;
             }
+            // Nor across the way of somebody on a vine over the river.
+            foreach (var c in crossings) if (Crosses(a,b,c.A.Knot,c.B.Knot) || VineGap((a+b)*.5f) < 1.2f) return false;
             const int steps = 24;
             for (int k = 0; k <= steps; k++)
             {
@@ -249,6 +254,12 @@ namespace DeliveryGame.World
                 if (p.y-Hanging < LianaFloor(p,Aside)) return false;
             }
             return true;
+        }
+
+        private static bool Crosses(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            float Turn(Vector3 p, Vector3 q, Vector3 r) => (q.x-p.x)*(r.z-p.z)-(q.z-p.z)*(r.x-p.x);
+            return Turn(a,b,c)*Turn(a,b,d) < 0 && Turn(c,d,a)*Turn(c,d,b) < 0;
         }
 
         // A turn of vine around the trunk hides where the liana enters the wood.
@@ -275,7 +286,7 @@ namespace DeliveryGame.World
                 float stretch = rng.Range(.8f,1.3f), width = rng.Range(.55f,.8f), yaw = rng.Unit()*360;
                 if (p.y-LianaKit.Drops[shape]*stretch-.15f < LianaFloor(p,Aside)) continue;
                 var matrix = Matrix4x4.TRS(p,Quaternion.Euler(0,yaw,0),new Vector3(width,stretch,width));
-                lianaDrops.Add((shape,matrix));
+                lianaDrops.Add((shape,matrix)); dropFrom.Add(lianas.Count-1);
                 draw(drops[shape],p,matrix);
                 Mix(shape);
                 Mix(Mathf.RoundToInt(p.x*1000));

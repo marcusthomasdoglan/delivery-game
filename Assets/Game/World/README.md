@@ -1,6 +1,6 @@
 # World 01d rainforest
 
-Use seed 1. Generator version 12 (sixteen houses, a third fewer bushes) changes the layout hash. The 800 x 800 m terrain uses a 1025 by 1025 height grid, a 25 m boundary ridge, an 18 m start clearing, sixteen houses and twenty monster candidates. The 480 to 720 m trail target includes two branches. Tracks are 2.5 m wide. Sites reserve at least 25 m between house footprints and trail influence and exclude the forward 15-degree cone of each dead end. There are no house approaches. Foot routes are calculated after relief from the clearing and never painted, cleared or smoothed into terrain. Crossing lanes retain their 6 m geometry and the previous 4 m bridge modules. The legacy VehicleSpawn and VanRoutes names remain for compatibility. Route checks now measure walking access.
+Use seed 1. Generator version 13 (vines over the river, a deep river) changes the layout hash. The 800 x 800 m terrain uses a 1025 by 1025 height grid, a 25 m boundary ridge, an 18 m start clearing, sixteen houses and twenty monster candidates. The 480 to 720 m trail target includes two branches. Tracks are 2.5 m wide. Sites reserve at least 25 m between house footprints and trail influence and exclude the forward 15-degree cone of each dead end. There are no house approaches. Foot routes are calculated after relief from the clearing and never painted, cleared or smoothed into terrain. Crossing lanes retain their 6 m geometry and the previous 4 m bridge modules. The legacy VehicleSpawn and VanRoutes names remain for compatibility. Route checks now measure walking access.
 
 ## Biomes, tighter paths and holes
 
@@ -24,11 +24,21 @@ Bush leaves fade the closer they are to the eye, whichever bush they belong to (
 
 ## River
 
-The main river has no rhythm. `LayoutPlan.PlanRivers` strings bends of random length, width and lean together (`Wander`), then `RiverFits` keeps the first course with enough land between its bends. `RiverHalves` varies the width between `MainRiverWidth.x` and `.y` (18 to 42 m): slimmest at the bridge, the map edges and in tight bends. The bed lies 3 to 4 m deep (`MainDepth`), so players swim.
+The main river has no rhythm. `LayoutPlan.PlanRivers` strings bends of random length, width and lean together (`Wander`), then `RiverFits` keeps the first course with enough land between its bends. `RiverHalves` varies the width between `MainRiverWidth.x` and `.y` (18 to 42 m): slimmest at the bridge, the map edges and in tight bends. The bed lies almost 8 m deep (`MainDepth`) and drops off after the `Shallows` (3.2 m), because nobody can swim: see GP-11 and "Vines over the river".
 
 `LayoutPolyline.Width` and `Waterway.Width` are the widest place; `HalfAt` and `HalfWidth` give the local value. Their `Distance` methods already allow for this, so distance minus `Width / 2` is always the distance to the bank.
 
 `ForestDressing.Debris.cs` plans a winding lane down every river (`PlanLanes`, 3.4 m free on either side, in `Waterway.Lane`). Nothing solid may stand in it, and boats steer by it. Everywhere else lie fallen trees, logs, snags and rocks, about one per `DebrisSpacing` (19 m). `ForestDressing.RiverTrunks.cs` stands normal canopy trees and figs in the water below the closed roof of the dark forest, so that something holds the leaves up. Both have colliders, streams 138 to 140, and checks in the validation.
+
+## Vines over the river
+
+Without the boat, the way across is hand over hand along a vine. `ForestDressing.Vines.cs` builds the places for it, before the trees are planted, so that the trees leave room.
+
+- About every `VineCrossingSpacing` (95 m) along the main river, where it is at most `VineReach` (33 m) wide, a wooden deck on poles stands on either bank, `VineDeckHeight` (3.7 m) above the water. A leaning trunk with steps cut into it leads up. A lantern (`VineLantern`, `VineGlow`) shows the deck from afar at night.
+- The vine runs from a tree behind one deck to a tree behind the other. It hangs low enough over the decks to be grabbed and keeps the feet of whoever hangs on it above a boat that passes below. Map 1 has 14 crossings.
+- The old bridge has lost its middle (`BrokenBridge`) and is crossed along a vine as well. Turn the setting off for a whole bridge.
+- All other lianas that hang low enough can be climbed too, and loose ends lead up to the vine they hang from. `MapLayout.Vines` holds every one of them as a line of points (`Shared/Vine.cs`), the same on every computer.
+- Validation (`Validate rainforest dressing`) checks reach, sag, free space along the way and the ramps. `Run-Playtest.ps1 -Mode vines` lets a player walk up every ramp and cross every vine.
 
 ## Edge of the map
 

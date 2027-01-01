@@ -142,6 +142,7 @@ namespace DeliveryGame.World
                 var p = Vector3.Lerp(low,high,i/8f); float shore = Sample(water,p);
                 if (owner.Plan.Edge(p) < s.BoundaryBand+10 || LayoutGeometry.Distance(p,data.PlayerSpawn.position) < 6 || LayoutGeometry.Distance(p,owner.Plan.Boat.position) < 18) return false;
                 if (Sample(trail,p) < 1.5f || Sample(route,p) < 1.5f || LaneDistance(p) < LaneHalf+radius) return false;
+                if (StandGap(p) < radius+.9f || kind == Drift.Snag && VineGap(p) < 2.4f) return false;
                 if (kind != Drift.FallenTree && shore > -.3f || kind == Drift.FallenTree && i >= 4 && GroundAt(p.x,p.z) > p.y+radius) return false;
                 foreach (var trunk in axes.Near(p,2)) if (LayoutGeometry.Distance(p,trunk.Center) < trunk.Radius+radius+.3f) return false;
                 foreach (var stone in solids.Near(p,1)) if (LayoutGeometry.Distance(p,stone.Center) < stone.Radius+radius) return false;
@@ -189,6 +190,22 @@ namespace DeliveryGame.World
                 // The broken end.
                 int rim = first+rings*(around+1), tip = points.Count; points.Add(path(1)); normals.Add((path(1)-path(.97f)).normalized); uv.Add(Vector2.one);
                 for (int k = 0; k < around; k++) triangles.AddRange(new[] { rim+k,tip,rim+k+1 });
+            }
+            // A plank with the grain along its longest side.
+            public void Board(Vector3 middle, Vector3 half, Quaternion turn)
+            {
+                var size = new[] { half.x,half.y,half.z }; int along = size[0] >= size[1] && size[0] >= size[2] ? 0 : size[1] >= size[2] ? 1 : 2; float start = (Mathf.Abs(middle.x*3.7f+middle.z*5.3f)%1f)*.6f;
+                for (int face = 0; face < 6; face++)
+                {
+                    int axis = face/2, u = (axis+1)%3, v = (axis+2)%3; var away = Vector3.zero; away[axis] = face%2 == 0 ? 1 : -1; int first = points.Count;
+                    for (int c = 0; c < 4; c++)
+                    {
+                        var p = Vector3.zero; p[axis] = away[axis]*size[axis]; p[u] = (c == 1 || c == 2 ? 1 : -1)*size[u]; p[v] = (c > 1 ? 1 : -1)*size[v];
+                        points.Add(middle+turn*p); normals.Add(turn*away);
+                        int over = axis == along ? u : u == along ? v : u; uv.Add(new Vector2(start+(p[over]+size[over])*.9f,axis == along ? .02f : (p[along]/size[along]+1)*.5f));
+                    }
+                    if (face%2 == 0) triangles.AddRange(new[] { first,first+1,first+2,first,first+2,first+3 }); else triangles.AddRange(new[] { first,first+2,first+1,first,first+3,first+2 });
+                }
             }
             public Mesh Make(string name)
             {

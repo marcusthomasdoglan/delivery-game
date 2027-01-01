@@ -21,7 +21,7 @@ namespace DeliveryGame.World
         }
         private void Compose()
         {
-            foreach (var part in new Action[] { Giants,Trees,Deadwood,DressBanks,Outcrops,TreeBases,FrameHousesWithPlants,Pools,Curtains,Thickets,Darkness,Canopy,PlanLanes,RiverTrunks,Debris,
+            foreach (var part in new Action[] { VineStands,Giants,Trees,Deadwood,DressBanks,Outcrops,TreeBases,FrameHousesWithPlants,Pools,Curtains,Thickets,Darkness,Canopy,PlanLanes,RiverTrunks,Debris,
                 Undercover,FillOpenGround,SpreadLitter,Carpet,FloorDetails,Lianas,Bamboo,Life,Atmosphere,BuildRootBodies }) Stage(part);
         }
         private void Trees()
@@ -514,6 +514,11 @@ namespace DeliveryGame.World
             if (!item.Hang && id != Env.WaterPlant && owner.Plan.InPool(p,-.3f)) return false;
             if (!item.Hang && owner.Plan.InHole(p,-.6f)) return false;
             if (!item.Hang && !item.Shore && Hides(id,item.Scale) && Glade(p) < 0) return false;
+            if (!holding && vineStands.Count > 0 && (tree || solid || Hides(id,item.Scale)))
+            {
+                float gap = StandGap(p); if (gap < (tree ? Mathf.Max(1.3f+.5f*model.Foot*item.Scale,.75f*Reach(id,item.Scale)+.3f) : solid ? .5f*model.Foot*item.Scale+.3f : item.Hang ? 1 : .35f)) return false;
+                if (tree && VineGap(p) < 2.2f+Mathf.Max(model.Trunk.extents.x,model.Trunk.extents.z)*item.Scale) return false;
+            }
             // Nothing tall in the middle of a way, so that it reads as a path between the brush. Wide places keep their islands.
             if (kind == ForestKind.Plant && !item.Hang && !item.Shore && id != Env.WaterPlant && model.Height*item.Scale > .8f)
             { float open = OpenAt(p); if (open < -.7f && open > -4.6f) return false; }

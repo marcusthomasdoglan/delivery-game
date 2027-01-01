@@ -643,7 +643,7 @@ namespace DeliveryGame.World
                 foreach (var c in data.Crossings)
                 {
                     var local = Quaternion.Inverse(c.Rotation)*(p-c.Center);
-                    crossing |= Mathf.Abs(local.x) <= c.Width/2-.39f && Mathf.Abs(local.z) <= c.Length/2;
+                    crossing |= Mathf.Abs(local.x) <= c.Width/2-.39f && Mathf.Abs(local.z) <= c.Length/2 && Mathf.Abs(local.z) > owner.BridgeGap(c);
                 }
                 if (!crossing) blocked[z*n+x] = true;
             }
@@ -663,6 +663,13 @@ namespace DeliveryGame.World
                     if (Mathf.Abs(heights[next]-heights[current]) > rise) continue;
                     seen[next] = true;
                     queue.Enqueue(next);
+                }
+                if (queue.Count > 0) continue;
+                // Over the river by vine, from one landing to the other.
+                foreach (var c in crossings)
+                {
+                    int a = Index(Landing(c.A)), b = Index(Landing(c.B)); if (seen[a] == seen[b]) continue;
+                    int to = seen[a] ? b : a; seen[to] = true; queue.Enqueue(to);
                 }
             }
             int reached = 0;
@@ -799,7 +806,7 @@ namespace DeliveryGame.World
             foreach (var collider in Renderer.GetComponentsInChildren<Collider>())
             {
                 if (collider is CapsuleCollider && (collider.transform == Renderer.transform || collider.name == "Bamboo" || collider.name == "Fallen giant" || collider.name == RiverTrunk)) continue;
-                if (collider.name == RiverDebris) continue;
+                if (collider.name == RiverDebris || collider.name == VineDeck || collider.name == VineRamp) continue;
                 if (collider is MeshCollider && collider.name == "Roots") continue;
                 if (collider.name == "Stone" && collider is BoxCollider) stoneBoxes++;
                 else if (collider.name=="Log" && collider is BoxCollider) logBoxes++;
@@ -821,6 +828,7 @@ namespace DeliveryGame.World
             ValidateBiomes(result);
             ValidateRiverTrunks(result);
             ValidateDebris(result);
+            ValidateVines(result);
             result.Check("five ground layers",data.Terrain.terrainData.alphamapLayers == 5,data.Terrain.terrainData.alphamapLayers.ToString());
             int capsules = Renderer.GetComponents<CapsuleCollider>().Length;
             result.Check("trunk colliders",capsules == trees.Count,$"capsules={capsules}");
