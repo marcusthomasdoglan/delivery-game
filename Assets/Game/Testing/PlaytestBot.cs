@@ -155,10 +155,18 @@ namespace DeliveryGame.Testing
             if (layout == null) return "none";
             var text = new StringBuilder($"run {runs.RunNumber} seed {layout.Seed}");
             foreach (var p in layout.DeliveryPoints)
-                text.Append(FormattableString.Invariant($" {p.Id}:{p.HouseLabel}:{p.DropOff.position.x:F2},{p.DropOff.position.y:F2},{p.DropOff.position.z:F2}"));
+                text.Append(FormattableString.Invariant($" {p.Id}:{p.HouseLabel}:{p.Address}:{p.DropOff.position.x:F2},{p.DropOff.position.y:F2},{p.DropOff.position.z:F2}"));
             return text.ToString();
         }
         private Vector3 DropOff(int id) => runs.CurrentLayout.DeliveryPoints.First(p => p.Id == id).DropOff.position;
+        private void CheckAddresses()
+        {
+            var points = runs.CurrentLayout.DeliveryPoints;
+            Check("unique four-digit house addresses", points.All(p => p.Address?.Length == 4 && p.Address.All(c => c >= '0' && c <= '9')) &&
+                points.Select(p => p.Address).Distinct().Count() == points.Count, string.Join(", ", points.Select(p => p.Address)));
+            Check("package labels match their assigned addresses", Items.Count == 3 &&
+                Items.All(i => points.Any(p => p.Id == i.TargetId && p.Address == i.HouseLabel)), string.Join(", ", Items.Select(i => i.HouseLabel)));
+        }
         private static string V(Vector3 v) => string.Format(CultureInfo.InvariantCulture, "{0:F3},{1:F3},{2:F3}", v.x, v.y, v.z);
         private static Vector3 V(string s)
         {
@@ -271,6 +279,7 @@ namespace DeliveryGame.Testing
             yield return new WaitForSeconds(0.5f);
             Check("host stands at spawn on the ground", Flat(Me.transform.position, new Vector3(0, 0, -10)) < 3 && Mathf.Abs(Me.transform.position.y) < 0.2f, V(Me.transform.position));
             Check("three packages spawn with different houses", Items.Count == 3 && Items.Select(i => i.TargetId).Distinct().Count() == 3, string.Join(",", Items.Select(i => i.HouseLabel)));
+            CheckAddresses();
             Signal("host_up", LayoutText());
 
             yield return Await("c_joined");
@@ -364,6 +373,7 @@ namespace DeliveryGame.Testing
             Check("client map matches the host", LayoutText() == Received("host_up"), LayoutText());
             yield return Until(() => Items.Count == 3 && Items.All(i => i.HouseLabel != ""), 5);
             Check("client sees three labelled packages", ok, string.Join(",", Items.Select(i => i.HouseLabel)));
+            CheckAddresses();
             Signal("c_joined");
 
             // Movement, measured on open floor west of the spawn.

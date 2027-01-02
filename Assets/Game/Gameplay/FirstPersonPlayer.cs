@@ -65,7 +65,7 @@ namespace DeliveryGame.Gameplay
         private static readonly HashSet<FirstPersonPlayer> active = new HashSet<FirstPersonPlayer>();
         private const float SwimDepth = 0.75f, SwimSpeed = 2.4f;
         private Vector3? exit;
-        private float seatYaw, slopeLimit;
+        private float seatYaw, slopeLimit, standingStep;
         private bool sitting;
         public static IEnumerable<FirstPersonPlayer> Active => active;
         public SeatState Seat => seat.Value;
@@ -169,6 +169,7 @@ namespace DeliveryGame.Gameplay
         {
             controller = GetComponent<CharacterController>();
             slopeLimit = controller.slopeLimit;
+            standingStep = controller.stepOffset;
             controller.enabled = false;
             playerCamera.enabled = false;
             playerListener.enabled = false;
@@ -281,6 +282,8 @@ namespace DeliveryGame.Gameplay
             }
             bool wantsCrouch = !MenuOpen && crouch.IsPressed();
             if (wantsCrouch || !crouched.Value || CanStand()) crouched.Value = wantsCrouch;
+            // Unity raises the capsule during its step test, even on a flat approach to a low ceiling.
+            controller.stepOffset = crouched.Value ? Mathf.Min(standingStep, 0.05f) : standingStep;
             controller.height = crouched.Value ? crouchingHeight : standingHeight;
             controller.center = Vector3.up * (controller.height * 0.5f);
             Vector2 input = MenuOpen ? Vector2.zero : Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1);

@@ -27,7 +27,6 @@ Shader "Delivery Game/Forest Air"
             half4 _Color;
             float _Strength, _Kind;
             CBUFFER_END
-            float _ForestWater; // Height of the river, which does not show in the depth texture.
 
             struct Attributes
             {
@@ -38,7 +37,7 @@ Shader "Delivery Game/Forest Air"
             struct Varyings
             {
                 float4 position : SV_POSITION;
-                float4 at : TEXCOORD0; // Corner, distance to the eye, random number.
+                float3 at : TEXCOORD0; // Corner, random number.
                 float3 world : TEXCOORD1;
                 float light : TEXCOORD2;
             };
@@ -51,6 +50,9 @@ Shader "Delivery Game/Forest Air"
                 if (_Kind < .5)
                 {
                     p.xz += float2(.83, .56) * (sin(t * .11 + own * 40) * 1.6) + float2(-.56, .83) * (sin(t * .07 + own * 71) * 1.1);
+                    // Fade upright sheets before they turn edge-on or pivot under the camera.
+                    float horizontal = length(eye.xz - p.xz);
+                    o.light *= smoothstep(1, 5, horizontal) * smoothstep(.25, .85, horizontal / max(.001, distance(eye, p)));
                     float3 side = normalize(cross(float3(0, 1, 0), float3(eye.x - p.x, 0, eye.z - p.z) + float3(.0001, 0, 0)));
                     p += side * (corner.x * v.size.x) + float3(0, corner.y * v.size.y, 0);
                 }
@@ -67,7 +69,7 @@ Shader "Delivery Game/Forest Air"
                 }
                 o.world = p;
                 o.position = TransformWorldToHClip(p);
-                o.at = float4(corner, distance(p, eye), own);
+                o.at = float3(corner, own);
                 return o;
             }
 
@@ -80,17 +82,16 @@ Shader "Delivery Game/Forest Air"
 
             half4 Frag(Varyings i) : SV_Target
             {
-                float2 c = i.at.xy; float far = i.at.z, own = i.at.w, t = _Time.y;
+                float2 c = i.at.xy; float far = distance(i.world, GetCameraPositionWS()), own = i.at.z, t = _Time.y;
                 float fog = far * unity_FogParams.x, clear = saturate(exp2(-fog * fog));
-                float behind = LinearEyeDepth(SampleSceneDepth(i.position.xy / _ScaledScreenParams.xy), _ZBufferParams) - i.position.w;
                 if (_Kind < .5)
                 {
-                    float3 down = i.world - GetCameraPositionWS();
-                    if (down.y < 0) behind = min(behind, (i.world.y - _ForestWater) / -down.y * far);
+                    float scene = LinearEyeDepth(SampleSceneDepth(GetNormalizedScreenSpaceUV(i.position)), _ZBufferParams);
+                    float behind = scene + TransformWorldToView(i.world).z;
                     // Torn, slowly rolling wisps. Thickest just above the water.
                     float2 q = float2(c.x * 1.5 + own * 50, i.world.y * 1.6 + own * 9);
                     float wisp = Noise(q + float2(t * .06, -t * .02)) * .65 + Noise(q * 2.7 - float2(t * .09, 0)) * .35;
-                    float shape = (1 - c.x * c.x) * (1 - c.x * c.x) * smoothstep(1, -.5, c.y) * smoothstep(-1, -.6, c.y) * smoothstep(.22, .8, wisp + .25 * (1 - abs(c.x)));
+                    float shape = (1 - c.x * c.x) * (1 - c.x * c.x) * smoothstep(1, -.5, c.y) * smoothstep(-.65, -.15, c.y) * smoothstep(.22, .8, wisp + .25 * (1 - abs(c.x)));
                     float alpha = shape * i.light * _Strength * _Color.a * saturate(behind / 1.6) * smoothstep(2.5, 15, far);
                     half3 color = lerp(unity_FogColor.rgb, _Color.rgb, clear);
                     return half4(color * alpha, alpha);

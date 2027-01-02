@@ -47,8 +47,27 @@ void ForestRoots(inout float4 positionOS)
     positionOS.xyz = TransformWorldToObject(p);
 }
 
+// Low plants lie down around the feet of players. Where somebody stands, and how far around. CourierAnimator.Own.cs fills this in.
+float4 _ForestFeet[8];
+void ForestTread(inout float4 positionOS)
+{
+    if (_Skin < 1.5 || _Skin > 3.5 || _ForestFeet[0].w + _ForestFeet[2].w + _ForestFeet[4].w + _ForestFeet[6].w <= 0) return;
+    float3 p = TransformObjectToWorld(positionOS.xyz), root = TransformObjectToWorld(float3(0, 0, 0)); float pressed = 0; float2 aside = 0;
+    for (int i = 0; i < 8; i++)
+    {
+        float4 foot = _ForestFeet[i]; float2 off = p.xz - foot.xz; float far = length(off);
+        if (foot.w <= 0 || far > foot.w || abs(root.y - foot.y) > 1.3) continue;
+        float press = 1 - smoothstep(foot.w * .45, foot.w, far); pressed = max(pressed, press); aside += off / max(far, .06) * press;
+    }
+    if (pressed <= 0) return;
+    float up = max(0, p.y - root.y); pressed *= 1 - smoothstep(.8, 1.5, up);
+    p.y -= pressed * up * .86; p.xz += aside * (min(up, .5) * .45 * (1 - smoothstep(.8, 1.5, up)));
+    positionOS.xyz = TransformWorldToObject(p);
+}
+
 void ForestWave(inout float4 positionOS)
 {
+    ForestTread(positionOS);
     if (_WindMove.x + _WindMove.y <= 0) return;
     float3 p = TransformObjectToWorld(positionOS.xyz), root = TransformObjectToWorld(float3(0, 0, 0));
     float bend = saturate((p.y - root.y - _WindShape.x) / (_WindShape.y - _WindShape.x));

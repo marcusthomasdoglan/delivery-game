@@ -15,6 +15,9 @@ namespace DeliveryGame.Gameplay.Editor
             GameplayTestSetup.Assign(ambience, "birds", Clip("ForestDay"));
             GameplayTestSetup.Assign(ambience, "crickets", Clip("ForestNight"));
             GameplayTestSetup.Assign(ambience, "wind", Clip("ForestWind"));
+            var zones = runs.GetComponent<ZoneSounds>();
+            if (zones == null) zones = runs.gameObject.AddComponent<ZoneSounds>();
+            GameplayTestSetup.Assign(zones, "rain", Clip("CanopyRain"));
         }
         private static AudioClip Clip(string name)
         {

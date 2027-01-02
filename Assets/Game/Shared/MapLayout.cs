@@ -52,6 +52,8 @@ namespace DeliveryGame.Shared
         public int Id;
         public Pose DropOff;
         public string HouseLabel;
+        // Assigned by the session when the run starts, independently of the map's house names.
+        public string Address;
     }
 
     public interface IMapGenerator

@@ -77,7 +77,7 @@ namespace DeliveryGame.Gameplay
                 marker.localPosition = new Vector3(0, 0.21f, 0.205f);
             }
             packageLabel = DeliveryLabels.Create(marker, 0.48f, 0.26f);
-            // The carrier looks at the back of the package, so it needs the house name too, high enough to stay on screen.
+            // The carrier sees the address on the back, high enough to stay on screen.
             var back = new GameObject("ItemTagBack").transform;
             back.SetParent(marker.parent, false);
             back.localPosition = Vector3.Scale(marker.localPosition, new Vector3(-1, 1, -1)) + Vector3.up * 0.11f;
@@ -101,7 +101,7 @@ namespace DeliveryGame.Gameplay
             HouseLabel = "";
             if (runs?.CurrentLayout != null)
                 foreach (var point in runs.CurrentLayout.DeliveryPoints)
-                    if (point.Id == TargetId) { HouseLabel = point.HouseLabel; break; }
+                    if (point.Id == TargetId) { HouseLabel = point.Address; break; }
             if (packageLabel != null) packageLabel.text = HouseLabel;
             if (backLabel != null) backLabel.text = HouseLabel;
         }
@@ -243,6 +243,13 @@ namespace DeliveryGame.Gameplay
                 var camera = carrier.Player.PlayerCamera.transform;
                 display.SetPositionAndRotation(camera.TransformPoint(firstPersonOffset), camera.rotation);
             }
+        }
+        // Where the hands of whoever carries it take hold, in the own view: at both sides, near the top, where they can be seen.
+        internal void Grips(Transform eye, out Vector3 left, out Vector3 right)
+        {
+            var box = (BoxCollider)itemCollider; var half = Vector3.Scale(box.size, transform.lossyScale) * .5f; var middle = Vector3.Scale(box.center, transform.lossyScale);
+            Vector3 At(float side) => eye.TransformPoint(firstPersonOffset + middle + new Vector3(side * (half.x + .02f), half.y * .55f, -half.z * .35f));
+            left = At(-1); right = At(1);
         }
         public string PromptKey(PlayerInteraction player) => player.HeldPackage == null ? "hud.prompt.pickup" : Mode == ItemMode.Cargo ? "hud.prompt.load" : "";
         public string PromptText(PlayerInteraction player) => player.HeldPackage == null ? "Pick up package" : Mode == ItemMode.Cargo ? "Load package" : "";

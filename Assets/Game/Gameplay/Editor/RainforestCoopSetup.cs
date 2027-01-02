@@ -75,7 +75,6 @@ namespace DeliveryGame.Gameplay.Editor
             if (director == null) director = runs.gameObject.AddComponent<MonsterDirector>();
             GameplayTestSetup.Assign(director, "stalkerPrefab", BambooStalkerSetup.Ensure());
             ForestAmbienceSetup.Apply(runs);
-            if (runs.GetComponent<ZoneSounds>() == null) runs.gameObject.AddComponent<ZoneSounds>();
             ConfigureMonsters(generator, runs);
             var session = new SerializedObject(runs);
             var pool = session.FindProperty("seedPool");

@@ -120,6 +120,16 @@ namespace DeliveryGame.Gameplay
                     Debug.LogWarning($"Run {request.x} expected seed {request.y}, received {layout?.Seed}.", this);
                     return;
                 }
+                // Every peer (including late joiners) has the same run number, seed and point order.
+                // Keep addresses independent of terrain generation and package selection.
+                var addresses = new HashSet<int>();
+                var random = new System.Random(unchecked(request.y ^ (request.x * 73856093)));
+                foreach (var point in layout.DeliveryPoints)
+                {
+                    int code;
+                    do code = random.Next(1000, 10000); while (!addresses.Add(code));
+                    point.Address = code.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
                 CurrentLayout = layout;
                 if (logLayouts)
                 {

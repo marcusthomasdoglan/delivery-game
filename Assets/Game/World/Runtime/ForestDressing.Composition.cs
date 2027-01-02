@@ -21,7 +21,7 @@ namespace DeliveryGame.World
         }
         private void Compose()
         {
-            foreach (var part in new Action[] { Giants,Trees,Deadwood,DressBanks,Outcrops,TreeBases,FrameHousesWithPlants,Pools,Curtains,Thickets,Darkness,Canopy,PlanLanes,RiverTrunks,Debris,
+            foreach (var part in new Action[] { Giants,Trees,PlanLanes,RiverTrunks,Deadwood,DressBanks,Outcrops,TreeBases,FrameHousesWithPlants,Pools,Curtains,Thickets,Darkness,Canopy,Debris,
                 Undercover,FillOpenGround,SpreadLitter,Carpet,FloorDetails,Lianas,Bamboo,Life,Atmosphere,BuildRootBodies }) Stage(part);
         }
         private void Trees()
@@ -29,7 +29,6 @@ namespace DeliveryGame.World
             BendTrees();
             ScatterTrees(new LayoutRandom(data.Seed,102),34000);
             BankPalms();
-            ScreenHouses(true);
             MoreTrees();
         }
 
@@ -422,6 +421,33 @@ namespace DeliveryGame.World
             return Mathf.Sqrt(best);
         }
 
+        // Include river trees without adding them to the land trees used for lianas.
+        private readonly Discs shrubObstacles = new Discs();
+        private readonly List<(Vector3 Axis, float Girth, Vector3[] Tips)> shrubWood = new List<(Vector3, float, Vector3[])>();
+        private void ReserveWood(Vector3 p, Vector3 axis, float girth, Vector3[] tips)
+        {
+            float reach = LayoutGeometry.Distance(p,axis)+girth;
+            foreach (var tip in tips) reach = Mathf.Max(reach,LayoutGeometry.Distance(p,tip));
+            shrubObstacles.Add(new Disc { Center=p, Radius=reach });
+            shrubWood.Add((axis,girth,tips));
+        }
+
+        private bool ShrubTouchesWood(Vector3 p, float radius)
+        {
+            // Radius includes the empty corners of the mesh bounds. Allow the outer leaves to mingle.
+            float crown = .62f*radius, baseRoom = .35f+.25f*radius;
+            float reach = Mathf.Max(crown,baseRoom);
+            foreach (var wood in shrubObstacles.Near(p,reach))
+            {
+                if (LayoutGeometry.Distance(p,wood.Center) > wood.Radius+reach) continue;
+                var (axis,girth,tips) = shrubWood[wood.Index];
+                if (LayoutGeometry.SegmentDistance(p,wood.Center,axis,out _) < girth+crown) return true;
+                foreach (var tip in tips)
+                    if (LayoutGeometry.SegmentDistance(p,wood.Center,tip,out _) < baseRoom) return true;
+            }
+            return false;
+        }
+
         // Rejects plants inside trunks, stones or logs, and overlapping solids.
         private bool Overlaps(Vector3 p, float foot, float radius, bool solid)
         {
@@ -556,6 +582,7 @@ namespace DeliveryGame.World
                 if (trail[z,x] < radius+cell && model.CrownBase*item.Scale < 2.5f+radius*.45f) return false;
             }
             else if (!item.Hang && kind != ForestKind.Root && Overlaps(p,foot,radius,solid)) return false;
+            if (Shrub(id) && ShrubTouchesWood(p,radius)) return false;
             if (kind == ForestKind.Cover && trail[z,x] < 4 && model.Height*item.Scale > .7f)
                 item.Scale = .7f/model.Height;
             if (aquatic)
@@ -605,7 +632,9 @@ namespace DeliveryGame.World
             {
                 trees.Add(item);
                 float rootReach = Reach(id,item.Scale);
-                feet.Add((p,World(id,p,rotation,item.Scale),rootReach));
+                var tips = World(id,p,rotation,item.Scale);
+                feet.Add((p,tips,rootReach));
+                ReserveWood(p,item.Axis,item.Girth,tips);
                 // Include the offset between the root and trunk, and the extra room around walk-through trees.
                 float padding = Mathf.Max(rootReach,LayoutGeometry.Distance(p,item.Axis)+item.Girth);
                 treeNeighbours.Add(new Disc { Root=p, Center=p, Radius=padding, Clear=Open(id) ? OpenApart : 0 });

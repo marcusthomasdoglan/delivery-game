@@ -34,7 +34,7 @@ namespace DeliveryGame.Gameplay.Editor
             controller.height = 1.7f;
             controller.radius = 0.42f;
             controller.center = Vector3.up * 0.85f;
-            controller.stepOffset = 0.3f;
+            controller.stepOffset = 0.55f;
             var body = root.transform.Find("Visual/PlaceholderBody");
             // The courier model replaces the capsule and already stands at the right size.
             if (body != null)

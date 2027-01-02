@@ -103,6 +103,8 @@ namespace DeliveryGame.Gameplay
                 GUI.Label(new Rect(16, 16, 360, 30), $"Stamina: {player.StaminaFraction:P0}    Esc: session menu");
                 var wallet = CrewWallet.Find(manager);
                 GUI.Label(new Rect(16, 36, 360, 30), wallet != null ? $"Crew money: ${wallet.Money}    Q: light" : "Q: light");
+                var address = player.GetComponent<PlayerInteraction>()?.HeldPackageHouseLabel;
+                if (!string.IsNullOrEmpty(address)) GUI.Label(new Rect(16, 56, 360, 30), $"Deliver to #{address}");
                 GUI.Label(new Rect(Screen.width / 2f - 4, Screen.height / 2f - 12, 20, 24), "+");
                 return;
             }

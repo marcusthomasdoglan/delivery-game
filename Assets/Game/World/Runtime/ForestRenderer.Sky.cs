@@ -71,8 +71,8 @@ namespace DeliveryGame.World
             switch (phase)
             {
                 case DayPhase.Day: return SkyLook.Blend(s.Day, s.Golden, Part(.5f, 1));
-                // The last light lingers in the middle, then goes.
-                case DayPhase.Dusk: return p < .7f ? SkyLook.Blend(s.Golden, s.Dusk, Part(0, .4f)) : SkyLook.Blend(s.Dusk, s.Night, Part(.7f, 1));
+                // Keep the warm midpoint, with a full half of dusk for the sky to cool.
+                case DayPhase.Dusk: return p < .5f ? SkyLook.Blend(s.Golden, s.Dusk, Part(0, .5f)) : SkyLook.Blend(s.Dusk, s.Night, Part(.5f, 1));
                 case DayPhase.Dawn: return p < .5f ? SkyLook.Blend(s.Night, s.Dawn, Part(0, .5f)) : SkyLook.Blend(s.Dawn, s.Day, Part(.5f, 1));
                 default: return s.Night;
             }
@@ -84,22 +84,26 @@ namespace DeliveryGame.World
             Feel();
             look = Mood(Look(settings, phase, progress));
             // It stays ahead of the arriving players all day, so they row into the light, and sinks where the river leads.
-            float yaw = arrival + (phase == DayPhase.Day ? Mathf.Lerp(62, 15, progress) : phase == DayPhase.Dawn ? 62 : 15);
+            float yaw = arrival + (phase == DayPhase.Day ? Mathf.SmoothStep(62, 15, progress) :
+                phase == DayPhase.Dawn ? Mathf.SmoothStep(15, 62, progress * 2) : 15);
             var sunDirection = Quaternion.Euler(-look.SunPitch, yaw, 0) * Vector3.forward;
             var moonDirection = Quaternion.Euler(-MoonPitch, arrival + MoonYaw, 0) * Vector3.forward;
-            // One light plays both parts. It changes over when each is almost dark.
-            bool moonlit = look.MoonIntensity > look.SunIntensity;
-            sun.color = moonlit ? settings.MoonLight : look.Sun;
-            sun.intensity = moonlit ? look.MoonIntensity : look.SunIntensity;
+            // Crossfade the single shadow caster along with the sky, even in biomes that hide the moon.
+            float moonlight = phase == DayPhase.Night ? 1 :
+                phase == DayPhase.Dusk ? Mathf.SmoothStep(0, 1, progress * 2 - 1) :
+                phase == DayPhase.Dawn ? Mathf.SmoothStep(1, 0, progress * 2) : 0;
+            sun.color = Color.Lerp(look.Sun, settings.MoonLight, moonlight);
+            sun.intensity = look.SunIntensity + look.MoonIntensity;
             // Moonlight falls a little steeper than the moon hangs, or no light would reach the ground.
-            sun.transform.rotation = moonlit ? Quaternion.Euler(MoonShadowPitch, arrival + MoonYaw + 180, 0) : Quaternion.LookRotation(-sunDirection);
+            sun.transform.rotation = Quaternion.Slerp(Quaternion.LookRotation(-sunDirection),
+                Quaternion.Euler(MoonShadowPitch, arrival + MoonYaw + 180, 0), moonlight);
             ShowAir();
             // Shade is lit by the sky from above and hardly at all from below.
             var shade = look.Ambient.linear;
             RenderSettings.ambientSkyColor = look.Ambient;
             RenderSettings.ambientEquatorColor = Color.Lerp(shade,shade*new Color(.56f,.55f,.52f),look.Split).gamma;
             RenderSettings.ambientGroundColor = Color.Lerp(shade,shade*new Color(.14f,.125f,.05f),look.Split).gamma;
-            surfaces.Show(look,moonlit ? moonDirection : sunDirection,moonDirection);
+            surfaces.Show(look,Vector3.Slerp(sunDirection, moonDirection, moonlight),moonDirection);
             ShowPicture();
             RenderSettings.fogColor = look.Horizon;
             RenderSettings.reflectionIntensity = oldReflections * look.Reflections;

@@ -94,7 +94,7 @@ namespace DeliveryGame.Testing
             yield return Go("wading through a puddle", OnLand(middle - way * 2), way, 1.4f, null, Footing.Water, 1);
             yield return PutAt(OnLand(middle - way * 2), .5f); yield return LookAt(() => middle + way * 20 + Vector3.up); var from = Me.transform.position; Hold(Key.W, true); yield return new WaitForSeconds(1); Hold(Key.W, false);
             float wet = Flat(from, Me.transform.position); Check("a puddle slows people to about half", wet > 1.2f && wet < 2.7f, $"{wet:F1} m in a second instead of 4");
-            yield return Until(() => sounds.RainVolume > .3f, 5); Check("rain can be heard in the swamp", ok, sounds.RainVolume); yield return PlayerShot("swamp-puddle");
+            yield return Until(() => sounds.RainVolume > .06f, 5); Check("quiet rain plays in the swamp", ok && sounds.RainVolume <= .10f, sounds.RainVolume); yield return PlayerShot("swamp-puddle");
         }
         // The Hedgegrin is never far, jumps out at whoever comes close, and hides again when it lost them.
         private IEnumerator Lurker(MapLayout layout)

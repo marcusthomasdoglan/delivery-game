@@ -101,9 +101,9 @@ namespace DeliveryGame.World
 
         private sealed class HazePass : ScriptableRenderPass
         {
-            private static readonly int Map = Shader.PropertyToID("_ForestShaftMap"), Size = Shader.PropertyToID("_ShaftSize");
+            private static readonly int Depth = Shader.PropertyToID("_ForestDepth"), Map = Shader.PropertyToID("_ForestShaftMap"), Size = Shader.PropertyToID("_ShaftSize");
             private readonly Material material;
-            private sealed class Data { internal Material Material; internal TextureHandle Shafts; internal Vector4 Size; }
+            private sealed class Data { internal Material Material; internal TextureHandle Shafts, Depth; internal Vector4 Size; }
             internal HazePass(Material m) { material = m; renderPassEvent = RenderPassEvent.AfterRenderingTransparents; ConfigureInput(ScriptableRenderPassInput.Depth); }
             public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
             {
@@ -111,19 +111,26 @@ namespace DeliveryGame.World
                 var picture = camera.cameraTargetDescriptor; int w = Mathf.Max(1,picture.width/2), h = Mathf.Max(1,picture.height/2);
                 var half = new TextureDesc(w,h) { name = "Forest shafts", colorFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16_SFloat, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
                 var shafts = graph.CreateTexture(half);
+                // The river writes depth after the opaque depth copy. Use the actual visible surface, including dry pits.
+                var depth = picture.msaaSamples == 1 ? resources.activeDepthTexture : resources.cameraDepthTexture;
                 using (var build = graph.AddRasterRenderPass<Data>("Forest shafts",out var data))
                 {
-                    data.Material = material; build.SetRenderAttachment(shafts,0,AccessFlags.WriteAll); build.UseTexture(resources.cameraDepthTexture);
+                    data.Material = material; build.SetRenderAttachment(shafts,0,AccessFlags.WriteAll); data.Depth = depth; build.UseTexture(depth);
                     if (resources.mainShadowsTexture.IsValid()) build.UseTexture(resources.mainShadowsTexture);
-                    build.SetRenderFunc(static (Data d, RasterGraphContext c) => c.cmd.DrawProcedural(Matrix4x4.identity,d.Material,0,MeshTopology.Triangles,3,1));
+                    build.AllowGlobalStateModification(true);
+                    build.SetRenderFunc(static (Data d, RasterGraphContext c) =>
+                    {
+                        c.cmd.SetGlobalTexture(Depth,d.Depth);
+                        c.cmd.DrawProcedural(Matrix4x4.identity,d.Material,0,MeshTopology.Triangles,3,1);
+                    });
                 }
                 using (var build = graph.AddRasterRenderPass<Data>("Forest haze",out var data))
                 {
                     data.Material = material; data.Shafts = shafts; data.Size = new Vector4(w,h,1f/w,1f/h);
-                    build.SetRenderAttachment(resources.activeColorTexture,0); build.UseTexture(shafts); build.UseTexture(resources.cameraDepthTexture); build.AllowGlobalStateModification(true);
+                    build.SetRenderAttachment(resources.activeColorTexture,0); build.UseTexture(shafts); data.Depth = depth; build.UseTexture(depth); build.AllowGlobalStateModification(true);
                     build.SetRenderFunc(static (Data d, RasterGraphContext c) =>
                     {
-                        c.cmd.SetGlobalTexture(Map,d.Shafts); c.cmd.SetGlobalVector(Size,d.Size); c.cmd.DrawProcedural(Matrix4x4.identity,d.Material,1,MeshTopology.Triangles,3,1);
+                        c.cmd.SetGlobalTexture(Depth,d.Depth); c.cmd.SetGlobalTexture(Map,d.Shafts); c.cmd.SetGlobalVector(Size,d.Size); c.cmd.DrawProcedural(Matrix4x4.identity,d.Material,1,MeshTopology.Triangles,3,1);
                     });
                 }
             }

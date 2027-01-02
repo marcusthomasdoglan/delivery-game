@@ -59,7 +59,7 @@ namespace DeliveryGame.Gameplay
             {
                 var zone = new GameObject($"DeliveryZone_{point.Id}");
                 zone.transform.SetPositionAndRotation(point.DropOff.position, point.DropOff.rotation);
-                zone.AddComponent<DeliveryZone>().Configure(point.Id, deliveryRadius, deliveryHeight, automaticDelivery, removeDelivered, restSpeed, restSeconds);
+                zone.AddComponent<DeliveryZone>().Configure(point, deliveryRadius, deliveryHeight, automaticDelivery, removeDelivered, restSpeed, restSeconds);
                 generated.Add(zone);
                 CreateSign(point);
             }
@@ -103,7 +103,7 @@ namespace DeliveryGame.Gameplay
             }
             var label = DeliveryLabels.Create(sign, 1.2f, 0.5f);
             label.color = Color.white;
-            label.text = point.HouseLabel;
+            label.text = point.Address;
             generated.Add(label.gameObject);
         }
         public void SpawnPackages(int count)

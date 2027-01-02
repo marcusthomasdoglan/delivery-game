@@ -81,6 +81,7 @@ namespace DeliveryGame.Testing
             CheckSpawn("host");
             Check("sixteen named houses", runs.CurrentLayout.DeliveryPoints.Select(p => p.HouseLabel).Distinct().Count() == 16, string.Join(",", runs.CurrentLayout.DeliveryPoints.Select(p => p.HouseLabel)));
             Check("three packages start in the boat", Items.Count == 3 && Boat.Cargo.AttachedPackages.Count == 3, string.Join(",", Items.Select(i => i.HouseLabel)));
+            CheckAddresses();
             CheckMonsters("host");
             yield return PlayerShot("coop-start");
             Signal("f_up", LayoutText());

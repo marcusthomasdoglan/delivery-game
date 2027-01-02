@@ -26,6 +26,8 @@ namespace DeliveryGame.Gameplay
         [Tooltip("As others see it, from the player's feet.")]
         [SerializeField] private Vector3 otherFlashlight = new Vector3(.45f, .93f, .43f);
         [SerializeField] private Vector3 otherLantern = new Vector3(-.63f, .96f, .53f);
+        [Tooltip("Where the hand takes hold of it, from its own middle.")]
+        [SerializeField] private Vector3 flashlightGrip = new Vector3(0, -.02f, -.03f), lanternGrip = new Vector3(0, .02f, 0);
 
         private readonly NetworkVariable<bool> lit = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
@@ -108,29 +110,37 @@ namespace DeliveryGame.Gameplay
             if (prefab != shownPrefab) Show(prefab);
             if (shown == null) return;
 
-            bool torch = bulb != null && bulb.type == LightType.Spot;
-            var eye = player.PlayerCamera.transform;
-            var lift = torch && hands != null && hands.IsHoldingPackage ? whileCarrying : Vector3.zero;
-            // Whoever rows hangs the lantern on the bow, where it lights the way.
-            var lamp = !torch && player.IsRowing ? player.Boat.Oars.Lamp : null;
+            bool torch = IsTorch;
             if (IsOwner)
             {
-                float angle = Mathf.DeltaAngle(0, eye.localEulerAngles.x);
+                float angle = Mathf.DeltaAngle(0, player.PlayerCamera.transform.localEulerAngles.x);
                 if (Mathf.Abs(angle - aim.Value) >= 2) aim.Value = (sbyte)Mathf.RoundToInt(Mathf.Clamp(angle, -90, 90));
-                // A lantern hangs: it follows the view but stays upright.
-                shown.transform.SetPositionAndRotation(eye.TransformPoint((torch ? ownFlashlight : ownLantern) + lift),
-                    torch ? eye.rotation : Quaternion.Euler(Sway(1.1f), transform.eulerAngles.y, Sway(.8f)));
             }
-            else
-            {
-                pitch = Mathf.Lerp(pitch, aim.Value, 1 - Mathf.Exp(-12 * Time.deltaTime));
-                var hand = (torch ? otherFlashlight : otherLantern) + lift;
-                hand.y -= player.StandingEye - eye.localPosition.y; // Lower when crouched or seated.
-                shown.transform.SetPositionAndRotation(transform.TransformPoint(hand),
-                    Quaternion.Euler(torch ? pitch : Sway(1.1f), transform.eulerAngles.y, torch ? 0 : Sway(.8f)));
-            }
-            if (lamp != null) shown.transform.SetPositionAndRotation(lamp.position, Quaternion.Euler(Sway(1.1f), lamp.eulerAngles.y, Sway(.8f)));
+            else pitch = Mathf.Lerp(pitch, aim.Value, 1 - Mathf.Exp(-12 * Time.deltaTime));
+            var pose = Held(torch);
+            // Whoever rows hangs the lantern on the bow, where it lights the way.
+            var lamp = !torch && player.IsRowing ? player.Boat.Oars.Lamp : null;
+            if (lamp != null) pose = new Pose(lamp.position, Quaternion.Euler(Sway(1.1f), lamp.eulerAngles.y, Sway(.8f)));
+            shown.transform.SetPositionAndRotation(pose.position, pose.rotation);
             if (bulb != null) bulb.intensity = strength * (torch ? Battery() * Ease() : Flame());
+        }
+        private bool IsTorch => bulb != null && bulb.type == LightType.Spot;
+        private Pose Held(bool torch)
+        {
+            var eye = player.PlayerCamera.transform; var lift = torch && hands != null && hands.IsHoldingPackage ? whileCarrying : Vector3.zero;
+            // A lantern hangs: it follows the view but stays upright.
+            if (IsOwner) return new Pose(eye.TransformPoint((torch ? ownFlashlight : ownLantern) + lift),
+                torch ? eye.rotation : Quaternion.Euler(Sway(1.1f), transform.eulerAngles.y, Sway(.8f)));
+            var hand = (torch ? otherFlashlight : otherLantern) + lift;
+            hand.y -= player.StandingEye - eye.localPosition.y; // Lower when crouched or seated.
+            return new Pose(transform.TransformPoint(hand), Quaternion.Euler(torch ? pitch : Sway(1.1f), transform.eulerAngles.y, torch ? 0 : Sway(.8f)));
+        }
+        // Where the hand goes that carries the light: the right one for a flashlight, the left one for the lantern. False if it is out of hand.
+        internal bool Grip(out Vector3 at, out bool right)
+        {
+            at = default; right = IsTorch;
+            if (shown == null || player.IsRowing) return false;
+            var pose = Held(right); at = pose.position + pose.rotation * (right ? flashlightGrip : lanternGrip); return true;
         }
         private float Sway(float speed) => Mathf.Sin((Time.time + seed) * speed) * 2.5f;
         private float Flame() => Mathf.Lerp(.82f, 1.08f, Mathf.PerlinNoise(Time.time * 3.1f, seed));

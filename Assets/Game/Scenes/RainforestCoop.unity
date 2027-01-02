@@ -716,7 +716,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 93205ba246f04ae2b8d5949b4c425fe2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeliveryGame.Gameplay.ZoneSounds
-  rainVolume: 0.5
+  rain: {fileID: 8300000, guid: 4cfe83b3baba42378a186a9390d57a12, type: 3}
+  rainVolume: 0.1
 --- !u!1 &1900300010
 GameObject:
   m_ObjectHideFlags: 0

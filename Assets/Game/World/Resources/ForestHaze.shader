@@ -16,13 +16,26 @@ Shader "Delivery Game/Forest Haze"
         Varyings o; o.position = GetFullScreenTriangleVertexPosition(id); o.uv = GetFullScreenTriangleTexCoord(id);
         float4 far = mul(UNITY_MATRIX_I_VP, float4(o.position.xy, .5, 1)); o.way = far.xyz / far.w - GetCameraPositionWS(); return o;
     }
-    // Way to what is seen, and its distance. The river does not show in the depth picture, but it is flat.
+    TEXTURE2D_X_FLOAT(_ForestDepth);
     float3 See(Varyings i, out float far, out bool sky)
     {
-        float raw = SampleSceneDepth(i.uv); float3 way = normalize(i.way);
-        sky = raw == UNITY_RAW_FAR_CLIP_VALUE; far = LinearEyeDepth(raw, _ZBufferParams) / max(.05, dot(way, -UNITY_MATRIX_V[2].xyz));
-        float river = way.y < -1e-4 ? (_ForestWater - GetCameraPositionWS().y) / way.y : 1e5; if (river > 0 && river < far) { far = river; sky = false; }
+        float raw = SAMPLE_TEXTURE2D_X_LOD(_ForestDepth, sampler_PointClamp, i.uv, 0).r;
+        float3 way = normalize(i.way);
+        sky = raw == UNITY_RAW_FAR_CLIP_VALUE;
+        far = LinearEyeDepth(raw, _ZBufferParams) / max(.05, dot(way, -UNITY_MATRIX_V[2].xyz));
         return way;
+    }
+
+    // Integrate a layer of constant density below river level and exponential falloff above.
+    // The same segment holds the same mist whether viewed from the bank or from inside a pit.
+    float MistDepth(float height, float rise, float distance)
+    {
+        float bottom = min(height, height + rise), span = abs(rise);
+        float below = clamp(-bottom, 0, span);
+        float above = span - below;
+        float density = exp(-.55 * max(0, bottom));
+        if (span < .001) return distance * density;
+        return distance * (below + density * (1 - exp(-.55 * above)) / .55) / span;
     }
     ENDHLSL
     SubShader
@@ -75,7 +88,9 @@ Shader "Delivery Game/Forest Haze"
                 float f = far * unity_FogParams.x; half haze = sky ? 0 : 1 - saturate(exp2(-f * f));
                 // The fog in the shaders has one color. This turns it into that of the sky behind, a little darker for whatever stands up against it.
                 half3 c = (ForestAir(way) * lerp(1, _ForestShafts.w, smoothstep(-.02, .12, way.y)) - unity_FogColor.rgb) * haze;
-                float up = GetCameraPositionWS().y + way.y * far - _ForestWater, g = far * .02; half low = sky ? 0 : exp(-max(0, up) * .55) * (1 - exp(-g * g)) * .75 * _ForestShafts.z;
+                float reach = min(far, 120);
+                float mist = MistDepth(GetCameraPositionWS().y - _ForestWater, way.y * reach, reach);
+                half low = saturate(.75 * _ForestShafts.z * (1 - exp(-.016 * mist)) * smoothstep(0, 6, reach));
                 c = c * (1 - low) + ForestHaze(way) * low;
                 half3 beam = max(0, _ForestGlow.rgb - _ForestLow.rgb * .25); // The color of sunlit dust.
                 c += beam * (total.x / total.y * _ForestShafts.x * (.25 + 1.6 * s));

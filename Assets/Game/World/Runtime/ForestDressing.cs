@@ -396,64 +396,6 @@ namespace DeliveryGame.World
             }
             return true;
         }
-        // Check sightlines to the door and roof from spawn, center and clearing perimeter.
-        private int ScreenHouses(bool insert)
-        {
-            int visible = 0;
-            for (int i = 0; i < houses.Count; i++)
-            for (int j = -2; j < 8; j++)
-            {
-                var eye = j == -2 ? data.PlayerSpawn.position : data.StartCenter;
-                if (j >= 0) eye += Quaternion.Euler(0,j*45,0)*Vector3.forward*(s.ClearingRadius-1);
-                eye.y = Ground(eye)+s.CameraHeight;
-                var pad = data.HousePads[i];
-                var roof = pad.Center + Quaternion.Euler(0,pad.Yaw,0)*houses[i].center;
-                roof.y = pad.Center.y + houses[i].max.y;
-                foreach (var target in new[] { data.HousePads[i].DropOff.position+Vector3.up,roof })
-                {
-                    bool hidden = false;
-                    foreach (var t in trees)
-                    {
-                        float d = LayoutGeometry.SegmentDistance(t.Axis,eye,target,out float fraction);
-                        float h = Mathf.Lerp(eye.y,target.y,fraction)-t.Point.y;
-                        // One can look through under an open tree.
-                        if (d < t.Girth*.72f && h >= (Open(t.Id) ? 1.7f*t.Scale : -.3f) && h < kit[t.Id].Trunk.max.y*t.Scale)
-                        { hidden = true; break; }
-                    }
-                    if (hidden) continue;
-                    float distance = LayoutGeometry.Distance(eye,target);
-                    for (float step = 2; step < distance-2; step += 1)
-                    {
-                        var p = Vector3.Lerp(eye,target,step/distance);
-                        if (p.y < Ground(p)) { hidden = true; break; }
-                    }
-                    // Only screen genuinely open rays. Prefer a normal gap before
-                    // searching smaller openings between existing trunks.
-                    if (insert && !hidden)
-                    {
-                        // A palm has short roots and fits where the others do not.
-                        for (int pass = 0; pass < 3 && !hidden; pass++)
-                        {
-                            int id = pass < 2 ? Env.CanopyB : Env.Palm;
-                            float spacing = pass == 0 ? 8.2f : pass == 1 ? 5.5f : 4;
-                            float stride = pass == 0 ? 1f : .25f;
-                            for (float step = 2; step < distance-2; step += stride)
-                            {
-                                var p = Vector3.Lerp(eye,target,step/distance);
-                                float height = p.y-Ground(p);
-                                if (height < 0 || height >= kit[id].Trunk.max.y*1.1f-.7f) continue;
-                                if (!TryPlace(new Placement { Id=id,Point=p,Scale=1.1f,Yaw=step*13%360 },spacing)) continue;
-                                hidden = true;
-                                break;
-                            }
-                        }
-                    }
-                    if (!hidden) visible++;
-                }
-            }
-            return visible;
-        }
-
 #if UNITY_EDITOR
         public Vector3 PreviewFront(HousePad pad, float distance)
         {
@@ -675,7 +617,7 @@ namespace DeliveryGame.World
         {
             inGlade = new int[2];
             int dark = 0, samples = 0, plants = 0, rocks = 0, collisions = 0, incursions = 0, blocked = 0;
-            int reeds=0, logs=0, wetLogs=0, vines=0, boulders=0, routeBlocks=0;
+            int reeds=0, logs=0, wetLogs=0, vines=0, boulders=0, routeBlocks=0, shrubs=0, embedded=0;
             var placed = new int[ForestKit.Slots.Length];
             long triangles = 0;
             float dense = 0, normal = 0, minHead = float.MaxValue;
@@ -714,6 +656,7 @@ namespace DeliveryGame.World
                 float reach = Lean(item);
                 float foot = model.Foot*item.Scale+reach;
                 float radius = model.Radius*item.Scale+reach;
+                if (Shrub(id)) { shrubs++; if (ShrubTouchesWood(p,radius)) embedded++; }
                 placed[id]++;
                 triangles += model.Triangles;
                 if (id==Env.WaterPlant) reeds++;
@@ -785,14 +728,13 @@ namespace DeliveryGame.World
                 }
                 result.Check($"house {i} / 25 m trail exclusion", cleared == 0, $"track mask or clearing field samples={cleared}");
             }
+            result.Check("shrubs clear of trunks and roots",embedded == 0,$"{embedded} embedded out of {shrubs}");
             result.Check("open circle around every house",inGlade[0] == 0 && inGlade[1] >= 6*houses.Count,$"trees and bushes={inGlade[0]}, low plants={inGlade[1]}, {s.HouseClearing:F0} m");
             result.Check("track clearance",blocked == 0 && minHead >= 2.5f,$"intrusions={blocked}, minimum crown height={minHead:F2} m");
             result.Check("water and start clearing",incursions == 0,$"intrusions={incursions}");
             result.Check("house walls and delivery pockets",collisions == 0,$"intersections={collisions}");
             result.Check("dark zones: estimated overhead cover",fraction >= .03f && fraction <= .2f && dense > normal,
                 $"area={fraction:P1}, dark={dense:P1}, ordinary={normal:P1}");
-            int visible = ScreenHouses(false);
-            result.Check("clearing sightlines at eye height",visible == 0,$"visible={visible}/{houses.Count*20}");
             int unexpected = 0;
             int stoneBoxes = 0, logBoxes = 0;
             // Only live dressing belongs here. Layout colliders are siblings and templates are inactive.

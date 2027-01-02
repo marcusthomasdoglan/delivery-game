@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DeliveryGame.Shared;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -12,9 +13,13 @@ namespace DeliveryGame.Gameplay
         private BoxCollider trigger;
         private readonly Dictionary<DeliveryItem, float> resting = new Dictionary<DeliveryItem, float>();
         private readonly HashSet<DeliveryItem> refused = new HashSet<DeliveryItem>();
-        internal void Configure(int id, float radius, float height, bool autoDeliver, bool remove, float speed, float seconds)
+        private string address;
+        private bool Matches(DeliveryItem item) => item.TargetId == TargetId && !string.IsNullOrEmpty(address) && item.HouseLabel == address;
+        internal void Configure(DeliveryPoint point, float radius, float height, bool autoDeliver, bool remove, float speed, float seconds)
         {
-            TargetId = id; automatic = autoDeliver; removeDelivered = remove; restSpeed = speed; restSeconds = seconds;
+            TargetId = point.Id;
+            address = point.Address;
+            automatic = autoDeliver; removeDelivered = remove; restSpeed = speed; restSeconds = seconds;
             trigger = gameObject.AddComponent<BoxCollider>();
             trigger.isTrigger = true;
             trigger.center = Vector3.up * (height * 0.5f);
@@ -26,7 +31,7 @@ namespace DeliveryGame.Gameplay
         {
             if (!player.IsServer || player.HeldPackage == null) return;
             var item = player.HeldPackage;
-            if (item.TargetId != TargetId) { player.Refuse(item, "hud.feedback.wrong_house", "Wrong house"); return; }
+            if (!Matches(item)) { player.Refuse(item, "hud.feedback.wrong_house", "Wrong house"); return; }
             if (item.Deliver(player.OwnerClientId, removeDelivered)) player.DeliveredFeedback(item.Definition.Value);
         }
         private void FixedUpdate()
@@ -47,7 +52,7 @@ namespace DeliveryGame.Gameplay
                 PlayerInteraction player = null;
                 if (NetworkManager.Singleton.ConnectedClients.TryGetValue(actor, out var client) && client.PlayerObject != null)
                     player = client.PlayerObject.GetComponent<PlayerInteraction>();
-                if (item.TargetId == TargetId)
+                if (Matches(item))
                 {
                     if (item.Deliver(actor, removeDelivered) && player != null) player.DeliveredFeedback(item.Definition.Value);
                     resting.Remove(item);
